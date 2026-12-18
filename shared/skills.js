@@ -92,3 +92,30 @@ export const SPECIALS = {
   mage:      { name: 'Meteoro',    cooldown: 14, kind: 'meteor',    damage: 45, distance: 4, radius: 2.8, burn: 3, burnDps: 6 },
   rogue:     { name: 'Sombra',     cooldown: 12, kind: 'shadow',    duration: 4, strikeMultiplier: 3 },
 };
+
+// ---------- Ataque cargado ----------
+// Mantén Atacar: a partir de `startS` el personaje empieza a cargar y, si sueltas tras `holdS`
+// segundos desde que pulsaste, sale el golpe fuerte de su clase. Mejora con cada nivel.
+export const CHARGED = {
+  holdS: 2,          // segundos manteniendo el botón hasta que el golpe está listo
+  startS: 0.35,      // antes de esto es un toque normal (no se ve carga)
+  moveFactor: 0.5,   // mientras carga anda más despacio
+  perLevel: 0.12,    // +12 % de daño por cada nivel por encima del 1
+  knight:    { name: 'Tajo circular',  kind: 'spin',   damage: 30, radius: 2.8, radiusPerLevel: 0.1, force: 1.5 },
+  barbarian: { name: 'Golpe sísmico',  kind: 'slam',   damage: 42, distance: 1.8, radius: 2.6, radiusPerLevel: 0.12, stun: 1.2 },
+  mage:      { name: 'Bola de fuego gigante', kind: 'bigFireball', damage: 40, radius: 3, radiusPerLevel: 0.12, speed: 9, range: 12, burn: 3, burnDps: 6 },
+  rogue:     { name: 'Multiflecha',    kind: 'volley', damage: 12, arrows: 5, arrowsPerLevel: 0.5, maxArrows: 11, spreadDeg: 60, pierce: 2 },
+};
+
+// Valores del ataque cargado de una clase a un nivel: daño, radio y flechas suben con el nivel.
+export function chargedStats(cls, level = 1) {
+  const base = CHARGED[cls];
+  if (!base) return null;
+  const up = Math.max(0, level - 1);
+  return {
+    ...base,
+    damage: Math.round(base.damage * (1 + CHARGED.perLevel * up)),
+    radius: base.radius != null ? +(base.radius + (base.radiusPerLevel ?? 0) * up).toFixed(2) : undefined,
+    arrows: base.arrows != null ? Math.min(base.maxArrows, base.arrows + Math.floor((base.arrowsPerLevel ?? 0) * up)) : undefined,
+  };
+}

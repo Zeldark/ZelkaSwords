@@ -2,7 +2,7 @@
 // Solo envía inputs al servidor; nunca posiciones.
 import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
-import { STATS } from '/shared/skills.js';
+import { STATS, CHARGED } from '/shared/skills.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
 
@@ -127,6 +127,7 @@ function updateProgress(st) {
   if (lastLevel !== null && st.level > lastLevel) vibrate([60, 40, 60, 40, 120]);
   lastLevel = st.level;
   $('special-name').textContent = st.special ?? 'Especial';
+  document.querySelector('.act.attack').dataset.charged = `⚡ ${st.charged ?? 'Ataque cargado'}: suelta`;
   $('special-cd').textContent = st.specialCd > 0 ? st.specialCd : '';
   document.querySelector('.special').classList.toggle('shadow', !!st.shadow);
   if (!$('skills').classList.contains('hidden')) renderSkills();
@@ -243,6 +244,28 @@ function moveStick(e) {
   input.my = mag < dead ? 0 : +ny.toFixed(3);
 }
 
+// ---------- Ataque cargado ----------
+// Solo es la barra del botón: el servidor mide el tiempo de verdad. Al llenarse, vibra.
+let chargeStart = 0, chargeRaf = 0;
+function startCharge(b) {
+  chargeStart = performance.now();
+  cancelAnimationFrame(chargeRaf);
+  const step = () => {
+    const held = (performance.now() - chargeStart) / 1000;
+    const k = Math.min(1, Math.max(0, (held - CHARGED.startS) / (CHARGED.holdS - CHARGED.startS)));
+    b.style.setProperty('--charge', k.toFixed(3));
+    b.classList.toggle('charging', held >= CHARGED.startS);
+    if (k >= 1 && !b.classList.contains('ready')) { b.classList.add('ready'); vibrate([30, 40, 80]); }
+    chargeRaf = requestAnimationFrame(step);
+  };
+  chargeRaf = requestAnimationFrame(step);
+}
+function stopCharge(b) {
+  cancelAnimationFrame(chargeRaf);
+  b.classList.remove('charging', 'ready');
+  b.style.setProperty('--charge', '0');
+}
+
 // ---------- Botones (multitouch: cada botón sigue su propio dedo) ----------
 for (const b of document.querySelectorAll('[data-btn]')) {
   const key = b.dataset.btn;
@@ -253,9 +276,11 @@ for (const b of document.querySelectorAll('[data-btn]')) {
     unsent.add(key);   // aunque sueltes enseguida, este "pulsado" se envía al menos una vez
     b.classList.add('down');
     vibrate(20);
+    if (key === 'attack') startCharge(b);
   };
   const up = () => {
     b.classList.remove('down');
+    if (key === 'attack') stopCharge(b);
     if (unsent.has(key)) releaseAfterSend.add(key);
     else input[key] = false;
   };
