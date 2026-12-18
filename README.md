@@ -34,6 +34,9 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 - **Caído**: si te quedas sin vida, un aliado tiene que quedarse a tu lado 3 segundos para levantarte (verás un anillo verde llenándose). Al limpiar una sala, todos los caídos se levantan.
 - Si caéis todos, sale el resumen. **Enter** repite la sala en la que estabais.
 - La vida de cada uno se ve en su móvil, y el móvil vibra cuando te dan.
+- **Habilidad especial** (botón morado, con su espera en segundos): Caballero **Carga** (embiste y aturde), Bárbaro **Torbellino** (golpe alrededor), Maga **Meteoro** (cae delante y quema), Pícaro **Sombra** (los esqueletos dejan de verlo y su siguiente golpe hace el triple).
+- **Experiencia y niveles**: al acabar cada oleada todos ganan XP, y más quien mata. Cada nivel da un punto: cuando tienes puntos aparece una ★ arriba en el móvil. Entre oleadas (o con la reja abierta, o en el resumen) se gastan en Vida, Daño, Velocidad, Enfriamiento o en desbloquear los combos Explosión, Ola de lava y Pinchos de hielo. Mientras un combo está bloqueado, sale solo el primer elemento.
+- **Se guarda todo**: nivel, XP y mejoras se guardan en el PC. Si vuelves otro día con el mismo móvil, pulsa **Continuar**. Ajustes en `shared/skills.js`.
 - **Elementos**: pulsa hasta 2 elementos (se ven encima de tu personaje y en el móvil) y luego **Atacar**: el golpe lanza el combo y vacía la cola. Un elemento solo ya hace algo (fuego quema, hielo ralentiza, rayo salta entre enemigos, tierra empuja); dos juntos hacen un combo (fuego+hielo vapor que ciega, hielo+rayo congela, fuego+tierra ola de lava…). La tabla completa está en `shared/combos.js`. Los combos atraviesan el escudo del tanque.
 
 ## Desarrollo
@@ -93,6 +96,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | cliente → servidor | `hello` | `{ role: 'host' \| 'pad', token? }` (primer mensaje obligatorio) |
 | móvil → servidor | `join` | `{ mode: 'continue' \| 'new', name?, cls? }` |
 | móvil → servidor | `input` | `{ seq, mx, my, attack, dodge, block, special }` con `mx`, `my` en [-1, 1] |
+| móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire', value }` |
@@ -100,13 +104,13 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |
 | servidor → móvil | `joined` | `{ id, colorIndex, name, cls }` |
 | servidor → móvil | `rejected` | `{ reason }` (partida llena, abierto en otra pestaña) |
-| servidor → móvil | `pad_state` | `{ state, hp, maxHp, down, elements }` (solo cuando cambia) |
+| servidor → móvil | `pad_state` | `{ state, hp, maxHp, down, elements, level, xp, xpNext, points, skills, unlocks, canSpend, special, specialCd, shadow }` (solo cuando cambia) |
 | servidor → PC | `lobby` | `{ url, qr, ip, ips, state, maxPlayers, options, players }` |
 | servidor → PC | `snapshot` | `{ time, state, room, roomName, roomCount, doorOpen, phase, phaseTimer, wave, players, enemies, projectiles, events }` a 20 Hz |
 | servidor → PC | `summary` | `{ result: 'gameover' \| 'victory', room, players: [{ name, kills, damage, revives, falls, … }] }` |
 | ambos | `ping` / `pong` | `{ c }` |
 
-En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`; jugadores y esqueletos llevan `fx` (estados: `burn`, `slow`, `frozen`, `stun`, `blind`) y los jugadores `elements` (su cola). Los proyectiles llevan `kind` (`orb` o `arrow`) y `el` (elemento de la bola). `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `shieldBlock`, `element`, `combo`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
+En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`; jugadores y esqueletos llevan `fx` (estados: `burn`, `slow`, `frozen`, `stun`, `blind`) y los jugadores `elements` (su cola). Los proyectiles llevan `kind` (`orb` o `arrow`) y `el` (elemento de la bola). `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `shieldBlock`, `element`, `combo`, `comboLocked`, `special`, `xp`, `levelUp`, `skill`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
 
 El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba). El servidor lo convierte a dirección del mundo con `stickToWorld()` según el ángulo de la cámara, así "arriba" en el móvil es "arriba" en la tele.
 
@@ -119,7 +123,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | 1 | QR, lobby y mando con joystick; cápsulas moviéndose | ✅ |
 | 2 | Ataque, esquivar, bloquear, esqueletos y oleadas, en salas encadenadas | ✅ |
 | 3 | Elementos y combos con efectos, más tipos de esqueleto | ✅ |
-| 4 | Progresión guardada, habilidades y reconexión | |
+| 4 | Progresión guardada, habilidades y reconexión | ✅ |
 | 5 | Modelos KayKit, animaciones, escenario y sonido | 🟡 Adelantado: personajes, sala, efectos y contenido de jefes |
 | 6 | Prueba con 7 móviles y pulido | |
 

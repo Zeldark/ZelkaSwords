@@ -2,6 +2,8 @@
 // Solo envía inputs al servidor; nunca posiciones.
 import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
+import { STATS, LOCKED_COMBOS } from '/shared/skills.js';
+import { COMBOS } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
 
 const $ = (id) => document.getElementById(id);
@@ -66,6 +68,7 @@ function handle(msg) {
       $('pad-status').textContent = { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
       updateHealth(msg);
       renderQueue(msg.elements);
+      updateProgress(msg);
       break;
     case MSG.REJECTED:
       wantJoin = null;
@@ -92,6 +95,63 @@ function updateHealth({ hp, maxHp, down }) {
   }
   lastHp = hp;
 }
+
+// ---------- Nivel, mejoras y habilidad especial ----------
+let lastStatus = null;
+let lastLevel = null;
+function updateProgress(st) {
+  if (st.level == null) return;
+  lastStatus = st;
+  $('lvl').textContent = `Nv ${st.level}`;
+  $('xpfill').style.width = `${Math.min(1, st.xp / st.xpNext) * 100}%`;
+  $('points').textContent = st.points;
+  $('btn-skills').classList.toggle('hidden', st.points <= 0);
+  if (lastLevel !== null && st.level > lastLevel) vibrate([60, 40, 60, 40, 120]);
+  lastLevel = st.level;
+  $('special-name').textContent = st.special ?? 'Especial';
+  $('special-cd').textContent = st.specialCd > 0 ? st.specialCd : '';
+  document.querySelector('.special').classList.toggle('shadow', !!st.shadow);
+  if (!$('skills').classList.contains('hidden')) renderSkills();
+}
+
+function renderSkills() {
+  const st = lastStatus;
+  if (!st) return;
+  $('skills-points').textContent = `${st.points} punto${st.points === 1 ? '' : 's'}`;
+  $('skills-hint').textContent = st.canSpend
+    ? 'Cada nivel da un punto. Gástalo aquí.'
+    : 'Ahora estáis luchando: podrás mejorar cuando acabe la oleada.';
+  const rows = [];
+  for (const [key, s] of Object.entries(STATS)) {
+    const rank = st.skills?.[key] ?? 0;
+    rows.push(skillRow(`${s.label} +${Math.round(s.per * 100)} %`, '●'.repeat(rank) + '○'.repeat(s.max - rank),
+      key, rank < s.max && st.points > 0 && st.canSpend, rank >= s.max));
+  }
+  for (const key of LOCKED_COMBOS) {
+    const owned = st.unlocks?.includes(key);
+    const label = key.split('+').map((el) => ELEMENTS[el].label).join(' + ');
+    rows.push(skillRow(`Combo: ${COMBOS[key].name}`, label, `combo:${key}`, !owned && st.points > 0 && st.canSpend, owned));
+  }
+  $('skills-list').replaceChildren(...rows);
+}
+
+function skillRow(title, detail, skill, enabled, owned) {
+  const row = document.createElement('div');
+  row.className = 'skill' + (owned ? ' owned' : '');
+  const text = document.createElement('div');
+  const t = document.createElement('div'); t.textContent = title;
+  const d = document.createElement('div'); d.className = 'pips'; d.textContent = detail;
+  text.append(t, d);
+  const b = document.createElement('button');
+  b.textContent = owned ? '✓' : '+';
+  b.disabled = !enabled;
+  b.addEventListener('click', () => { send(MSG.SPEND, { skill }); vibrate(30); });
+  row.append(text, b);
+  return row;
+}
+
+$('btn-skills').addEventListener('click', () => { $('skills').classList.remove('hidden'); renderSkills(); });
+$('skills-close').addEventListener('click', () => $('skills').classList.add('hidden'));
 
 // ---------- Pantallas de entrada ----------
 let selectedClass = 'knight';
@@ -167,7 +227,7 @@ function moveStick(e) {
 // ---------- Botones (multitouch: cada botón sigue su propio dedo) ----------
 for (const b of document.querySelectorAll('[data-btn]')) {
   const key = b.dataset.btn;
-  const down = (e) => { e.preventDefault(); b.setPointerCapture(e.pointerId); input[key] = true; b.classList.add('down'); vibrate(20); };
+  const down = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} input[key] = true; b.classList.add('down'); vibrate(20); };
   const up = () => { input[key] = false; b.classList.remove('down'); };
   b.addEventListener('pointerdown', down);
   b.addEventListener('pointerup', up);

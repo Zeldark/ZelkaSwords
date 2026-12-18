@@ -10,7 +10,8 @@ export const MSG = {
   // --- Móvil -> servidor ---
   JOIN: 'join',          // { mode: 'continue' | 'new', name?: string, cls?: string }
   INPUT: 'input',        // { seq, mx, my, attack, dodge, block, special }  (mx, my en [-1, 1])
-  ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }  (Fase 3)
+  ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }
+  SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'cooldown' | 'combo:<clave>' }  gasta un punto de mejora
 
   // --- Pantalla del PC -> servidor ---
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)

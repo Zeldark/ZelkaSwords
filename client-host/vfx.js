@@ -154,6 +154,41 @@ export function comboFx(ev, targetsNear) {
   }
 }
 
+// Habilidad especial de cada clase (evento 'special' del servidor).
+export function specialFx(ev) {
+  if (!scene) return;
+  switch (ev.kind) {
+    case 'charge': {
+      // Estela de polvo por donde ha pasado el caballero.
+      const steps = 8;
+      for (let i = 0; i <= steps; i++) {
+        const x = ev.x + ((ev.x2 ?? ev.x) - ev.x) * (i / steps), z = ev.z + ((ev.z2 ?? ev.z) - ev.z) * (i / steps);
+        burst(x, 0.3, z, { count: 5, color: '#c8955a', speed: 1.5, up: 1.5, life: 0.5, size: 0.6, gravity: -4, additive: false });
+      }
+      flatRing(ev.x2 ?? ev.x, ev.z2 ?? ev.z, 0.4, '#ffe066', { grow: 3, life: 0.4 });
+      break;
+    }
+    case 'whirlwind':
+      flatRing(ev.x, ev.z, 0.6, '#ffffff', { grow: ev.radius * 1.5, life: 0.35, width: 0.5 });
+      flatRing(ev.x, ev.z, 0.4, '#ff6b6b', { grow: ev.radius * 1.2, life: 0.45, width: 0.3 });
+      burst(ev.x, 1, ev.z, { count: 30, color: '#ffd0d0', speed: 6, up: 0.5, life: 0.4, gravity: 0 });
+      break;
+    case 'meteor':
+      // Cae del cielo y explota.
+      burst(ev.cx, 6, ev.cz, { count: 20, color: '#ff8c1a', speed: 0.5, up: -10, life: 0.5, size: 1, gravity: -10 });
+      setTimeout(() => {
+        sphere(ev.cx, 0.6, ev.cz, 0.6, '#ff6a00', { life: 0.5, grow: ev.radius * 2, opacity: 0.85 });
+        burst(ev.cx, 0.6, ev.cz, { count: 60, color: '#ff5a1a', speed: 6, up: 5, life: 0.8, size: 0.9 });
+        flatRing(ev.cx, ev.cz, 0.5, '#ffb347', { grow: ev.radius * 1.6, life: 0.5 });
+        flash(ev.cx, 1.5, ev.cz, '#ff7a1a', 45, 0.4);
+      }, 250);
+      break;
+    case 'shadow':
+      burst(ev.x, 1, ev.z, { count: 40, color: '#3a1d5c', speed: 3, up: 1, life: 0.8, size: 1.1, gravity: 0, additive: false });
+      break;
+  }
+}
+
 // Rayo zigzag entre dos puntos.
 function bolt(x1, z1, x2, z2) {
   const pts = [];
@@ -189,6 +224,7 @@ export function statusFx(actor, fx, dt) {
     if (fx.includes('burn')) burst(p.x, 1, p.z, { count: 3, color: '#ff7a1a', speed: 0.5, up: 2.5, life: 0.5, size: 0.5, gravity: 1 });
     if (fx.includes('slow')) burst(p.x, 0.2, p.z, { count: 1, color: '#7fdbff', speed: 0.8, up: 0.3, life: 0.5, size: 0.4, gravity: 0 });
     if (fx.includes('stun')) burst(p.x, 2.3, p.z, { count: 1, color: '#ffe066', speed: 0.8, up: 0.2, life: 0.4, size: 0.35, gravity: 0 });
+    if (fx.includes('shadow')) burst(p.x, 1, p.z, { count: 2, color: '#5a2d82', speed: 0.6, up: 0.8, life: 0.6, size: 0.9, gravity: 0, spread: 0.4, additive: false });
     if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
   }
   const frozen = fx.includes('frozen');
