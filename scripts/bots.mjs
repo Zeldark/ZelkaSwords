@@ -33,8 +33,10 @@ function startBot(i) {
           attack: Math.random() < 0.1,
           dodge: Math.random() < 0.02,
           block: Math.random() < 0.05,
-          special: false,
+          special: Math.random() < 0.01,
         }));
+        // De vez en cuando un elemento, para probar también los combos.
+        if (Math.random() < 0.04) ws.send(encode(MSG.ELEMENT, { el: ['fire', 'ice', 'lightning', 'earth'][Math.floor(Math.random() * 4)] }));
       }, 1000 / PAD_INPUT_RATE);
     } else if (msg.t === MSG.REJECTED) {
       console.log(`Bot${i} rechazado: ${msg.reason}`);

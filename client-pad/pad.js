@@ -65,7 +65,8 @@ function handle(msg) {
       vibrate(60);
       break;
     case MSG.PAD_STATE:
-      $('pad-status').textContent = { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
+      $('pad-status').textContent = msg.paused ? '⏸ Pausa'
+        : { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
       updateHealth(msg);
       renderQueue(msg.elements);
       updateProgress(msg);

@@ -15,4 +15,4 @@ Juego cooperativo local: el PC (navegador, Three.js) es la pantalla y los móvil
 - Antes de dar una fase por buena: `npm test` en verde. Añade tests de la lógica nueva en `test/`.
 - Miguel juega descargando el ZIP de `main` y haciendo doble clic en `Jugar.bat`: no rompas ese camino (nada de pasos de build sin meterlos en el .bat).
 - Los personajes se guardan fuera del repo (`DATA_DIR`, por defecto `%APPDATA%\ZelkaSwords` o `~/.zelkaswords`) para sobrevivir a un ZIP nuevo; no los vuelvas a meter en `data/`.
-- Prueba de carga: `npm run bots -- 7` (con MAX_PLAYERS = 6 el séptimo bot se rechaza, como debe ser).
+- Prueba de carga: `npm run bots -- 7` (con MAX_PLAYERS = 6 el séptimo bot se rechaza, como debe ser; con la **Plaza extra** del lobby marcada entran los 7).

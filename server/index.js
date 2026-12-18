@@ -8,7 +8,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 
 import {
-  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, PLAYER, CLASSES,
+  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
@@ -75,7 +75,8 @@ function broadcastLobby() {
     ip: currentIp,
     ips: lanIps,
     state: game.state,
-    maxPlayers: MAX_PLAYERS,
+    maxPlayers: game.options.maxPlayers,
+    maxPlayersLimit: MAX_PLAYERS_LIMIT,
     options: game.options,
     players: game.lobbyPlayers(),
   });
@@ -136,6 +137,15 @@ wss.on('connection', (ws) => {
         game.options.friendlyFire = !!msg.value;
         broadcastLobby();
       }
+      // Plaza extra: de MAX_PLAYERS a MAX_PLAYERS_LIMIT (los que ya están no se echan).
+      if (msg.t === MSG.SET_OPTION && msg.key === 'extraSeat') {
+        game.options.maxPlayers = msg.value ? MAX_PLAYERS_LIMIT : MAX_PLAYERS;
+        broadcastLobby();
+      }
+      if (msg.t === MSG.PAUSE) {
+        game.setPaused(!game.paused);
+        broadcastPadState(true);
+      }
       if (msg.t === MSG.SET_NETWORK) {
         lanIps = getLanIps(); // por si ha cambiado la wifi desde que arrancó
         if (lanIps.includes(msg.ip)) setNetwork(msg.ip).then(broadcastLobby);
@@ -165,7 +175,7 @@ wss.on('connection', (ws) => {
         }
       }
       const p = game.addPlayer(ws.token, { name, cls, progress, reset });
-      if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${MAX_PLAYERS} jugadores).` });
+      if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${game.options.maxPlayers} jugadores).` });
       ws.joined = true;
       send(ws, MSG.JOINED, { id: p.id, colorIndex: p.colorIndex, name: p.name, cls: p.cls });
       ws.lastStatus = null;
@@ -245,7 +255,7 @@ console.log('  ZelkaSwords listo');
 console.log(`  Pantalla (PC/tele): http://localhost:${port}`);
 console.log(`  Mando (móviles):    ${padUrl}`);
 if (lanIps.length > 1) console.log(`  Otras redes:        ${lanIps.slice(1).join(', ')}`);
-console.log(`  Jugadores máximos:  ${MAX_PLAYERS}`);
+console.log(`  Jugadores máximos:  ${MAX_PLAYERS} (hasta ${MAX_PLAYERS_LIMIT} con la plaza extra del lobby)`);
 console.log(`  Personajes en:      ${DATA_DIR}`);
 console.log('');
 

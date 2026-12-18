@@ -34,11 +34,27 @@
         <h2>Jugadores <span id="count">0</span></h2>
         <ul id="players"></ul>
         <label class="option"><input type="checkbox" id="ff"> Fuego amigo</label>
+        <label class="option"><input type="checkbox" id="extra"> Plaza extra (<span id="limit">7</span> jugadores)</label>
         <p class="hint">Pulsa <kbd>Enter</kbd> para empezar</p>
         <p class="sound-hint">Haz clic o pulsa una tecla para activar el sonido</p>
+        <p class="keys"><kbd>P</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
+      </div>
+      <!-- Chuleta rápida para los que llegan nuevos -->
+      <div class="howto">
+        <div><b>🕹️ Joystick</b> moverse</div>
+        <div><b>⚔️ Atacar</b> hacia donde miras</div>
+        <div><b>🛡️ Bloquear</b> (mantén) para lo de delante</div>
+        <div><b>💨 Esquivar</b> no te pueden dar</div>
+        <div><b>🔥❄️⚡🪨</b> hasta 2 elementos y luego Atacar = combo</div>
+        <div><b>✨ Especial</b> la habilidad de tu clase</div>
+        <div><b>🔴 Suelo rojo</b> ¡fuera de ahí!</div>
+        <div><b>🤝 Caído</b> quédate a su lado 3 s para levantarlo</div>
       </div>
     </div>
   </section>
+
+  <div id="paused" class="overlay hidden"><h1>Pausa</h1><p class="hint">Pulsa <kbd>P</kbd> para seguir</p></div>
+  <div id="muted" class="hidden">🔇 Silencio (M)</div>
 
   <!-- Durante la partida: QR pequeño para unirse a mitad -->
   <aside id="corner-join" class="hidden">

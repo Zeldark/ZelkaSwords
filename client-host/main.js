@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS } from '/shared/content.js';
-import { unlockAudio, playSfx, playMusic } from './sfx.js';
+import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
 import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
 import { preloadModels } from './models.js';
@@ -50,6 +50,8 @@ function renderLobby(msg) {
   $('qr-small').src = msg.qr;
   $('url').textContent = msg.url;
   $('ff').checked = msg.options.friendlyFire;
+  $('extra').checked = msg.maxPlayers === msg.maxPlayersLimit;
+  $('limit').textContent = msg.maxPlayersLimit;
   // Selector de red: solo si el PC tiene más de una IP posible.
   $('net-pick').classList.toggle('hidden', msg.ips.length < 2);
   $('net').replaceChildren(...msg.ips.map((ip) => new Option(ip, ip, false, ip === msg.ip)));
@@ -80,9 +82,19 @@ window.addEventListener('pointerdown', onFirstGesture, { once: true });
 window.addEventListener('keydown', onFirstGesture, { once: true });
 
 // Enter: empezar en el lobby, o reintentar tras perder/ganar.
+// P: pausa. M: silencio. F: pantalla completa (para la tele).
 window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT') return;
   if (e.key === 'Enter' && gameState !== 'playing') net.send(MSG.START);
+  const k = e.key.toLowerCase();
+  if (k === 'p' && gameState === 'playing') net.send(MSG.PAUSE);
+  if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
+  if (k === 'f') {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.().catch(() => {});
+  }
 });
+$('extra').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'extraSeat', value: e.target.checked }));
 $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
 $('ff').addEventListener('change', (e) => {
   net.send(MSG.SET_OPTION, { key: 'friendlyFire', value: e.target.checked });
@@ -165,6 +177,7 @@ function onEvent(ev, snap) {
 
 // ---------- Marcador de arriba ----------
 function updateHud(snap) {
+  $('paused').classList.toggle('hidden', !snap.paused);
   if (snap.state === 'lobby') return;
   const alive = snap.enemies.size;
   let text = `${snap.roomName} · Sala ${snap.room + 1}/${snap.roomCount}`;

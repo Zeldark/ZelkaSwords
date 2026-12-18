@@ -1,8 +1,10 @@
 // Configuración compartida por servidor, pantalla del PC y mando del móvil.
 // Cambia aquí los valores del juego: nada de números fijos repartidos por el código.
 
-// Jugadores simultáneos. Sube a 7 si hace falta (hay 7 colores definidos).
+// Jugadores simultáneos por defecto. Desde el lobby del PC se puede abrir una plaza más
+// (hasta MAX_PLAYERS_LIMIT, uno por color definido en PLAYER_COLORS).
 export const MAX_PLAYERS = 6;
+export const MAX_PLAYERS_LIMIT = 7;
 
 export const DEFAULT_PORT = 3000;
 
@@ -129,8 +131,8 @@ export const MAX_QUEUED_ELEMENTS = 2;
 // así "arriba" en el joystick siempre es "arriba" en la tele.
 export const CAMERA_YAW_DEG = 45;
 
-if (MAX_PLAYERS > PLAYER_COLORS.length) {
-  throw new Error(`MAX_PLAYERS (${MAX_PLAYERS}) no puede superar los ${PLAYER_COLORS.length} colores definidos`);
+if (MAX_PLAYERS > MAX_PLAYERS_LIMIT || MAX_PLAYERS_LIMIT > PLAYER_COLORS.length) {
+  throw new Error(`MAX_PLAYERS (${MAX_PLAYERS}) y MAX_PLAYERS_LIMIT (${MAX_PLAYERS_LIMIT}) no pueden superar los ${PLAYER_COLORS.length} colores definidos`);
 }
 
 // Convierte el joystick (x a la derecha, y hacia arriba, en [-1, 1]) en dirección del mundo (x, z).

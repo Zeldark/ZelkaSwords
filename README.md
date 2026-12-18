@@ -2,7 +2,8 @@
 
 Juego cooperativo local de acción isométrica 3D con espadas y magia elemental (combinar elementos), para jugar en una fiesta. La pantalla del juego es el navegador del PC conectado a la tele y cada jugador usa **su móvil como mando**: escanea un QR y se abre una web, sin instalar nada.
 
-- De 1 a 7 jugadores (por defecto 6, cambia `MAX_PLAYERS` en `shared/config.js`).
+- De 1 a 7 jugadores: 6 plazas por defecto y una **plaza extra** que se activa en el lobby.
+- **Chuleta para la noche de la fiesta: [docs/fiesta.md](docs/fiesta.md).**
 - Servidor autoritativo en Node.js; el móvil solo envía inputs.
 - Personajes, esqueletos y mazmorra con modelos KayKit (CC0) animados. Catálogo en [docs/assets.md](docs/assets.md).
 
@@ -13,9 +14,10 @@ El PC hace de servidor y de pantalla grande (conéctalo a la tele por HDMI). Los
 1. Necesitas [Node.js](https://nodejs.org) instalado (botón **LTS**, *Siguiente* en todo). Una sola vez por PC.
 2. Descarga el juego: en GitHub, botón verde **Code → Download ZIP**, y descomprímelo (por ejemplo en el Escritorio).
 3. Haz doble clic en **`Jugar.bat`** (en Mac: clic derecho en `iniciar-mac.command` → **Abrir**). La primera vez instala lo necesario (hace falta internet solo esa vez, 1-2 min).
-4. Se abre el navegador con el QR. Si Windows pregunta por el Firewall, marca **Redes privadas** y pulsa **Permitir**. Pon el navegador en pantalla completa con F11.
+4. Se abre el navegador con el QR. Si Windows pregunta por el Firewall, marca **Redes privadas** y pulsa **Permitir**. Pulsa **F** para pantalla completa.
 5. Cada jugador, conectado a la **misma wifi**, escanea el QR con el móvil, elige **Nuevo personaje** (o **Continuar** si ya jugó), nombre y clase.
-6. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina.
+6. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina. Si sois 7, marca antes **Plaza extra**.
+7. Teclas del PC: **P** pausa, **M** silencio, **F** pantalla completa.
 
 No cierres la ventana negra mientras jugáis: es el servidor. Para terminar, ciérrala.
 
@@ -101,13 +103,14 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
-| PC → servidor | `set_option` | `{ key: 'friendlyFire', value }` |
+| PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat', value }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
+| PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |
 | servidor → móvil | `joined` | `{ id, colorIndex, name, cls }` |
 | servidor → móvil | `rejected` | `{ reason }` (partida llena, abierto en otra pestaña) |
 | servidor → móvil | `pad_state` | `{ state, hp, maxHp, down, elements, level, xp, xpNext, points, skills, unlocks, canSpend, special, specialCd, shadow }` (solo cuando cambia) |
-| servidor → PC | `lobby` | `{ url, qr, ip, ips, state, maxPlayers, options, players }` |
+| servidor → PC | `lobby` | `{ url, qr, ip, ips, state, maxPlayers, maxPlayersLimit, options, players }` |
 | servidor → PC | `snapshot` | `{ time, state, room, roomName, roomCount, doorOpen, phase, phaseTimer, wave, players, enemies, projectiles, events }` a 20 Hz |
 | servidor → PC | `summary` | `{ result: 'gameover' \| 'victory', room, players: [{ name, kills, damage, revives, falls, … }] }` |
 | ambos | `ping` / `pong` | `{ c }` |
@@ -127,7 +130,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | 3 | Elementos y combos con efectos, más tipos de esqueleto | ✅ |
 | 4 | Progresión guardada, habilidades y reconexión | ✅ |
 | 5 | Modelos KayKit, animaciones, escenario, sonido y jefes (ataques avisados, 2 fases, debilidades) y élite | ✅ |
-| 6 | Prueba con 7 móviles y pulido | |
+| 6 | Prueba con 7 jugadores (bots), pausa, plaza extra, chuleta de la fiesta y pulido | ✅ |
 
 El plan completo y el prompt para Claude Code están en [`docs/prompt-claude-code.md`](docs/prompt-claude-code.md).
 
