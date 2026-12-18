@@ -7,6 +7,7 @@ import {
 import { ROOMS, WAVES, BOSSES, scaleCount, scaleHp } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
+import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
 import { SPECIALS, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
 
 // Progreso de un personaje nuevo (o copia del guardado).
@@ -69,6 +70,8 @@ export class Game {
     this.doorOpen = false;
     this.enemies = [];
     this.projectiles = [];
+    this.zones = [];                 // zonas rojas de los ataques de jefes y élites
+    this.fallen = [];                // esqueletos muertos (para "Resaca eterna")
     this.waveIdx = -1;               // posición dentro de ROOMS[room].waves
     this.phase = 'intermission';     // 'intermission' | 'fighting' | 'cleared'
     this.phaseTimer = WAVE.firstDelayS;
@@ -117,6 +120,7 @@ export class Game {
 
   startNextWave() {
     this.waveIdx++;
+    this.fallen = [];
     const w = this.currentWave;
     const n = Math.max(1, this.activePlayers().length);
     const count = (k) => Math.max(k > 0 ? 1 : 0, Math.round(k * scaleCount(n)));
@@ -138,29 +142,62 @@ export class Game {
     this.event('wave', { wave: w.wave, boss: !!w.boss, room: this.room });
   }
 
-  spawnEnemy(kind) {
+  // `at`: posición fija (invocados y revividos) y `hpFactor` para empezar con menos vida.
+  spawnEnemy(kind, at = null) {
     const n = Math.max(1, this.activePlayers().length);
-    let type = kind, hpBase, name = null;
+    let type = kind, hpBase, name = null, bossDef = null;
     if (kind === 'boss') {
-      const boss = BOSSES.find((b) => b.wave === this.currentWave.wave) ?? BOSSES[0];
-      type = boss.model;
-      hpBase = boss.hp;
-      name = boss.name;
+      bossDef = BOSSES.find((b) => b.wave === this.currentWave?.wave) ?? BOSSES[0];
+      type = bossDef.model;
+      hpBase = bossDef.hp;
+      name = bossDef.name;
     }
     const def = ENEMIES[type] ?? ENEMIES.skeleton_minion;
     const sp = WAVE.spawnPoints[Math.floor(this.random() * WAVE.spawnPoints.length)];
-    const hp = Math.round((hpBase ?? def.hp) * (kind === 'boss' ? scaleHp(n) : 1));
+    const maxHp = Math.round((hpBase ?? def.hp) * (kind === 'boss' ? scaleHp(n) : 1));
+    const hp = Math.max(1, Math.round(maxHp * (at?.hpFactor ?? 1)));
+    const pos = at ? { x: at.x, z: at.z } : { x: sp.x + (this.random() - 0.5), z: this.roomZ + sp.z + (this.random() - 0.5) * 0.5 };
     const e = {
-      id: this.nextId++, type, name, boss: kind === 'boss',
-      x: sp.x + (this.random() - 0.5), z: this.roomZ + sp.z + (this.random() - 0.5) * 0.5,
-      r: 0, hp, maxHp: hp,
+      id: this.nextId++, type, name, boss: kind === 'boss', bossDef,
+      ...pos,
+      r: 0, hp, maxHp,
+      // Ataques especiales (jefes y élites): espera hasta el siguiente, cast en curso, remolino, fase 2.
+      abilityCd: bossDef ? 2.5 : def.abilityEvery ?? 0, cast: null, spin: 0, spinTick: 0, enraged: false,
       state: 'spawn', timer: 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
       cooldown: 0, targetId: null,
       // Estados de los elementos (segundos que quedan)
       burn: 0, burnDps: 0, slow: 0, slowFactor: 0, stun: 0, frozen: 0, frozenBonus: 1, blind: 0,
     };
+    if (at) this.moveWithin(e, 0, 0, def.radius);
     this.enemies.push(e);
     this.event('spawn', { id: e.id });
+  }
+
+  addZone(z) {
+    this.zones.push({ id: this.nextId++, ...z });
+  }
+
+  // Cuenta atrás de las zonas: al llegar a 0 dañan a los que estén dentro.
+  updateZones(dt) {
+    for (const z of this.zones) {
+      z.left -= dt;
+      if (z.left > 0) continue;
+      const owner = this.enemies.find((e) => e.id === z.owner) ?? { x: z.x, z: z.z };
+      if (z.damage) {
+        for (const p of this.alivePlayers()) if (inZone(z, p.x, p.z)) this.damagePlayer(p, z.damage, owner);
+      }
+      const n = (v) => (v == null ? undefined : +v.toFixed(2));
+      this.event('zoneHit', { shape: z.shape, x: n(z.x), z: n(z.z), r: n(z.r), ang: n(z.ang), len: n(z.len), w: n(z.w) });
+    }
+    this.zones = this.zones.filter((z) => z.left > 0);
+  }
+
+  // Debilidades de los jefes: x2 con su elemento débil, /2 con el que resiste.
+  elementFactor(e, elements) {
+    if (!e.bossDef || !elements?.length) return 1;
+    if (elements.includes(e.bossDef.weakTo)) { this.event('weak', { id: e.id }); return 2; }
+    if (elements.includes(e.bossDef.resists)) { this.event('resist', { id: e.id }); return 0.5; }
+    return 1;
   }
 
   // ---------- Jugadores ----------
@@ -371,8 +408,10 @@ export class Game {
   }
 
   // `pierce`: los combos elementales atraviesan el escudo del tanque.
-  damageEnemy(e, amount, attacker, { silent = false, pierce = false } = {}) {
+  // `elements`: los del combo o la habilidad, para las debilidades de los jefes.
+  damageEnemy(e, amount, attacker, { silent = false, pierce = false, elements = null } = {}) {
     if (e.hp <= 0 || e.state === 'spawn') return;
+    if (elements && !silent) amount = Math.round(amount * this.elementFactor(e, elements));
     if (e.frozen > 0) amount = Math.round(amount * e.frozenBonus);   // congelado: recibe más
     const shield = ENEMIES[e.type].shield;
     // Escudo: si el golpe viene de frente y el tanque no está congelado ni aturdido, lo para.
@@ -385,6 +424,12 @@ export class Game {
     }
     e.hp -= amount;
     if (attacker) attacker.stats.damage += amount;
+    // Fase 2 del jefe a mitad de vida.
+    if (e.bossDef && !e.enraged && e.hp > 0 && e.hp <= e.maxHp / 2) {
+      e.enraged = true;
+      e.abilityCd = Math.min(e.abilityCd, 1);
+      this.event('bossPhase', { id: e.id, name: e.name, line: e.bossDef.phaseLine });
+    }
     this.event('hit', { id: e.id, amount, dot: silent || undefined });
     // Empujón (los jefes no se mueven).
     if (attacker && !e.boss && !silent) {
@@ -394,6 +439,13 @@ export class Game {
     }
     if (e.hp <= 0) {
       if (attacker) { attacker.stats.kills++; attacker.waveXp += ENEMIES[e.type].xp ?? 0; }
+      if (!e.boss && !ENEMIES[e.type].abilities) {
+        this.fallen.push({ type: e.type, x: e.x, z: e.z });
+        if (this.fallen.length > 12) this.fallen.shift();
+      }
+      e.cast = null;
+      // Si muere el jefe, sus zonas desaparecen.
+      if (e.boss) this.zones = this.zones.filter((z) => z.owner !== e.id);
       this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss });
     }
   }
@@ -408,6 +460,7 @@ export class Game {
     this.updateWaves(dt);
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
+    this.updateZones(dt);
     this.updateRoomTransition();
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
@@ -502,6 +555,7 @@ export class Game {
   }
 
   resolvePlayerHit(p, cls) {
+    const comboKeyUsed = p.pendingCombo;
     const combo = p.pendingCombo ? getCombo(p.pendingCombo.split('+')) : null;
     p.pendingCombo = null;
     const hits = [];
@@ -518,7 +572,7 @@ export class Game {
         this.damageEnemy(e, damage, p);
       }
     }
-    if (combo) this.castCombo(p, combo, hits);
+    if (combo) this.castCombo(p, combo, hits, comboKeyUsed);
     if (this.options.friendlyFire) {
       for (const o of this.players.values()) {
         if (o === p || o.down || !o.connected) continue;
@@ -533,12 +587,13 @@ export class Game {
 
   // ---------- Combos elementales ----------
 
-  castCombo(p, c, hits) {
+  castCombo(p, c, hits, key = '') {
+    const elements = key.split('+');
     const fx = Math.sin(p.r), fz = Math.cos(p.r);
     const alive = () => this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
     const ev = { id: p.id, effect: c.effect, name: c.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
     const dmg = Math.round(c.damage * p.mult.damage);   // las mejoras de daño también cuentan
-    const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, dmg, p, { pierce: true }); extra?.(e); } };
+    const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, dmg, p, { pierce: true, elements }); extra?.(e); } };
     // Las áreas también pueden dar a los aliados si el anfitrión activó el fuego amigo.
     const hitFriends = (test) => {
       if (!this.options.friendlyFire) return;
@@ -577,7 +632,7 @@ export class Game {
           if (!next) break;
           links.push([+from.x.toFixed(2), +from.z.toFixed(2), +next.x.toFixed(2), +next.z.toFixed(2)]);
           done.add(next);
-          this.damageEnemy(next, Math.round(dmg * 0.8), p, { pierce: true });
+          this.damageEnemy(next, Math.round(dmg * 0.8), p, { pierce: true, elements });
           from = next;
         }
         ev.links = links;
@@ -648,7 +703,7 @@ export class Game {
       case 'meteor': {
         const cx = p.x + fx * sp.distance, cz = p.z + fz * sp.distance;
         for (const e of alive.filter((e) => Math.hypot(e.x - cx, e.z - cz) <= sp.radius)) {
-          this.damageEnemy(e, dmg, p, { pierce: true });
+          this.damageEnemy(e, dmg, p, { pierce: true, elements: ['fire'] });
           e.burn = Math.max(e.burn, sp.burn); e.burnDps = Math.max(e.burnDps, sp.burnDps); e.burnBy = p;
         }
         Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
@@ -739,6 +794,7 @@ export class Game {
         this.phase = 'cleared';
         this.doorOpen = true;
         this.projectiles = [];
+        this.zones = [];
         // Los caídos se levantan al limpiar la sala, para que nadie se quede atrás.
         for (const p of this.players.values()) if (p.down) { p.down = false; p.hp = Math.round(p.maxHp * COMBAT.reviveHpFactor); }
         this.grantWaveXp();
@@ -815,6 +871,22 @@ export class Game {
         continue;
       }
 
+      // Jefes y élites: remolino en curso, ataque especial en curso o toca empezar uno.
+      if (e.spin > 0) { updateSpin(this, e, dt, target); continue; }
+      if (e.cast) {
+        e.cast.left -= dt;
+        if (e.cast.left <= 0) finishAbility(this, e);
+        continue;
+      }
+      if (e.abilityCd > 0 || e.bossDef || def.abilities) {
+        e.abilityCd -= dt;
+        if (e.abilityCd <= 0 && (e.bossDef || def.abilities) && e.blind <= 0) {
+          const every = e.bossDef ? e.bossDef.attackEvery : def.abilityEvery;
+          e.abilityCd = every * (e.enraged ? 0.65 : 1);
+          if (startAbility(this, e, target)) continue;
+        }
+      }
+
       e.r = Math.atan2(dx, dz);
       // Atacar si está a tiro (cegado por el vapor no puede).
       if (best <= reach && e.cooldown <= 0 && e.blind <= 0) {
@@ -835,13 +907,12 @@ export class Game {
         if (od > 0 && od < minD) { mx += (ox / od) * 0.8; mz += (oz / od) * 0.8; }
       }
       const ml = Math.hypot(mx, mz);
-      const speed = def.speed * (1 - e.slowFactor) * (e.blind > 0 ? 0.4 : 1);
+      const speed = def.speed * (1 - e.slowFactor) * (e.blind > 0 ? 0.4 : 1) * (e.enraged ? 1.3 : 1);
       if (ml > 0) this.moveWithin(e, (mx / ml) * speed * dt, (mz / ml) * speed * dt, def.radius);
     }
   }
 
-  shoot(e, def) {
-    const ang = e.r;
+  shoot(e, def, ang = e.r) {
     // El mago elemental elige al azar uno de sus elementos para cada bola.
     const element = def.elements ? def.elements[Math.floor(this.random() * def.elements.length)] : null;
     this.projectiles.push({
@@ -900,7 +971,14 @@ export class Game {
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
         id: e.id, type: e.type, name: e.name, boss: e.boss,
         x: n(e.x), z: n(e.z), r: n(e.r), hp: e.hp, maxHp: e.maxHp, state: e.state,
-        fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind'].filter(Boolean),
+        fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind',
+          e.spin > 0 && 'spin', e.cast && 'cast'].filter(Boolean),
+        phase2: e.enraged || undefined,
+      })),
+      // Zonas rojas: `left` y `total` en segundos para dibujarlas llenándose.
+      zones: this.zones.map((z) => ({
+        id: z.id, shape: z.shape, x: n(z.x), z: n(z.z), r: z.r, ang: z.ang != null ? n(z.ang) : undefined,
+        len: z.len, w: z.w, left: n(Math.max(0, z.left)), total: z.total,
       })),
       projectiles: this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
       events,

@@ -1,0 +1,141 @@
+// Ataques especiales de jefes y élites. Los números están en ABILITIES (shared/content.js).
+//
+// Cómo funciona:
+// 1. El enemigo empieza un ataque: se queda quieto `telegraphS` segundos ("cast") y se crean
+//    zonas rojas en el suelo (círculos o líneas) que el PC dibuja llenándose.
+// 2. Cuando el contador de una zona llega a 0, daña a los jugadores que estén dentro
+//    (esquivar te salva; bloquear mirando al enemigo reduce el daño como siempre).
+// 3. Al acabar el cast se hace lo que no es una zona: moverse, invocar, teletransportarse…
+import { ABILITIES } from '../shared/content.js';
+import { ENEMIES, ARENA, PLAYER } from '../shared/config.js';
+
+const DEG = Math.PI / 180;
+
+// ¿Está el punto (px, pz) dentro de la zona?
+export function inZone(z, px, pz, pad = PLAYER.radius) {
+  if (z.shape === 'circle') return Math.hypot(px - z.x, pz - z.z) <= z.r + pad;
+  // Línea: rectángulo desde (x, z) en la dirección `ang`, de largo `len` y ancho `w`.
+  const dx = px - z.x, dz = pz - z.z;
+  const along = dx * Math.sin(z.ang) + dz * Math.cos(z.ang);
+  const side = dx * Math.cos(z.ang) - dz * Math.sin(z.ang);
+  return along >= -pad && along <= z.len + pad && Math.abs(side) <= z.w / 2 + pad;
+}
+
+// Elige y empieza un ataque. Devuelve false si no tiene ninguno.
+export function startAbility(game, e, target) {
+  const list = abilityList(e);
+  if (!list.length) return false;
+  const id = list[Math.floor(game.random() * list.length)];
+  const a = ABILITIES[id];
+  e.cast = { id, left: a.telegraphS, target: target.id, ang: Math.atan2(target.x - e.x, target.z - e.z) };
+  e.r = e.cast.ang;
+  if (e.state === 'windup') e.state = 'chase';
+  const zone = (z, delay = 0) => game.addZone({ owner: e.id, left: a.telegraphS + delay, total: a.telegraphS + delay, damage: a.damage, ...z });
+
+  switch (id) {
+    case 'slam':
+    case 'stomp':
+      zone({ shape: 'circle', x: e.x, z: e.z, r: a.radius });
+      break;
+    case 'quake':
+      zone({ shape: 'circle', x: e.x, z: e.z, r: a.radius });
+      break;
+    case 'charge':
+      zone({ shape: 'line', x: e.x, z: e.z, ang: e.cast.ang, len: a.length, w: a.width });
+      break;
+    case 'ray':
+      for (const off of [-a.spreadDeg, 0, a.spreadDeg]) {
+        zone({ shape: 'line', x: e.x, z: e.z, ang: e.cast.ang + off * DEG, len: a.length, w: a.width });
+      }
+      break;
+    case 'bells': {
+      // Las campanadas caen cerca de los jugadores, una detrás de otra.
+      const players = game.alivePlayers();
+      const hw = ARENA.width / 2 - 1, hd = ARENA.depth / 2 - 1;
+      for (let i = 0; i < a.count; i++) {
+        const p = players[i % Math.max(1, players.length)];
+        let x = (p?.x ?? 0) + (game.random() - 0.5) * 6, z = (p?.z ?? game.roomZ) + (game.random() - 0.5) * 6;
+        x = Math.max(-hw, Math.min(hw, x));
+        z = Math.max(game.roomZ - hd, Math.min(game.roomZ + hd, z));
+        zone({ shape: 'circle', x, z, r: a.radius }, i * a.stepS);
+      }
+      break;
+    }
+    // summon, blink, revive, spin, fan: sin zona al principio (el PC muestra el nombre del ataque).
+  }
+  game.event('bossAttack', { id: e.id, name: a.name, ability: id, boss: e.boss });
+  return true;
+}
+
+// Ataques que puede usar ahora (los de fase 2 solo con la mitad de vida).
+function abilityList(e) {
+  if (e.bossDef) return [...e.bossDef.attacks, ...(e.enraged ? e.bossDef.phase2Attacks ?? [] : [])];
+  return ENEMIES[e.type].abilities ?? [];
+}
+
+// Fin del cast: lo que no es una zona.
+export function finishAbility(game, e) {
+  const { id, ang } = e.cast;
+  const a = ABILITIES[id];
+  e.cast = null;
+  switch (id) {
+    case 'charge':
+      // Avanza a pasos por la línea (sin atravesar paredes).
+      for (let i = 0; i < 12; i++) game.moveWithin(e, (Math.sin(ang) * a.length) / 12, (Math.cos(ang) * a.length) / 12, ENEMIES[e.type].radius);
+      break;
+    case 'summon':
+      for (let i = 0; i < a.count; i++) game.spawnEnemy(a.enemy, { x: e.x + (game.random() - 0.5) * 3, z: e.z + (game.random() - 0.5) * 3 });
+      break;
+    case 'blink': {
+      // Aparece lejos del jugador más cercano, dentro de la sala.
+      const hw = ARENA.width / 2 - 1.5, hd = ARENA.depth / 2 - 1.5;
+      const players = game.alivePlayers();
+      let best = null;
+      for (let i = 0; i < 12; i++) {
+        const x = (game.random() * 2 - 1) * hw, z = game.roomZ + (game.random() * 2 - 1) * hd;
+        const d = Math.min(...players.map((p) => Math.hypot(p.x - x, p.z - z)), 99);
+        if (d >= a.minDist && d <= a.maxDist + 4) { best = { x, z }; break; }
+        if (!best || d > best.d) best = { x, z, d };
+      }
+      const from = { x: e.x, z: e.z };
+      e.x = best.x; e.z = best.z;
+      game.event('blink', { id: e.id, x1: +from.x.toFixed(2), z1: +from.z.toFixed(2), x2: +e.x.toFixed(2), z2: +e.z.toFixed(2) });
+      break;
+    }
+    case 'revive': {
+      const back = game.fallen.splice(0, a.count);
+      for (const f of back) game.spawnEnemy(f.type, { x: f.x, z: f.z, hpFactor: a.hpFactor });
+      break;
+    }
+    case 'spin':
+      e.spin = a.durationS;
+      e.spinTick = 0;
+      break;
+    case 'fan': {
+      const def = ENEMIES[e.type];
+      for (let i = 0; i < a.count; i++) {
+        const off = (i - (a.count - 1) / 2) * a.spreadDeg * DEG;
+        game.shoot(e, { ...def, projectileSpeed: 8, damage: Math.round(def.damage * 0.6), elements: a.elements }, e.r + off);
+      }
+      break;
+    }
+  }
+}
+
+// Remolino: persigue al más cercano y hace daño alrededor cada `tickS`.
+export function updateSpin(game, e, dt, target) {
+  const a = ABILITIES.spin;
+  e.spin = Math.max(0, e.spin - dt);
+  if (target) {
+    const dx = target.x - e.x, dz = target.z - e.z, d = Math.hypot(dx, dz) || 1;
+    game.moveWithin(e, (dx / d) * a.speed * dt, (dz / d) * a.speed * dt, ENEMIES[e.type].radius);
+  }
+  e.r += dt * 12;
+  e.spinTick -= dt;
+  if (e.spinTick <= 0) {
+    e.spinTick = a.tickS;
+    for (const p of game.alivePlayers()) {
+      if (Math.hypot(p.x - e.x, p.z - e.z) <= a.radius + PLAYER.radius) game.damagePlayer(p, a.damage, e);
+    }
+  }
+}

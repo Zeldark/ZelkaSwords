@@ -288,6 +288,21 @@ export function handleActorEvent(scene, ev, now) {
         playOnce(p, ev.kind === 'charge' ? 'dodge' : 'attack', now);
       }
       break;
+    case 'bossPhase':
+      if (e) playOnce(e, 'taunt', now);
+      break;
+    case 'weak':
+      if (e) floatText(scene, '¡Débil!', '#ffd166', e.root.position.x, 3.8, e.root.position.z, 0.9);
+      break;
+    case 'resist':
+      if (e) floatText(scene, 'Resiste', '#a0a8b8', e.root.position.x, 3.8, e.root.position.z, 0.7);
+      break;
+    case 'bossAttack':
+      if (e) {
+        if (!ev.boss) floatText(scene, ev.name, '#ff8a8a', e.root.position.x, 3.0, e.root.position.z, 0.8);
+        playOnce(e, ev.ability === 'blink' || ev.ability === 'summon' || ev.ability === 'revive' ? 'cast' : 'attack', now);
+      }
+      break;
     case 'shieldBlock':
       if (e) floatText(scene, '¡Escudo!', '#c9d6e3', e.root.position.x, 2.6, e.root.position.z, 0.7);
       break;

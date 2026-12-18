@@ -29,6 +29,8 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 
 - **Joystick**: moverse. **Atacar**: golpe hacia donde miras. **Bloquear** (mantener): para el 80 % del daño que viene de delante, pero vas más lento. **Esquivar**: un salto rápido en el que no te pueden dar.
 - Los esqueletos avisan antes de golpear con un **círculo rojo** bajo los pies: es el momento de esquivar o bloquear.
+- **Jefes** (salas 3, 6 y 9): Huesitos el Portero, La Archimaga de las Campanadas y El Último Hueso del Año. Antes de cada ataque especial el suelo se marca en **rojo** y se va llenando: sal de ahí o esquiva en el último momento (bloquear mirando al jefe también ayuda). A mitad de vida se enfadan (barra morada): van más rápido y estrenan ataque. Cada jefe es **débil** a un elemento (combos con él hacen el doble, sale "¡Débil!") y resiste otro.
+- **Esqueleto élite** (salas avanzadas): grande, con espada de jefe; hace un pisotón en círculo y lanza un abanico de bolas de fuego y hielo.
 - **Tipos de esqueleto**: esbirro (persigue y pega), guerrero (más duro), **berserker** (dos espadas, muy rápido y frágil), **tanque** (escudo grande: de frente casi no le haces nada, rodéalo o usa un combo), **arquero** (ballesta, se queda lejos) y **mago elemental** (bolas de fuego que te queman o de hielo que te ralentizan; bloquéalas y no te pasa nada).
 - **Salas encadenadas**: cada sala tiene una o dos oleadas. Al limpiarla se abre la reja del norte; cuando todos la cruzáis, empieza la sala siguiente. Hay 9 salas, con jefe en la 3, la 6 y la 9.
 - **Caído**: si te quedas sin vida, un aliado tiene que quedarse a tu lado 3 segundos para levantarte (verás un anillo verde llenándose). Al limpiar una sala, todos los caídos se levantan.
@@ -110,7 +112,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | servidor → PC | `summary` | `{ result: 'gameover' \| 'victory', room, players: [{ name, kills, damage, revives, falls, … }] }` |
 | ambos | `ping` / `pong` | `{ c }` |
 
-En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`; jugadores y esqueletos llevan `fx` (estados: `burn`, `slow`, `frozen`, `stun`, `blind`) y los jugadores `elements` (su cola). Los proyectiles llevan `kind` (`orb` o `arrow`) y `el` (elemento de la bola). `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `shieldBlock`, `element`, `combo`, `comboLocked`, `special`, `xp`, `levelUp`, `skill`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
+En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`; jugadores y esqueletos llevan `fx` (estados: `burn`, `slow`, `frozen`, `stun`, `blind`) y los jugadores `elements` (su cola). Los jefes llevan `phase2` en la fase 2. `zones` son las zonas rojas de los ataques: `shape` (`circle` con `r`, o `line` con `ang`, `len` y `w`), `left` y `total` en segundos. Los proyectiles llevan `kind` (`orb` o `arrow`) y `el` (elemento de la bola). `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `shieldBlock`, `element`, `combo`, `comboLocked`, `special`, `bossAttack`, `bossPhase`, `zoneHit`, `blink`, `weak`, `resist`, `xp`, `levelUp`, `skill`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
 
 El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba). El servidor lo convierte a dirección del mundo con `stickToWorld()` según el ángulo de la cámara, así "arriba" en el móvil es "arriba" en la tele.
 
@@ -124,7 +126,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | 2 | Ataque, esquivar, bloquear, esqueletos y oleadas, en salas encadenadas | ✅ |
 | 3 | Elementos y combos con efectos, más tipos de esqueleto | ✅ |
 | 4 | Progresión guardada, habilidades y reconexión | ✅ |
-| 5 | Modelos KayKit, animaciones, escenario y sonido | 🟡 Adelantado: personajes, sala, efectos y contenido de jefes |
+| 5 | Modelos KayKit, animaciones, escenario, sonido y jefes (ataques avisados, 2 fases, debilidades) y élite | ✅ |
 | 6 | Prueba con 7 móviles y pulido | |
 
 El plan completo y el prompt para Claude Code están en [`docs/prompt-claude-code.md`](docs/prompt-claude-code.md).
