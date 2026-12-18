@@ -22,6 +22,7 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #141018; col
 .cls { opacity: 0.7; font-size: 1rem; }
 .hint { font-size: 1.3rem; color: #ffd166; }
 kbd { border: 1px solid #ffd166; border-radius: 4px; padding: 0 0.4rem; }
+.sound-hint { font-size: 0.9rem; opacity: 0.6; }
 .option { display: block; margin: 0.5rem 0; }
 
 #corner-join { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column;

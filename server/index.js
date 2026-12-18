@@ -1,5 +1,6 @@
 // Punto de entrada: servidor web (Express), WebSocket y bucle de simulación.
 import http from 'node:http';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -23,6 +24,12 @@ app.use('/', express.static(path.join(ROOT, 'client-host')));
 app.use('/play', express.static(path.join(ROOT, 'client-pad')));
 app.use('/shared', express.static(path.join(ROOT, 'shared')));
 app.use('/assets', express.static(path.join(ROOT, 'assets')));
+// Lista de audios opcionales que existen, para que el PC no pida archivos que no hay.
+app.get('/api/audio', (_req, res) => {
+  let files = [];
+  try { files = fs.readdirSync(path.join(ROOT, 'assets', 'audio')).filter((f) => f.endsWith('.mp3')); } catch {}
+  res.json(files);
+});
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules', 'three')));
 
 const server = http.createServer(app);

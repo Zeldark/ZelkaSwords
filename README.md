@@ -4,7 +4,7 @@ Juego cooperativo local de acción isométrica 3D con espadas y magia elemental 
 
 - De 1 a 7 jugadores (por defecto 6, cambia `MAX_PLAYERS` en `shared/config.js`).
 - Servidor autoritativo en Node.js; el móvil solo envía inputs.
-- Personajes provisionales con cápsulas de colores; los modelos KayKit se añaden en la Fase 5 sin tocar la lógica.
+- Personajes, esqueletos y mazmorra con modelos KayKit (CC0) animados. Catálogo en [docs/assets.md](docs/assets.md).
 
 ## Cómo jugar en la fiesta (Windows + wifi de casa)
 
@@ -65,8 +65,8 @@ iniciar-mac.command  Lanzador para Mac
 server/        Servidor: Express, WebSocket, simulación a 30 Hz, persistencia
 client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR
 client-pad/    Mando del móvil: HTML/CSS/JS puro, joystick y botones táctiles
-shared/        Config, protocolo, combos y mapa de animaciones (lo usan servidor y clientes)
-assets/        kaykit/ (modelos 3D) y ui/ (logo, iconos)
+shared/        Config, protocolo, combos, modelos, animaciones y contenido (jefes, oleadas, frases)
+assets/        kaykit/ (modelos 3D), audio/ (música y efectos opcionales) y ui/ (logo, iconos)
 data/          Vacía. Los personajes se guardan fuera del juego (ver «Cómo jugar en la fiesta»)
 scripts/       bots.mjs e inspect-glb.mjs
 test/          Tests (npm test)
@@ -106,7 +106,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | 2 | Ataque, esquivar, bloquear, esqueletos y oleadas | |
 | 3 | Elementos y combos con efectos | |
 | 4 | Progresión guardada, habilidades y reconexión | |
-| 5 | Modelos KayKit, animaciones, escenario y sonido | |
+| 5 | Modelos KayKit, animaciones, escenario y sonido | 🟡 Adelantado: personajes, sala, efectos y contenido de jefes |
 | 6 | Prueba con 7 móviles y pulido | |
 
 El plan completo y el prompt para Claude Code están en [`docs/prompt-claude-code.md`](docs/prompt-claude-code.md).
