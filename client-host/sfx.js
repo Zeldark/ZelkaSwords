@@ -11,7 +11,7 @@ const available = fetch('/api/audio').then((r) => r.json()).then((l) => new Set(
 // Los navegadores solo dejan sonar audio tras un clic o una tecla: llama a esto entonces.
 export function unlockAudio() {
   ctx ??= new AudioContext();
-  if (ctx.state === 'suspended') ctx.resume();
+  if (ctx.state === 'suspended' && !muted) ctx.resume();
   for (const name of Object.keys(SYNTH)) tryLoad(name);
 }
 
@@ -105,4 +105,13 @@ export async function playMusic(which) {
     music[which] = el;
   }
   music[which]?.play().catch(() => {});
+}
+
+// Silencio (tecla M): para efectos y música. Devuelve si queda silenciado.
+let muted = false;
+export function toggleMute() {
+  muted = !muted;
+  if (ctx) muted ? ctx.suspend() : ctx.resume();
+  for (const el of Object.values(music)) el.muted = muted;
+  return muted;
 }

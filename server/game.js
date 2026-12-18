@@ -1,7 +1,7 @@
 // Simulación autoritativa de la partida. Los móviles envían inputs; aquí pasa todo lo demás:
 // movimiento, golpes, esqueletos, oleadas y salas encadenadas.
 import {
-  MAX_PLAYERS, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, scaleCount, scaleHp } from '../shared/content.js';
@@ -53,7 +53,8 @@ export class Game {
   constructor({ random = Math.random } = {}) {
     this.random = random;
     this.state = 'lobby';            // 'lobby' | 'playing' | 'gameover' | 'victory'
-    this.options = { friendlyFire: false };
+    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS };
+    this.paused = false;   // el anfitrión pulsa P
     this.players = new Map();        // token -> jugador
     this.enemies = [];
     this.projectiles = [];
@@ -115,7 +116,7 @@ export class Game {
 
   // Punto de entrada de la sala actual (lado sur), repartido por color.
   spawnPointFor(p) {
-    return { x: (p.colorIndex - (MAX_PLAYERS - 1) / 2) * 1.5, z: this.roomZ + ARENA.depth / 2 - 2 };
+    return { x: (p.colorIndex - (MAX_PLAYERS_LIMIT - 1) / 2) * 1.5, z: this.roomZ + ARENA.depth / 2 - 2 };
   }
 
   startNextWave() {
@@ -205,7 +206,7 @@ export class Game {
   // Slot de color libre más bajo, o -1 si la sala está llena.
   freeColorIndex() {
     const used = new Set([...this.players.values()].map((p) => p.colorIndex));
-    for (let i = 0; i < MAX_PLAYERS; i++) if (!used.has(i)) return i;
+    for (let i = 0; i < this.options.maxPlayers; i++) if (!used.has(i)) return i;
     return -1;
   }
 
@@ -330,6 +331,7 @@ export class Game {
   start() {
     if (this.state !== 'lobby') return;
     this.state = 'playing';
+    this.paused = false;
     this.resetRun(0);
     this.event('start', {});
   }
@@ -337,6 +339,7 @@ export class Game {
   // Tras perder: se repite la sala actual con todos a tope de vida.
   retry() {
     if (this.state !== 'gameover' && this.state !== 'victory') return;
+    this.paused = false;
     const room = this.state === 'victory' ? 0 : this.room;
     this.state = 'playing';
     this.resetRun(room);
@@ -452,7 +455,14 @@ export class Game {
 
   // ---------- Bucle ----------
 
+  // Pausa del anfitrión: solo durante la partida.
+  setPaused(on) {
+    this.paused = !!on && this.state === 'playing';
+    this.event(this.paused ? 'paused' : 'resumed', {});
+  }
+
   tick(dt) {
+    if (this.paused && this.state === 'playing') return;   // todo congelado, también los relojes
     this.time += dt;
     this.updateConnections();
     if (this.state === 'lobby' || this.state === 'playing') this.updatePlayers(dt);
@@ -951,6 +961,7 @@ export class Game {
     return {
       time: Math.round(this.time * 1000),
       state: this.state,
+      paused: this.paused || undefined,
       room: this.room,
       roomName: room?.name,
       roomCount: ROOMS.length,
@@ -1002,7 +1013,7 @@ export class Game {
     if (!p) return null;
     const sp = SPECIALS[p.cls];
     return {
-      state: this.state, hp: p.hp, maxHp: p.maxHp, down: p.down, elements: p.elements,
+      state: this.state, paused: this.paused, hp: p.hp, maxHp: p.maxHp, down: p.down, elements: p.elements,
       level: p.prog.level, xp: p.prog.xp, xpNext: xpToNext(p.prog.level),
       points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
       canSpend: this.canSpendNow(),

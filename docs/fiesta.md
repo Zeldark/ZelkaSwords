@@ -1,0 +1,52 @@
+# Guía para la fiesta de Nochevieja
+
+Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el móvil.
+
+## Unos días antes
+
+- [ ] Descarga el ZIP de `main` y prueba `Jugar.bat` en **el mismo PC** y con **la misma wifi** de la fiesta.
+- [ ] Prueba con 2 o 3 móviles de verdad (uno Android y uno iPhone, si puede ser): escanear el QR, jugar una sala y volver a entrar con **Continuar**.
+- [ ] Si Windows preguntó por el Firewall y no le diste a **Permitir** en redes privadas, mira [Problemas de red](../README.md#problemas-de-red).
+- [ ] Opcional: mete música en `assets/audio/` (`music-lobby.mp3` y `music-battle.mp3`, de Pixabay Music) y apunta el crédito en `CREDITS.md`.
+
+## El día 31, antes de que llegue la gente
+
+1. PC conectado a la tele por HDMI y **enchufado a la corriente** (que no se suspenda).
+2. Wifi de casa (no la de invitados: suele aislar los móviles entre sí).
+3. Doble clic en **`Jugar.bat`**. Si sale el QR, todo va bien. Pulsa **F** para pantalla completa.
+4. Haz clic una vez en la pantalla para que suene el audio.
+5. Si sois 7, marca **Plaza extra** en el lobby.
+
+## Durante la partida
+
+| Tecla en el PC | Qué hace |
+|---|---|
+| **Enter** | Empezar (en el lobby) o reintentar la sala (tras perder) |
+| **P** | Pausa (para las uvas 🍇) |
+| **M** | Silencio |
+| **F** | Pantalla completa |
+
+- Se puede entrar a mitad de partida con el **QR pequeño** de la esquina.
+- Si un móvil se bloquea o se sale del navegador, al volver se reconecta solo con el mismo personaje (tiene 60 segundos).
+- **Para que vuelvan a la partida** tras cerrar la pestaña: escanear el QR y pulsar **Continuar**.
+- Si alguien quiere cambiar de clase: **Nuevo personaje** (empieza de nivel 1).
+
+## Cómo se juega (para explicarlo en 1 minuto)
+
+- **Joystick** a la izquierda para moverte. **Atacar**, **Bloquear** (mantén), **Esquivar** y **Especial** a la derecha.
+- Arriba, 4 elementos. Pulsa 1 o 2 y luego **Atacar**: sale un combo. Fuego quema, hielo ralentiza, rayo salta entre enemigos y tierra empuja. Dos juntos hacen cosas más gordas.
+- **Círculo rojo** bajo un esqueleto: va a pegar. **Suelo rojo** que se llena: ataque de jefe, sal de ahí o esquiva al final.
+- Si caes, un amigo se queda 3 segundos a tu lado y te levanta.
+- Entre oleadas, si tienes una **★** arriba en el móvil, gasta tus puntos en mejoras.
+- Hay 9 salas, con jefes en la 3, la 6 y la 9.
+
+## Si algo falla
+
+| Problema | Solución |
+|---|---|
+| Los móviles no abren la página | Misma wifi (no datos móviles). Bajo el QR, prueba otra red en el desplegable. Firewall: permitir Node en redes privadas. |
+| La wifi aísla los móviles | Activa el **punto de acceso** del PC o de un móvil y conectad todo ahí. |
+| «La partida está llena» | Marca **Plaza extra** (7). Si alguien se fue, su hueco se libera al minuto. |
+| No suena nada | Haz clic en la pantalla del PC. Comprueba que no esté en silencio (**M**). |
+| El móvil se apaga solo | El juego intenta mantener la pantalla encendida; si no, sube el tiempo de bloqueo del móvil. |
+| Algo raro de verdad | Cierra la ventana negra y vuelve a abrir `Jugar.bat`. Los personajes están guardados. |
