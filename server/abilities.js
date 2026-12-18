@@ -61,6 +61,15 @@ export function startAbility(game, e, target) {
       }
       break;
     }
+    case 'bomb': {
+      // Bomba lanzada a donde está el jugador (con un poco de puntería mala), como mucho a `maxDist`.
+      const d = Math.min(a.maxDist, Math.hypot(target.x - e.x, target.z - e.z));
+      const x = e.x + Math.sin(e.cast.ang) * d + (game.random() - 0.5) * 1.2;
+      const z = e.z + Math.cos(e.cast.ang) * d + (game.random() - 0.5) * 1.2;
+      zone({ shape: 'circle', x, z, r: a.radius });
+      game.event('bomb', { id: e.id, x: +e.x.toFixed(2), z: +e.z.toFixed(2), x2: +x.toFixed(2), z2: +z.toFixed(2), s: a.telegraphS });
+      break;
+    }
     // summon, blink, revive, spin, fan: sin zona al principio (el PC muestra el nombre del ataque).
   }
   game.event('bossAttack', { id: e.id, name: a.name, ability: id, boss: e.boss });

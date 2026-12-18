@@ -11,7 +11,7 @@ import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
 import { applyShake, shake } from './juice.js';
-import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx } from './vfx.js';
+import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs } from './vfx.js';
 
 const modelsReady = preloadModels();
 
@@ -235,6 +235,8 @@ function onEvent(ev, snap) {
       setTimeout(() => { document.body.classList.remove('cinema'); $('boss-card').classList.add('hidden'); }, ev.s * 1000);
       break;
     }
+    case 'bomb': bombFx(ev); playSfx('dodge', 0.3); break;
+    case 'ethereal': break;
     case 'spikes': playSfx('block', 0.25); break;
     case 'charged':
       chargedFx(ev);
@@ -475,6 +477,7 @@ renderer.setAnimationLoop((time) => {
     else follow(0, fz, dt);
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
+  updateBombs(dt);
   applyShake(camera, dt);
   if (latest) updateZones(latest.zones, (now - latest.at) / 1000);
   updateLoot(scene, latest, timer.getElapsed());

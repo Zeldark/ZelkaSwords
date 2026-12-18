@@ -14,6 +14,7 @@ Para ver las animaciones y mallas de un archivo: `npm run inspect-glb -- assets/
 | `weapons/` | Fantasy Weapons Bits | 31 armas (espadas A–E, hachas, martillos, alabarda, lanza…) | Arma del jefe final y botín futuro |
 | `halloween/` | Halloween Bits | Tumbas, huesos, calaveras, ataúdes, cripta, velas, farolas | Rincón de la cripta de los esqueletos |
 | `holiday/` | Holiday Bits | Árbol decorado, regalos, campana, farolillo, corona, muñeco de nieve… | Toque de fin de año |
+| `platformer/` | Platformer Pack 1.0 | Bomba roja (`bomb_A_red`) | La bomba del esqueleto bombardero |
 
 Los modelos y las armas de cada clase se eligen en `shared/models.json`, y las animaciones en `shared/animations.json`. La sala se monta en `client-host/scene.js` (`buildDungeon`).
 
@@ -50,7 +51,7 @@ Se quedan en tu PC por si hacen falta. Ninguno es necesario para este juego.
 | Resource Bits | Lingotes y pepitas: posible botín más adelante |
 | RPG Tools Bits | Herramientas (yunque, mapas, antorchas sueltas) |
 | Mixed Bag | Cosas variadas (cadenas, guitarras, ídolos) |
-| Platformer, Prototype, Block Bits | Piezas de plataformas y prototipado, otro estilo |
+| Prototype, Block Bits (y el resto de Platformer) | Piezas de plataformas y prototipado, otro estilo (de Platformer solo se usa la bomba) |
 | City Builder, Space Base | Ciudad moderna y espacio: no pegan con la historia |
 
 ## ¿Falta algo?

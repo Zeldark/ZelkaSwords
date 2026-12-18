@@ -60,6 +60,8 @@ export const ABILITIES = {
   revive: { name: 'Resaca eterna',      telegraphS: 2.0, count: 4, hpFactor: 0.5 },                 // levanta caídos
   // Esqueleto élite
   stomp:  { name: 'Pisotón',            telegraphS: 0.9, damage: 18, radius: 2.6 },
+  // Esqueleto bombardero
+  bomb:   { name: 'Bomba',              telegraphS: 1.1, damage: 16, radius: 1.6, maxDist: 9 },
   fan:    { name: 'Abanico elemental',  telegraphS: 0.7, count: 3, spreadDeg: 20, elements: ['fire', 'ice'] },
 };
 
@@ -68,17 +70,17 @@ export const WAVES = [
   { wave: 1,  minion: 4 },
   { wave: 2,  minion: 5,  berserker: 2 },
   { wave: 3,  minion: 4,  warrior: 2, archer: 1 },
-  { wave: 4,  minion: 4,  warrior: 1, mage: 1, tank: 1 },
+  { wave: 4,  minion: 4,  warrior: 1, mage: 1, tank: 1, bomber: 1 },
   { wave: 5,  minion: 3,  boss: true },
-  { wave: 6,  minion: 4,  warrior: 2, mage: 1, berserker: 3 },
-  { wave: 7,  minion: 5,  warrior: 2, mage: 1, archer: 2, tank: 1 },
-  { wave: 8,  minion: 4,  warrior: 3, mage: 2, berserker: 3, tank: 1 },
-  { wave: 9,  minion: 5,  warrior: 2, mage: 2, archer: 2, tank: 2, elite: 1 },
+  { wave: 6,  minion: 3,  warrior: 2, mage: 1, berserker: 2, ghost: 3 },
+  { wave: 7,  minion: 4,  warrior: 2, mage: 1, archer: 1, tank: 1, ghost: 2, pumpkin: 1 },
+  { wave: 8,  minion: 3,  warrior: 2, mage: 1, berserker: 2, tank: 1, pumpkin: 3 },
+  { wave: 9,  minion: 4,  warrior: 2, mage: 1, archer: 1, tank: 2, elite: 1, pumpkin: 2, ghost: 2 },
   { wave: 10, minion: 4,  warrior: 2, boss: true },
-  { wave: 11, minion: 6,  warrior: 4, mage: 2, berserker: 4, archer: 2 },
-  { wave: 12, minion: 6,  warrior: 4, mage: 3, archer: 3, tank: 2, elite: 1 },
-  { wave: 13, minion: 5,  warrior: 5, mage: 3, berserker: 5, tank: 2, elite: 1 },
-  { wave: 14, minion: 8,  warrior: 5, mage: 3, archer: 3, tank: 3, elite: 2 },
+  { wave: 11, minion: 5,  warrior: 3, mage: 2, berserker: 3, archer: 2, bomber: 2 },
+  { wave: 12, minion: 5,  warrior: 3, mage: 2, archer: 2, tank: 2, elite: 1, bomber: 2, ghost: 2 },
+  { wave: 13, minion: 4,  warrior: 4, mage: 2, berserker: 4, tank: 2, elite: 1, bomber: 2, ghost: 2 },
+  { wave: 14, minion: 6,  warrior: 4, mage: 2, archer: 2, tank: 3, elite: 2, bomber: 3, pumpkin: 2, ghost: 2 },
   { wave: 15, minion: 6,  warrior: 3, mage: 2, boss: true },
 ];
 

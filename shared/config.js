@@ -104,6 +104,15 @@ export const ENEMIES = {
   // Élite: grande, pega fuerte y cada `abilityEvery` s usa una habilidad de ABILITIES (shared/content.js).
   skeleton_elite:   { hp: 200, speed: 2.4, damage: 20, range: 1.8, windup: 0.6, cooldown: 1.4, radius: 0.65, xp: 35,
                       abilities: ['stomp', 'fan'], abilityEvery: 5 },
+  // Bombardero: se queda a distancia y lanza bombas (zona roja que explota al caer).
+  skeleton_bomber:  { hp: 35,  speed: 2.4, damage: 6,  range: 1.2, windup: 0.5, cooldown: 1.5, radius: 0.45, xp: 10,
+                      keepDistance: 6.5, abilities: ['bomb'], abilityEvery: 3 },
+  // Calabacero (cementerio): cabeza de calabaza que escupe semillas ardientes.
+  skeleton_pumpkin: { hp: 45,  speed: 2.2, damage: 9,  range: 8,   windup: 0.6, cooldown: 1.8, radius: 0.5, xp: 10,
+                      ranged: true, keepDistance: 5, projectileSpeed: 9, elements: ['fire'], projectile: 'seed' },
+  // Fantasma: rápido, atraviesa las cajas y cada poco se vuelve etéreo (no se le puede dañar).
+  skeleton_ghost:   { hp: 28,  speed: 3.4, damage: 9,  range: 1.3, windup: 0.4, cooldown: 1.0, radius: 0.42, xp: 9,
+                      ghost: { solidS: 2.6, etherealS: 1.4 } },
   // Jefes: cuerpo y golpe normal. Sus ataques especiales y su vida están en BOSSES (shared/content.js).
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
   boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },

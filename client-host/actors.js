@@ -173,7 +173,7 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
-const ORB_COLORS = { fire: '#ff6a00', ice: '#7fdbff' };
+const ORB_COLORS = { fire: '#ff6a00', ice: '#7fdbff', seed: '#ffb000' };   // seed: semilla del calabacero
 const orbGeo = new THREE.SphereGeometry(0.24, 12, 8);
 const glowTex = (() => {
   const c = document.createElement('canvas');

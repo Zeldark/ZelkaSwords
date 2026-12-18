@@ -117,7 +117,8 @@ export class Game {
     const rects = this.walkable(radius);
     const inside = (x, z) => rects.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
     // Las cajas también estorban (salvo si ya estaba encima, para no quedarse atascado).
-    const box = (x, z) => this.breakables?.length && hitsBreakable(this, x, z, radius) && !hitsBreakable(this, e.x, e.z, radius);
+    // Los fantasmas atraviesan las cajas.
+    const box = (x, z) => !(e.type && ENEMIES[e.type]?.ghost) && this.breakables?.length && hitsBreakable(this, x, z, radius) && !hitsBreakable(this, e.x, e.z, radius);
     if (inside(e.x + dx, e.z) && !box(e.x + dx, e.z)) e.x += dx;
     if (inside(e.x, e.z + dz) && !box(e.x, e.z + dz)) e.z += dz;
     if (!inside(e.x, e.z)) {
@@ -179,6 +180,7 @@ export class Game {
       // Ataques especiales (jefes y élites): espera hasta el siguiente, cast en curso, remolino, fase 2.
       abilityCd: bossDef ? 2.5 : def.abilityEvery ?? 0, cast: null, spin: 0, spinTick: 0, enraged: false,
       state: 'spawn', timer: 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
+      ghostT: 0, ethereal: false,   // fantasmas: ciclo sólido/etéreo
       cooldown: 0, targetId: null,
       // Estados de los elementos (segundos que quedan)
       burn: 0, burnDps: 0, slow: 0, slowFactor: 0, stun: 0, frozen: 0, frozenBonus: 1, blind: 0,
@@ -513,6 +515,7 @@ export class Game {
   // `elements`: los del combo o la habilidad, para las debilidades de los jefes.
   damageEnemy(e, amount, attacker, { silent = false, pierce = false, elements = null } = {}) {
     if (e.hp <= 0 || e.state === 'spawn') return;
+    if (e.ethereal) { if (!silent) this.event('ethereal', { id: e.id }); return; }   // fantasma etéreo: no se le puede dañar
     if (elements && !silent) amount = Math.round(amount * this.elementFactor(e, elements));
     if (e.frozen > 0) amount = Math.round(amount * e.frozenBonus);   // congelado: recibe más
     const shield = ENEMIES[e.type].shield;
@@ -1123,6 +1126,13 @@ export class Game {
       this.updateStatus(e, dt);
       if (e.hp <= 0) continue;
       e.cooldown = Math.max(0, e.cooldown - dt);
+      // Fantasma: ciclo sólido → etéreo (no recibe daño ni ataca mientras está etéreo).
+      if (def.ghost) {
+        e.ghostT += dt;
+        const cycle = def.ghost.solidS + def.ghost.etherealS;
+        e.ethereal = e.ghostT % cycle >= def.ghost.solidS && e.state !== 'spawn';
+        if (e.ethereal && e.state === 'windup') e.state = 'chase';
+      }
       // Congelado o aturdido: no hace nada (y pierde el golpe que preparaba).
       if (e.frozen > 0 || e.stun > 0) {
         if (e.state === 'windup') e.state = 'chase';
@@ -1178,7 +1188,7 @@ export class Game {
 
       e.r = Math.atan2(dx, dz);
       // Atacar si está a tiro (cegado por el vapor no puede).
-      if (best <= reach && e.cooldown <= 0 && e.blind <= 0) {
+      if (best <= reach && e.cooldown <= 0 && e.blind <= 0 && !e.ethereal) {
         e.state = 'windup';
         e.timer = def.windup;
         this.event('windup', { id: e.id });
@@ -1186,7 +1196,7 @@ export class Game {
       }
       // Moverse: los magos guardan distancia; el resto se acerca.
       let mx = 0, mz = 0;
-      if (def.ranged && best < def.keepDistance) { mx = -dx / best; mz = -dz / best; }
+      if (def.keepDistance && best < def.keepDistance) { mx = -dx / best; mz = -dz / best; }
       else if (best > reach * 0.8) { mx = dx / best; mz = dz / best; }
       // Separación para que no se amontonen.
       for (const o of this.enemies) {
@@ -1207,7 +1217,8 @@ export class Game {
     this.projectiles.push({
       id: this.nextId++, x: e.x + Math.sin(ang) * 0.6, z: e.z + Math.cos(ang) * 0.6,
       vx: Math.sin(ang) * def.projectileSpeed, vz: Math.cos(ang) * def.projectileSpeed,
-      damage: def.damage, ttl: 2.5, kind: def.projectile ?? 'orb', element,
+      damage: def.damage, ttl: 2.5, kind: def.projectile === 'seed' ? 'orb' : def.projectile ?? 'orb', element: def.projectile === 'seed' ? 'seed' : element,
+      burnEl: element,   // la semilla del calabacero quema como el fuego
     });
     this.event('shoot', { id: e.id });
   }
@@ -1222,7 +1233,7 @@ export class Game {
         if (Math.hypot(p.x - b.x, p.z - b.z) < PLAYER.radius + 0.25) {
           const from = { x: b.x - b.vx, z: b.z - b.vz };
           const hurt = this.damagePlayer(p, b.damage, from);
-          if (hurt && b.element) this.applyPlayerStatus(p, b.element);
+          if (hurt && b.element) this.applyPlayerStatus(p, b.burnEl ?? b.element);
           b.ttl = 0;
         }
       }
@@ -1326,7 +1337,7 @@ export class Game {
         id: e.id, type: e.type, name: e.name, boss: e.boss,
         x: n(e.x), z: n(e.z), r: n(e.r), hp: e.hp, maxHp: e.maxHp, state: e.state,
         fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind',
-          e.spin > 0 && 'spin', e.cast && 'cast'].filter(Boolean),
+          e.spin > 0 && 'spin', e.cast && 'cast', e.ethereal && 'ethereal'].filter(Boolean),
         phase2: e.enraged || undefined,
       })),
       // Zonas rojas: `left` y `total` en segundos para dibujarlas llenándose.
