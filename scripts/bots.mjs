@@ -23,7 +23,9 @@ function startBot(i) {
       console.log(`Bot${i} dentro (id ${msg.id}, color ${msg.colorIndex})`);
       let seq = 0;
       timer = setInterval(() => {
+        // Paseo aleatorio con tendencia a subir (para cruzar la reja cuando se abre).
         angle += (Math.random() - 0.5) * 0.4;
+        if (Math.random() < 0.02) angle = Math.PI / 2 + (Math.random() - 0.5);
         ws.send(encode(MSG.INPUT, {
           seq: ++seq,
           mx: +Math.cos(angle).toFixed(3),

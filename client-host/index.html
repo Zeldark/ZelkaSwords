@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ZelkaSwords</title>
+  <title>Caos Elemental</title>
   <link rel="stylesheet" href="host.css">
   <script type="importmap">
     {
@@ -20,7 +20,7 @@
 
   <!-- Lobby: QR, URL y jugadores unidos -->
   <section id="lobby" class="overlay">
-    <h1>ZelkaSwords</h1>
+    <img class="logo" src="/assets/ui/logo.png" alt="Caos Elemental">
     <div class="lobby-grid">
       <div class="join">
         <img id="qr" alt="Código QR para unirse">
@@ -45,6 +45,32 @@
     <img id="qr-small" alt="QR">
     <span>¡Únete!</span>
   </aside>
+
+  <!-- Marcador de la partida -->
+  <header id="hud" class="hidden">
+    <span id="hud-text"></span>
+  </header>
+  <div id="boss-bar" class="hidden">
+    <span id="boss-name"></span>
+    <div class="boss-track"><div id="boss-fill"></div></div>
+  </div>
+  <div id="banner" class="hidden">
+    <div id="banner-title"></div>
+    <div id="banner-sub"></div>
+  </div>
+  <div id="toasts"></div>
+
+  <!-- Resumen al perder o ganar -->
+  <section id="summary" class="overlay hidden">
+    <h1 id="summary-title"></h1>
+    <p id="summary-sub"></p>
+    <table>
+      <thead><tr><th>Jugador</th><th>Esqueletos</th><th>Daño</th><th>Revividos</th><th>Caídas</th></tr></thead>
+      <tbody id="summary-rows"></tbody>
+    </table>
+    <ul id="summary-awards"></ul>
+    <p id="summary-hint" class="hint"></p>
+  </section>
 
   <div id="status" class="status">Conectando…</div>
 

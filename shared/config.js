@@ -19,8 +19,13 @@ export const PAD_HEARTBEAT_MS = 250;
 // Segundos que se guarda el personaje de un móvil desconectado en la sala.
 export const RECONNECT_GRACE_S = 60;
 
-// Sala de mazmorra (unidades del mundo, centrada en el origen).
+// Cada sala de mazmorra (unidades del mundo). La sala k está centrada en (0, -k * ROOM_SPACING):
+// las salas se encadenan hacia el norte, unidas por un pasillo detrás de la reja.
 export const ARENA = { width: 24, depth: 16 };
+export const ROOM_GAP = 4;                       // largo del pasillo entre salas
+export const ROOM_SPACING = ARENA.depth + ROOM_GAP;
+export const DOOR_HALF_WIDTH = 2;                // la reja va de x = -2 a x = 2
+export const roomCenterZ = (k) => -k * ROOM_SPACING;
 
 export const PLAYER = {
   speed: 5,        // unidades por segundo
@@ -41,11 +46,50 @@ export const PLAYER_COLORS = [
 
 // Clases jugables. Se pueden repetir entre jugadores.
 // `tint` es el color de la cápsula provisional hasta tener los modelos KayKit.
+// hp: vida; damage: daño por golpe; range: alcance del arma; attackCd: segundos entre golpes.
 export const CLASSES = {
-  knight:    { label: 'Caballero', tint: '#b0b8c8' },
-  barbarian: { label: 'Bárbaro',   tint: '#a0522d' },
-  mage:      { label: 'Mago',      tint: '#6a5acd' },
-  rogue:     { label: 'Pícaro',    tint: '#2f4f4f' },
+  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 20, range: 1.7, attackCd: 0.45 },
+  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 110, damage: 27, range: 1.8, attackCd: 0.6 },
+  mage:      { label: 'Mago',      tint: '#6a5acd', hp: 85,  damage: 17, range: 2.4, attackCd: 0.5 },
+  rogue:     { label: 'Pícaro',    tint: '#2f4f4f', hp: 95,  damage: 14, range: 1.5, attackCd: 0.3 },
+};
+
+// Combate de los jugadores (Fase 2).
+export const COMBAT = {
+  attackArcDeg: 110,      // ancho del golpe delante del jugador
+  attackHitDelay: 0.12,   // s desde que pulsas hasta que el golpe cuenta
+  attackMoveFactor: 0.5,  // velocidad mientras atacas
+  dodgeSpeed: 15,         // unidades/s durante el esquive (eres invulnerable)
+  dodgeTime: 0.2,
+  dodgeCd: 0.8,
+  blockReduction: 0.8,    // daño que para el escudo si el golpe viene de delante
+  blockArcDeg: 150,
+  blockMoveFactor: 0.4,
+  knockback: 0.6,         // empujón a un esqueleto golpeado
+  reviveRange: 1.6,       // distancia para revivir a un aliado
+  reviveTime: 3,          // segundos al lado del caído
+  reviveHpFactor: 0.5,    // vuelve con la mitad de vida
+  friendlyFireFactor: 0.5,
+  respawnInvulnS: 1.5,    // invulnerable al revivir o al empezar oleada
+};
+
+// Esqueletos. radius: tamaño para chocar; range: alcance; windup: aviso antes del golpe.
+export const ENEMIES = {
+  skeleton_minion:  { hp: 30,  speed: 2.8, damage: 8,  range: 1.3, windup: 0.5, cooldown: 1.2, radius: 0.45, xp: 5 },
+  skeleton_warrior: { hp: 75,  speed: 2.1, damage: 15, range: 1.5, windup: 0.7, cooldown: 1.6, radius: 0.55, xp: 12 },
+  skeleton_mage:    { hp: 40,  speed: 2.0, damage: 10, range: 8,   windup: 0.9, cooldown: 2.4, radius: 0.45, xp: 10,
+                      ranged: true, keepDistance: 5.5, projectileSpeed: 7 },
+  skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
+};
+
+export const WAVE = {
+  firstDelayS: 3,         // tras pulsar Enter
+  intermissionS: 5,       // descanso entre oleadas
+  spawnEveryS: 0.6,       // un esqueleto cada…
+  maxAlive: 18,           // tope de esqueletos a la vez (rendimiento)
+  // Puntos de aparición: la puerta del muro norte y la cripta del oeste.
+  // Relativos al centro de la sala: la reja del norte y la pared oeste.
+  spawnPoints: [{ x: 0, z: -7.4 }, { x: -11.3, z: 3.5 }, { x: -11.3, z: -1 }],
 };
 
 export const ELEMENTS = {

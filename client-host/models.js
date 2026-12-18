@@ -82,17 +82,19 @@ export async function loadCharacterModel(id) {
     const mixer = new THREE.AnimationMixer(model);
     let current = null;
     group.userData.mixer = mixer;
+    // Devuelve la duración de la animación en segundos (0 si no existe).
     group.userData.play = (action, { once = false, fade = 0.15 } = {}) => {
       const clip = clips.get(names[action]);
-      if (!clip) return;
+      if (!clip) return 0;
       const next = mixer.clipAction(clip);
-      if (current === next && !once) return;
+      if (current === next && !once) return clip.duration;
       next.reset();
       next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat);
       next.clampWhenFinished = once;
       next.play();
       if (current && current !== next) current.crossFadeTo(next, fade, false);
       current = next;
+      return clip.duration;
     };
     group.userData.play('idle');
     return group;
@@ -113,7 +115,7 @@ function capsule(id) {
   body.castShadow = true;
   group.add(body);
   group.userData.mixer = null;
-  group.userData.play = () => {};
+  group.userData.play = () => 0;
   return group;
 }
 

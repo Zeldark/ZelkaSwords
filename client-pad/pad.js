@@ -63,7 +63,8 @@ function handle(msg) {
       vibrate(60);
       break;
     case MSG.PAD_STATE:
-      $('pad-status').textContent = msg.state === 'lobby' ? 'Esperando a que empiece…' : '';
+      $('pad-status').textContent = { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
+      updateHealth(msg);
       break;
     case MSG.REJECTED:
       wantJoin = null;
@@ -71,6 +72,24 @@ function handle(msg) {
       show('message');
       break;
   }
+}
+
+// ---------- Vida ----------
+let lastHp = null;
+function updateHealth({ hp, maxHp, down }) {
+  if (hp == null) return;
+  const frac = hp / maxHp;
+  $('hpfill').style.width = `${Math.max(0, frac) * 100}%`;
+  $('hpfill').classList.toggle('low', frac < 0.3);
+  $('down-overlay').classList.toggle('hidden', !down);
+  // Te han dado: vibración y destello rojo.
+  if (lastHp !== null && hp < lastHp) {
+    vibrate(down ? [200, 80, 200] : 70);
+    document.body.classList.remove('hurt');
+    void document.body.offsetWidth;
+    document.body.classList.add('hurt');
+  }
+  lastHp = hp;
 }
 
 // ---------- Pantallas de entrada ----------
