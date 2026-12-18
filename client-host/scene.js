@@ -38,6 +38,17 @@ export function createScene(canvas) {
   scene.add(sun);
   scene.userData.lights = { hemi, sun };   // ensureRooms cambia su color según la zona
 
+  // Terreno exterior bajo y alrededor de las salas (en vez del vacío negro). Su color cambia con la zona.
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(400, 400),
+    new THREE.MeshStandardMaterial({ color: '#3b3340', map: noiseTexture(), roughness: 1 }),
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.set(0, -0.3, -100);
+  ground.receiveShadow = true;
+  scene.add(ground);
+  scene.userData.ground = ground;
+
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -65,6 +76,29 @@ export function createScene(canvas) {
   return { renderer, scene, camera, follow };
 }
 
+// Textura de "ruido" (manchas suaves) para que el terreno no sea un color plano. Se tiñe con el color.
+function noiseTexture() {
+  const size = 128;
+  const c = document.createElement('canvas');
+  c.width = c.height = size;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#d8d8d8';
+  ctx.fillRect(0, 0, size, size);
+  for (let i = 0; i < 500; i++) {
+    const v = 190 + Math.floor(Math.random() * 65);   // poco contraste: manchas suaves
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    const r = 1 + Math.random() * 4;
+    ctx.beginPath();
+    ctx.arc(Math.random() * size, Math.random() * size, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(60, 60);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 // Salas con piezas KayKit. Cada sala es un THREE.Group colocado en roomCenterZ(k);
 // se montan la actual y la siguiente, y se quitan las que quedan atrás.
 // Ojo: los objetos son decoración; el servidor no los conoce, así que van pegados a los muros.
@@ -77,12 +111,18 @@ const BIOMES = {
     floor: 'dungeon/floor_tile_large.gltf', wall: () => 'dungeon/wall.gltf', gate: 'dungeon/wall_gated.gltf',
     corner: 'dungeon/pillar.gltf', near: 'dungeon/column.gltf', lights: 'torch',
     bg: '#141018', sky: '#ffe8d0', ground: '#2a2030', hemiI: 1.0, sun: '#ffffff', sunI: 1.6,
+    terrain: '#4a4048',   // roca de la montaña donde está excavada la mazmorra
+    outside: ['dungeon/rubble_half.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'forest/Rock_2_C_Color1.gltf'],
+    outsideScale: 0.6,
   },
   // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
   graveyard: {
     floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
     corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
     bg: '#0b1020', sky: '#9fb2ff', ground: '#1a1a2a', hemiI: 0.85, sun: '#b8c8ff', sunI: 1.3,
+    terrain: '#35553a',   // hierba de noche
+    outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
+      'forest/Rock_1_A_Color1.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/gravemarker_A.gltf'],
   },
   // Castillo en fiesta: suelo de madera, ventanales y estandartes de colores.
   castle: {
@@ -90,6 +130,9 @@ const BIOMES = {
     wall: (i) => (i % 2 ? 'dungeon/wall_window_open.gltf' : 'dungeon/wall.gltf'),
     gate: 'dungeon/wall_gated.gltf', corner: 'dungeon/pillar_decorated.gltf', near: 'dungeon/column.gltf', lights: 'torch',
     bg: '#1c0f14', sky: '#ffe0c0', ground: '#3a2028', hemiI: 1.1, sun: '#ffe6cc', sunI: 1.5,
+    terrain: '#dfe6f0',   // patio del castillo nevado (es Nochevieja)
+    outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_A.gltf', 'holiday/present_A_red.gltf',
+      'forest/Rock_1_A_Color1.gltf', 'holiday/snowball_pile.gltf'],
   },
 };
 const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
@@ -126,6 +169,7 @@ function setAmbience(scene, b) {
   L.hemi.intensity += (b.hemiI - L.hemi.intensity) * k;
   L.sun.color.lerp(tmpColor.set(b.sun), k);
   L.sun.intensity += (b.sunI - L.sun.intensity) * k;
+  scene.userData.ground?.material.color.lerp(tmpColor.set(b.terrain), k);
 }
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -267,6 +311,19 @@ async function buildRoom(room, k) {
       const z = alongNorth ? -halfD + 0.4 + rand() * 0.8 : -halfD + 1 + rand() * (depth - 2);
       if (alongNorth && Math.abs(x) < DOOR_HALF_WIDTH + 0.5) continue;
       P(pick(small), x, z, { scale: 0.7 + rand() * 0.5, rot: rand() * 360 });
+    }
+  }
+
+  // Cosas bajas por fuera, al este y al sur (las que se ven), para que el terreno no quede vacío.
+  // Bajas a propósito: quedan entre la cámara y la sala.
+  if (B.outside) {
+    const out = B.outside;
+    for (let n = 0; n < 16; n++) {
+      const east = n % 2 === 0;
+      const x = east ? halfW + 1.2 + rand() * 5 : -halfW + rand() * width;
+      const z = east ? -halfD + rand() * depth : halfD + 1.2 + rand() * (ROOM_GAP - 1.5);
+      if (!east && k > 0 && Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;   // pasillo de la sala anterior
+      P(out[Math.floor(rand() * out.length)], x, z, { scale: (B.outsideScale ?? 1) * (1 + rand() * 0.8), rot: rand() * 360 });
     }
   }
 
