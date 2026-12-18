@@ -189,6 +189,9 @@ function enterGameMode() {
 
 // ---------- Joystick virtual (flotante: aparece donde pones el dedo) ----------
 const input = { mx: 0, my: 0, attack: false, dodge: false, block: false, special: false };
+// Toques muy rápidos: el botón se suelta antes del siguiente envío. Se manda "pulsado" igual
+// y se suelta justo después.
+const unsent = new Set(), releaseAfterSend = new Set();
 const zone = $('stick-zone'), base = $('stick-base'), knob = $('stick-knob');
 const RADIUS = 60;
 let stickPointer = null, cx = 0, cy = 0;
@@ -228,8 +231,19 @@ function moveStick(e) {
 // ---------- Botones (multitouch: cada botón sigue su propio dedo) ----------
 for (const b of document.querySelectorAll('[data-btn]')) {
   const key = b.dataset.btn;
-  const down = (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch {} input[key] = true; b.classList.add('down'); vibrate(20); };
-  const up = () => { input[key] = false; b.classList.remove('down'); };
+  const down = (e) => {
+    e.preventDefault();
+    try { b.setPointerCapture(e.pointerId); } catch {}
+    input[key] = true;
+    unsent.add(key);   // aunque sueltes enseguida, este "pulsado" se envía al menos una vez
+    b.classList.add('down');
+    vibrate(20);
+  };
+  const up = () => {
+    b.classList.remove('down');
+    if (unsent.has(key)) releaseAfterSend.add(key);
+    else input[key] = false;
+  };
   b.addEventListener('pointerdown', down);
   b.addEventListener('pointerup', up);
   b.addEventListener('pointercancel', up);
@@ -271,6 +285,9 @@ setInterval(() => {
   if (key === lastSent && now - lastSentAt < PAD_HEARTBEAT_MS) return;
   lastSent = key; lastSentAt = now;
   send(MSG.INPUT, { seq: ++seq, ...input });
+  unsent.clear();
+  for (const k of releaseAfterSend) input[k] = false;
+  releaseAfterSend.clear();
 }, 1000 / PAD_INPUT_RATE);
 
 connect();

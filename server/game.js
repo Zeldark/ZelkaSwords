@@ -49,6 +49,7 @@ function inLine(ox, oz, facing, x, z, length, width) {
 }
 
 const emptyInput = () => ({ mx: 0, my: 0, attack: false, dodge: false, block: false, special: false });
+const PRESS_KEYS = ['attack', 'dodge', 'special'];   // botones de pulsar (bloquear es de mantener)
 
 export class Game {
   constructor({ random = Math.random } = {}) {
@@ -236,7 +237,7 @@ export class Game {
       x: 0, z: 0, r: Math.PI, // mirando al norte
       hp: CLASSES[c].hp, maxHp: CLASSES[c].hp,
       down: false, reviveProgress: 0, invuln: COMBAT.respawnInvulnS,
-      input: emptyInput(), prevInput: emptyInput(),
+      input: emptyInput(), prevInput: emptyInput(), buf: { attack: 0, dodge: 0, special: 0 },
       act: null, actTimer: 0, attackCd: 0, dodgeCd: 0, pendingHit: -1,
       elements: [],
       burn: 0, burnDps: 0, burnTick: 0, slow: 0, slowFactor: 0,   // estados por los magos
@@ -314,10 +315,13 @@ export class Game {
     let mx = Number(msg.mx) || 0, my = Number(msg.my) || 0;
     const len = Math.hypot(mx, my);
     if (len > 1) { mx /= len; my /= len; }
-    p.input = {
+    const next = {
       mx, my,
       attack: !!msg.attack, dodge: !!msg.dodge, block: !!msg.block, special: !!msg.special,
     };
+    // Si llegan "pulsado" y "suelto" entre dos ticks, la pulsación no se pierde: se guarda un momento.
+    for (const k of PRESS_KEYS) if (next[k] && !p.input[k]) p.buf[k] = COMBAT.inputBufferS;
+    p.input = next;
   }
 
   // El jugador pulsa un elemento: se añade a su cola (máximo 2; si está llena, sale el más antiguo).
@@ -532,24 +536,28 @@ export class Game {
       p.dodgeCd = Math.max(0, p.dodgeCd - dt);
       p.specialCd = Math.max(0, p.specialCd - dt);
       p.shadow = Math.max(0, p.shadow - dt);
-      const inp = p.input, prev = p.prevInput;
+      const inp = p.input, prev = p.prevInput;   // prev: para detectar pulsaciones de los bots
       p.prevInput = inp;
       if (p.down || !p.connected) continue;
       if (fighting) this.updatePlayerStatus(p, dt);
       const cls = CLASSES[p.cls];
       const dir = stickToWorld(inp.mx, inp.my);
       const moving = dir.x || dir.z;
+      // Pulsaciones (también las de los bots, que no pasan por applyInput).
+      for (const k of PRESS_KEYS) if (inp[k] && !prev[k]) p.buf[k] = COMBAT.inputBufferS;
 
-      // Acciones nuevas (solo al pulsar, no al mantener). En el lobby también, para practicar.
-      if (inp.dodge && !prev.dodge && p.dodgeCd <= 0 && p.act !== 'dodge') {
+      // Acciones nuevas. En el lobby también, para practicar. Atacar se repite si mantienes el botón.
+      if (p.buf.dodge > 0 && p.dodgeCd <= 0 && p.act !== 'dodge') {
+        p.buf.dodge = 0;
         p.act = 'dodge';
         p.actTimer = COMBAT.dodgeTime;
         p.dodgeCd = COMBAT.dodgeCd * p.mult.cooldown;
         if (moving) p.r = Math.atan2(dir.x, dir.z);
         p.stats.dodges++;
         this.event('dodge', { id: p.id });
-      } else if (inp.attack && !prev.attack && p.attackCd <= 0 && p.act !== 'dodge') {
-        if (moving) p.r = Math.atan2(dir.x, dir.z);
+      } else if ((p.buf.attack > 0 || inp.attack) && p.attackCd <= 0 && p.act !== 'dodge') {
+        p.buf.attack = 0;
+        p.r = this.aimFor(p, cls, dir, moving);
         p.act = 'attack';
         p.actTimer = cls.attackCd;
         p.attackCd = cls.attackCd * p.mult.cooldown;
@@ -566,13 +574,16 @@ export class Game {
       }
 
       // Habilidad especial de la clase.
-      if (inp.special && !prev.special && p.specialCd <= 0 && p.act !== 'dodge' && fighting) {
-        if (moving) p.r = Math.atan2(dir.x, dir.z);
+      if (p.buf.special > 0 && p.specialCd <= 0 && p.act !== 'dodge' && fighting) {
+        p.buf.special = 0;
+        p.r = this.aimFor(p, cls, dir, moving);
         this.castSpecial(p);
       }
 
       // Bloquear: mientras se mantiene, si no estás haciendo otra cosa.
       if (p.act !== 'dodge' && p.act !== 'attack') p.act = inp.block ? 'block' : null;
+
+      for (const k of PRESS_KEYS) p.buf[k] = Math.max(0, p.buf[k] - dt);
 
       // Golpe: cuenta un instante después de pulsar.
       if (p.pendingHit >= 0) {
@@ -598,6 +609,23 @@ export class Game {
       }
     }
     if (fighting) this.updateRevives(dt);
+  }
+
+  // Ayuda a apuntar (en el móvil cuesta): al atacar te giras hacia el esqueleto más cercano a tu
+  // alcance; si mueves el joystick, solo hacia uno que esté más o menos hacia ese lado.
+  aimFor(p, cls, dir, moving) {
+    const want = moving ? Math.atan2(dir.x, dir.z) : p.r;
+    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    // Si ya hay alguien delante a tiro, no se toca la dirección.
+    if (alive.some((e) => inArc(p.x, p.z, want, e.x, e.z, cls.range + ENEMIES[e.type].radius, COMBAT.attackArcDeg))) return want;
+    let best = null, bestD = Infinity;
+    for (const e of alive) {
+      const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
+      if (d > cls.range + ENEMIES[e.type].radius + COMBAT.aimAssistExtra || d >= bestD) continue;
+      if (moving && Math.abs(angleDiff(Math.atan2(dx, dz), want)) > (COMBAT.aimAssistDeg * DEG) / 2) continue;
+      best = e; bestD = d;
+    }
+    return best ? Math.atan2(best.x - p.x, best.z - p.z) : want;
   }
 
   resolvePlayerHit(p, cls) {

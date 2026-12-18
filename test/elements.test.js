@@ -111,6 +111,8 @@ test('la ola de lava y los pinchos alcanzan en línea recta', () => {
   assert.ok(far.hp < 500 && far.burn > 0);
   assert.equal(side.hp, 500);
   for (let i = 0; i < 20; i++) g.tick(1 / 30);
+  // El de al lado se ha acercado: lo devolvemos lejos para que la ayuda a apuntar no gire al jugador.
+  side.x = 4; side.z = g.roomZ + 3; p.r = 0;
   comboAttack(g, p, ['ice', 'earth']);
   assert.ok(far.slow > 0);
 });

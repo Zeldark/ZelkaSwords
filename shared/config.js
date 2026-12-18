@@ -50,16 +50,20 @@ export const PLAYER_COLORS = [
 // `tint` es el color de la cápsula provisional hasta tener los modelos KayKit.
 // hp: vida; damage: daño por golpe; range: alcance del arma; attackCd: segundos entre golpes.
 export const CLASSES = {
-  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 20, range: 1.7, attackCd: 0.45 },
-  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 110, damage: 27, range: 1.8, attackCd: 0.6 },
-  mage:      { label: 'Mago',      tint: '#6a5acd', hp: 85,  damage: 17, range: 2.4, attackCd: 0.5 },
-  rogue:     { label: 'Pícaro',    tint: '#2f4f4f', hp: 95,  damage: 14, range: 1.5, attackCd: 0.3 },
+  // attackCd bajito a propósito: la gracia es machacar el botón y soltar muchos espadazos.
+  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22 },
+  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 110, damage: 19, range: 1.8, attackCd: 0.3 },
+  mage:      { label: 'Mago',      tint: '#6a5acd', hp: 85,  damage: 12, range: 2.4, attackCd: 0.26 },
+  rogue:     { label: 'Pícaro',    tint: '#2f4f4f', hp: 95,  damage: 10, range: 1.5, attackCd: 0.16 },
 };
 
 // Combate de los jugadores (Fase 2).
 export const COMBAT = {
   attackArcDeg: 110,      // ancho del golpe delante del jugador
   attackHitDelay: 0.12,   // s desde que pulsas hasta que el golpe cuenta
+  inputBufferS: 0.3,      // una pulsación se recuerda este tiempo (si aún hay enfriamiento, sale después)
+  aimAssistExtra: 0.6,    // al atacar, te giras solo hacia un esqueleto a tu alcance + esto
+  aimAssistDeg: 140,      // ...si está dentro de este ángulo hacia donde mueves el joystick
   attackMoveFactor: 0.5,  // velocidad mientras atacas
   dodgeSpeed: 15,         // unidades/s durante el esquive (eres invulnerable)
   dodgeTime: 0.2,
