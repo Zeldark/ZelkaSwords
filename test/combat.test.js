@@ -36,12 +36,13 @@ test('atacar daña al esqueleto que está delante', () => {
   assert.equal(p.stats.damage, CLASSES.knight.damage);
 });
 
-test('el golpe no alcanza a un esqueleto que está detrás', () => {
+test('el golpe no alcanza a un esqueleto que está detrás si empujas el joystick al otro lado', () => {
   const { g, ps: [p] } = setup();
   g.phaseTimer = 999;
   p.x = 0; p.z = g.roomZ; p.r = 0;
   const e = addEnemy(g, 'skeleton_warrior', 0, g.roomZ - 1.2);
-  press(g, p, { attack: true });
+  // Joystick hacia el sur (mx, my = -0.707): la ayuda a apuntar no te da la vuelta.
+  g.applyInput(p.token, { mx: -0.7071, my: -0.7071, attack: true }); g.tick(1 / 30); g.applyInput(p.token, {});
   for (let i = 0; i < 10; i++) g.tick(1 / 30);
   assert.equal(e.hp, ENEMIES.skeleton_warrior.hp);
 });

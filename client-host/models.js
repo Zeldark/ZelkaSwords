@@ -83,18 +83,20 @@ export async function loadCharacterModel(id) {
     let current = null;
     group.userData.mixer = mixer;
     // Devuelve la duración de la animación en segundos (0 si no existe).
-    group.userData.play = (action, { once = false, fade = 0.15 } = {}) => {
+    // speed: velocidad de la animación (los espadazos de los jugadores van acelerados).
+    group.userData.play = (action, { once = false, fade = 0.15, speed = 1 } = {}) => {
       const clip = clips.get(names[action]);
       if (!clip) return 0;
       const next = mixer.clipAction(clip);
       if (current === next && !once) return clip.duration;
       next.reset();
+      next.timeScale = speed;
       next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat);
       next.clampWhenFinished = once;
       next.play();
       if (current && current !== next) current.crossFadeTo(next, fade, false);
       current = next;
-      return clip.duration;
+      return clip.duration / speed;
     };
     group.userData.play('idle');
     return group;

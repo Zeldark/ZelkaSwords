@@ -81,8 +81,8 @@ function makeActor(scene, key, extras) {
 }
 
 // Reproduce una animación de una vez y bloquea las de movimiento mientras dura.
-function playOnce(actor, action, now, hold = false) {
-  const d = actor.model?.userData.play(action, { once: true }) ?? 0;
+function playOnce(actor, action, now, hold = false, speed = 1) {
+  const d = actor.model?.userData.play(action, { once: true, speed, fade: speed > 1 ? 0.05 : 0.15 }) ?? 0;
   actor.lockUntil = hold ? Infinity : now + d * 0.85;
 }
 
@@ -262,7 +262,7 @@ export function handleActorEvent(scene, ev, now) {
   switch (ev.k) {
     case 'attack':
       if (p) {
-        playOnce(p, 'attack', now);
+        playOnce(p, 'attack', now, false, 2.5);   // acelerada: se machaca el botón
         swingArc(p.root.position.x, p.root.position.z, p.model?.rotation.y ?? 0, ev.combo);
       }
       break;
