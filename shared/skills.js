@@ -91,6 +91,7 @@ export const SPECIALS = {
   barbarian: { name: 'Torbellino', cooldown: 12, kind: 'whirlwind', damage: 35, radius: 3, force: 2 },
   mage:      { name: 'Meteoro',    cooldown: 14, kind: 'meteor',    damage: 45, distance: 4, radius: 2.8, burn: 3, burnDps: 6 },
   rogue:     { name: 'Sombra',     cooldown: 12, kind: 'shadow',    duration: 4, strikeMultiplier: 3 },
+  ranger:    { name: 'Lluvia de flechas', cooldown: 12, kind: 'rain', damage: 30, distance: 5, radius: 2.8, slow: 2.5, slowFactor: 0.5 },
 };
 
 // ---------- Ataque cargado ----------
@@ -104,7 +105,9 @@ export const CHARGED = {
   knight:    { name: 'Tajo circular',  kind: 'spin',   damage: 30, radius: 2.8, radiusPerLevel: 0.1, force: 1.5 },
   barbarian: { name: 'Golpe sísmico',  kind: 'slam',   damage: 42, distance: 1.8, radius: 2.6, radiusPerLevel: 0.12, stun: 1.2 },
   mage:      { name: 'Bola de fuego gigante', kind: 'bigFireball', damage: 40, radius: 3, radiusPerLevel: 0.12, speed: 9, range: 12, burn: 3, burnDps: 6 },
-  rogue:     { name: 'Multiflecha',    kind: 'volley', damage: 12, arrows: 5, arrowsPerLevel: 0.5, maxArrows: 11, spreadDeg: 60, pierce: 2 },
+  ranger:    { name: 'Multiflecha',    kind: 'volley', damage: 12, arrows: 5, arrowsPerLevel: 0.5, maxArrows: 11, spreadDeg: 60, pierce: 2 },
+  // Pícaro: dagas lanzadas en círculo a su alrededor (`arrows` es cuántas).
+  rogue:     { name: 'Abanico de cuchillos', kind: 'knives', damage: 14, arrows: 8, arrowsPerLevel: 0.5, maxArrows: 14, range: 6, speed: 18, pierce: 1 },
 };
 
 // Valores del ataque cargado de una clase a un nivel: daño, radio y flechas suben con el nivel.

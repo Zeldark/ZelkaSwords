@@ -39,7 +39,7 @@ test('con el máximo de jugadores y muchos esqueletos el tick cabe de sobra', ()
   const g = new Game();
   g.options.maxPlayers = MAX_PLAYERS_LIMIT;
   const ps = [];
-  for (let i = 0; i < MAX_PLAYERS_LIMIT; i++) ps.push(g.addPlayer(`t${i}`, { name: `J${i}`, cls: ['knight', 'barbarian', 'mage', 'rogue'][i % 4] }));
+  for (let i = 0; i < MAX_PLAYERS_LIMIT; i++) ps.push(g.addPlayer(`t${i}`, { name: `J${i}`, cls: ['knight', 'barbarian', 'mage', 'rogue', 'ranger'][i % 5] }));
   g.start();
   for (const p of ps) p.hp = p.maxHp = 1e6;
   for (let i = 0; i < 18; i++) g.spawnEnemy(['skeleton_minion', 'skeleton_archer', 'skeleton_mage', 'skeleton_elite'][i % 4]);

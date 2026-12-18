@@ -59,7 +59,8 @@ export const CLASSES = {
   knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22, attack: 'melee', arcDeg: 120 },
   barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 115, damage: 24, range: 2.2, attackCd: 0.42, attack: 'melee', arcDeg: 200 },
   mage:      { label: 'Maga',      tint: '#6a5acd', hp: 85,  damage: 15, range: 11,  attackCd: 0.36, attack: 'fireball', shotSpeed: 13, blastR: 1.7 },
-  rogue:     { label: 'Arquero',   tint: '#2f6f3f', hp: 95,  damage: 10, range: 13,  attackCd: 0.2,  attack: 'arrow', shotSpeed: 22, pierce: 1 },
+  rogue:     { label: 'Pícaro',    tint: '#5a2d82', hp: 90,  damage: 8,  range: 1.6, attackCd: 0.13, attack: 'melee', arcDeg: 110 },   // dos dagas: el más rápido
+  ranger:    { label: 'Arquero',   tint: '#2f6f3f', hp: 95,  damage: 10, range: 13,  attackCd: 0.2,  attack: 'arrow', shotSpeed: 22, pierce: 1 },
 };
 
 // Combate de los jugadores (Fase 2).

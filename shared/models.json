@@ -30,6 +30,12 @@
       "animSet": "mage"
     },
     "rogue": {
+      "file": "adventurers/Rogue_Hooded.glb",
+      "right": "adventurers/dagger.gltf",
+      "left": "adventurers/dagger.gltf",
+      "animSet": "rogue"
+    },
+    "ranger": {
       "file": "adventurers/Ranger.glb",
       "left": "adventurers/bow_withString.gltf",
       "animSet": "ranger"

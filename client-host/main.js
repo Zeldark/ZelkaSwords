@@ -221,13 +221,13 @@ function onEvent(ev, snap) {
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
       narrate(STORY.rooms[ev.room]);
       break;
-    case 'attack': if (!['mage', 'rogue'].includes(snap?.players.get(ev.id)?.cls)) playSfx('swing', 0.35); break;
+    case 'attack': if (!['mage', 'ranger'].includes(snap?.players.get(ev.id)?.cls)) playSfx('swing', 0.35); break;
     case 'shoot': playSfx(ev.kind === 'fireball' ? 'fire' : 'dodge', ev.kind === 'fireball' ? 0.3 : 0.25); break;
     case 'explode': fireballFx(ev); shake(ev.big ? 0.35 : 0.06); playSfx(ev.big ? 'earth' : 'fire', ev.big ? 0.6 : 0.35); break;
     case 'charged':
       chargedFx(ev);
       shake(ev.kind === 'slam' ? 0.45 : 0.2);
-      playSfx({ spin: 'swing', slam: 'earth', bigFireball: 'fire', volley: 'dodge' }[ev.kind] ?? 'hit', 0.8);
+      playSfx({ spin: 'swing', slam: 'earth', bigFireball: 'fire', volley: 'dodge', knives: 'swing' }[ev.kind] ?? 'hit', 0.8);
       break;
     case 'element': playSfx(ev.el, 0.25); break;
     case 'combo':
@@ -260,7 +260,7 @@ function onEvent(ev, snap) {
     case 'special':
       specialFx(ev);
       shake(0.25);
-      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge' }[ev.kind] ?? 'hit', 0.7);
+      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge', rain: 'dodge' }[ev.kind] ?? 'hit', 0.7);
       if (ev.kind === 'meteor' || ev.kind === 'charge') playSfx('earth', 0.5);
       break;
     case 'dodge': playSfx('dodge', 0.4); break;
