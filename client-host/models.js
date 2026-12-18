@@ -67,14 +67,42 @@ export async function loadCharacterModel(id) {
     // Armas en las manos.
     for (const [side, bone] of [['right', 'handslot.r'], ['left', 'handslot.l']]) {
       if (!def[side]) continue;
-      const slot = model.getObjectByName(bone);
+      // three.js quita los puntos de los nombres al cargar ('handslot.r' → 'handslotr').
+      const slot = model.getObjectByName(bone) ?? model.getObjectByName(bone.replace('.', ''));
       if (!slot) continue;
       const weapon = (await load(def[side])).scene.clone();
+      if (def[`${side}Scale`]) weapon.scale.setScalar(def[`${side}Scale`]);   // p. ej. la bomba, que es grande
       enableShadows(weapon, false);
       slot.add(weapon);
     }
 
+    // Cabeza de recambio (calabaza…): se quita la cabeza original y se pone la pieza en el hueso 'head'.
+    for (const name of def.hide ?? []) { const o = model.getObjectByName(name); if (o) o.visible = false; }
+    if (def.head) {
+      const slot = model.getObjectByName('head');
+      if (slot) {
+        const head = (await load(def.head)).scene.clone();
+        enableShadows(head, false);
+        head.scale.setScalar(def.headScale ?? 1);
+        head.position.y = def.headY ?? 0.35;
+        slot.add(head);
+      }
+    }
+    // Fantasma: materiales propios, azulados y semitransparentes (actors.js cambia la opacidad).
+    const ghostMats = [];
+    if (def.ghost) {
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = o.material.clone();
+        Object.assign(o.material, { transparent: true, opacity: 0.55, depthWrite: false });
+        o.material.color?.set('#b9e4ff');
+        if (o.material.emissive) { o.material.emissive.set('#3a7bd5'); o.material.emissiveIntensity = 0.6; }
+        ghostMats.push(o.material);
+      });
+    }
+
     const group = new THREE.Group();
+    group.userData.ghostMats = ghostMats;
     group.scale.setScalar(d.scale.character * (def.scale ?? 1));
     group.add(model);
 

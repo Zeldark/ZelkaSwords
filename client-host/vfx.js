@@ -347,6 +347,31 @@ export function chargedFx(ev) {
   }
 }
 
+// Bomba del bombardero: vuela en parábola hasta el centro de su zona roja.
+const bombs = [];
+const bombGeo = new THREE.SphereGeometry(0.22, 10, 8);
+const bombMat = new THREE.MeshStandardMaterial({ color: '#2b2b2b', roughness: 0.5 });
+export function bombFx(ev) {
+  if (!scene) return;
+  const m = new THREE.Mesh(bombGeo, bombMat);
+  scene.add(m);
+  bombs.push({ m, ev, t: 0 });
+}
+export function updateBombs(dt) {
+  for (const b of bombs) {
+    b.t += dt;
+    const k = Math.min(1, b.t / b.ev.s);
+    b.m.position.set(b.ev.x + (b.ev.x2 - b.ev.x) * k, 1.2 + Math.sin(k * Math.PI) * 3.5 - k * 1, b.ev.z + (b.ev.z2 - b.ev.z) * k);
+    b.m.rotation.x += dt * 8;
+    if (k >= 1) {
+      scene.remove(b.m);
+      b.done = true;
+      fireballFx({ x: b.ev.x2, z: b.ev.z2, r: 1.6 });
+    }
+  }
+  for (let i = bombs.length - 1; i >= 0; i--) if (bombs[i].done) bombs.splice(i, 1);
+}
+
 // Teletransporte de la Archimaga: humo donde estaba y donde aparece.
 export function blinkFx(ev) {
   burst(ev.x1, 1, ev.z1, { count: 30, color: '#9d4edd', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
@@ -403,6 +428,12 @@ export function statusFx(actor, fx, dt) {
     if (fx.includes('charging')) burst(p.x, 1, p.z, { count: 2, color: '#ffd23f', speed: 1.2, up: 1.2, life: 0.35, size: 0.3, gravity: 0, spread: 0.7 });
     if (fx.includes('charged')) burst(p.x, 1, p.z, { count: 5, color: '#ffe680', speed: 2.2, up: 2, life: 0.4, size: 0.5, gravity: 0, spread: 0.5 });
     if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
+  }
+  // Fantasma etéreo: casi invisible mientras no se le puede dañar.
+  const ghostMats = actor.model?.userData.ghostMats;
+  if (ghostMats?.length) {
+    const want = fx.includes('ethereal') ? 0.15 : 0.55;
+    for (const m of ghostMats) m.opacity += (want - m.opacity) * 0.2;
   }
   const frozen = fx.includes('frozen');
   if (frozen && !actor.ice) {
