@@ -127,19 +127,21 @@ function onEvent(ev, snap) {
   switch (ev.k) {
     case 'start':
       playSfx('start');
+      playMusic('battle');
       banner(ROOMS[snap.room].name, `Sala ${snap.room + 1} de ${snap.roomCount}`);
       break;
     case 'wave':
       if (ev.boss) {
         const boss = BOSSES.find((b) => b.wave === ev.wave);
         playSfx('bossRoar');
+        playMusic('boss');   // si no hay music-boss.mp3, sigue la de batalla
         banner(boss?.name ?? '¡Jefe!', pick(LINES.boss), 3500);
       } else {
         banner(`Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.wave));
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
-    case 'roomCleared': playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
+    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
     case 'roomEnter': banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`); break;
     case 'attack': playSfx('swing', 0.35); break;
     case 'element': playSfx(ev.el, 0.25); break;

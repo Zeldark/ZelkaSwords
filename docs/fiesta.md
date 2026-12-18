@@ -7,7 +7,7 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 - [ ] Descarga el ZIP de `main` y prueba `Jugar.bat` en **el mismo PC** y con **la misma wifi** de la fiesta.
 - [ ] Prueba con 2 o 3 móviles de verdad (uno Android y uno iPhone, si puede ser): escanear el QR, jugar una sala y volver a entrar con **Continuar**.
 - [ ] Si Windows preguntó por el Firewall y no le diste a **Permitir** en redes privadas, mira [Problemas de red](../README.md#problemas-de-red).
-- [ ] Opcional: mete música en `assets/audio/` (`music-lobby.mp3` y `music-battle.mp3`, de Pixabay Music) y apunta el crédito en `CREDITS.md`.
+- [ ] Sube el volumen de la tele: hay música (lobby, batalla y jefes) y efectos. Si molesta, **M** silencia.
 
 ## El día 31, antes de que llegue la gente
 
