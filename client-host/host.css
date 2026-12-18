@@ -70,3 +70,8 @@ kbd { border: 1px solid #ffd166; border-radius: 4px; padding: 0 0.4rem; }
 #paused { z-index: 30; }
 #muted { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6);
   padding: 0.3rem 0.8rem; border-radius: 8px; z-index: 20; }
+
+/* Modo prueba */
+#test-hud { position: fixed; top: 4.5rem; right: 1rem; background: rgba(20, 60, 30, 0.85); border: 1px solid #6c6;
+  padding: 0.5rem 0.8rem; border-radius: 8px; font-size: 0.85rem; line-height: 1.5; z-index: 15; }
+#test-hud small { opacity: 0.7; }

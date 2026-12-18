@@ -16,7 +16,8 @@ export const MSG = {
   // --- Pantalla del PC -> servidor ---
   PAUSE: 'pause',        // {}  el anfitrión pulsa P: pausa o reanuda la partida
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
-  SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat', value: boolean }
+  SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat' | 'testMode', value: boolean }
+  TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'bot' | 'nobots' | 'points', room? }  solo con el modo prueba activo
   SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan
 
   // --- Servidor -> móvil ---

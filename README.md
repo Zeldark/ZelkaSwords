@@ -43,6 +43,13 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 - **Se guarda todo**: nivel, XP y mejoras se guardan en el PC. Si vuelves otro día con el mismo móvil, pulsa **Continuar**. Ajustes en `shared/skills.js`.
 - **Elementos**: pulsa hasta 2 elementos (se ven encima de tu personaje y en el móvil) y luego **Atacar**: el golpe lanza el combo y vacía la cola. Un elemento solo ya hace algo (fuego quema, hielo ralentiza, rayo salta entre enemigos, tierra empuja); dos juntos hacen un combo (fuego+hielo vapor que ciega, hielo+rayo congela, fuego+tierra ola de lava…). La tabla completa está en `shared/combos.js`. Los combos atraviesan el escudo del tanque.
 
+## Modo prueba (para probarlo solo)
+
+Marca **Modo prueba** en el lobby y únete con un móvil. Teclas en el PC:
+**1-9** ir a esa sala (la 3, 6 y 9 tienen jefe) · **N** acabar la oleada · **G** invencible ·
+**B** añadir un bot compañero (pelea y te levanta si caes) · **V** quitar bots · **X** +3 puntos de mejora.
+Mientras está activo no se guarda el progreso. Lógica en `server/testmode.js`.
+
 ## Desarrollo
 
 ```bash
@@ -103,7 +110,8 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
-| PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat', value }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
+| PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
+| PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'bot' \| 'nobots' \| 'points', room? }` atajos del modo prueba (solo si está activo) |
 | PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |

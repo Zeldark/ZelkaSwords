@@ -1,5 +1,6 @@
 // Simulación autoritativa de la partida. Los móviles envían inputs; aquí pasa todo lo demás:
 // movimiento, golpes, esqueletos, oleadas y salas encadenadas.
+import { botInput, BOT_CLASSES } from './testmode.js';
 import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
@@ -53,7 +54,7 @@ export class Game {
   constructor({ random = Math.random } = {}) {
     this.random = random;
     this.state = 'lobby';            // 'lobby' | 'playing' | 'gameover' | 'victory'
-    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS };
+    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false };
     this.paused = false;   // el anfitrión pulsa P
     this.players = new Map();        // token -> jugador
     this.enemies = [];
@@ -358,11 +359,40 @@ export class Game {
     Object.assign(p, this.spawnPointFor(p));
   }
 
+  // ---------- Modo prueba ----------
+
+  // Salta a una sala (0 = la primera) con todos curados en la entrada.
+  jumpToRoom(room) {
+    if (this.state === 'lobby') this.start();
+    this.state = 'playing';
+    this.paused = false;
+    this.resetRun(room);
+    for (const p of this.players.values()) this.healAndPlace(p);
+    this.event('start', {});
+    this.event('roomEnter', { room });
+  }
+
+  // Compañero manejado por el servidor (no se guarda en disco). null si no cabe.
+  addBot() {
+    const n = [...this.players.values()].filter((p) => p.bot).length + 1;
+    const cls = BOT_CLASSES[(n - 1) % BOT_CLASSES.length];
+    const p = this.addPlayer(`bot-${this.nextId}`, { name: `Bot ${n}`, cls });
+    if (p) p.bot = true;
+    return p;
+  }
+
+  removeBots() {
+    let n = 0;
+    for (const [token, p] of this.players) if (p.bot) { this.players.delete(token); n++; }
+    return n;
+  }
+
   event(k, data) { this.events.push({ k, ...data }); }
 
   // Daño a un jugador. `from` es el punto de donde viene el golpe (para el bloqueo).
   damagePlayer(p, amount, from) {
     if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
+    if (this.options.god && !p.bot) return false;   // modo prueba: invencible
     let blocked = false;
     if (p.act === 'block' && from) {
       const ang = Math.atan2(from.x - p.x, from.z - p.z);
@@ -404,6 +434,7 @@ export class Game {
       if (p.burnTick >= 0.5) {
         p.burnTick -= 0.5;
         // Daño directo: ni el bloqueo ni la invulnerabilidad apagan el fuego.
+        if (this.options.god && !p.bot) return;
         p.hp = Math.max(1, p.hp - Math.round(p.burnDps * 0.5));
         this.event('hurt', { id: p.id, amount: Math.round(p.burnDps * 0.5), dot: true });
       }
@@ -465,6 +496,8 @@ export class Game {
     if (this.paused && this.state === 'playing') return;   // todo congelado, también los relojes
     this.time += dt;
     this.updateConnections();
+    // Los bots del modo prueba deciden su input aquí, como si fuera un móvil más.
+    for (const p of this.players.values()) if (p.bot) p.input = botInput(this, p);
     if (this.state === 'lobby' || this.state === 'playing') this.updatePlayers(dt);
     if (this.state !== 'playing') return;
     this.updateWaves(dt);
