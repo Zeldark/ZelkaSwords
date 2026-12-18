@@ -14,7 +14,11 @@ function show(id) {
   for (const s of SCREENS) $(s).classList.toggle('hidden', s !== id);
 }
 
-const vibrate = (ms) => navigator.vibrate?.(ms);
+const vibrate = (ms) => navigator.vibrate?.(ms);   // en iPhone no existe: no hace nada
+
+// iPhone (Safari): evita el zoom con dos dedos y el menú de mantener pulsado.
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- Conexión con reconexión automática ----------
 let ws = null;
@@ -66,7 +70,8 @@ function handle(msg) {
       joined = true;
       wantJoin = true;
       $('me').textContent = msg.name;
-      $('me').style.color = PLAYER_COLORS[msg.colorIndex].hex;
+      $('pad').style.setProperty('--pc', PLAYER_COLORS[msg.colorIndex].hex);   // color del jugador en el mando
+      $('lvl').title = CLASSES[msg.cls]?.label ?? '';
       $('pad-status').textContent = '';
       show('pad');
       vibrate(60);
@@ -92,6 +97,7 @@ function updateHealth({ hp, maxHp, down }) {
   if (hp == null) return;
   const frac = hp / maxHp;
   $('hpfill').style.width = `${Math.max(0, frac) * 100}%`;
+  $('hptext').textContent = `${Math.max(0, Math.round(hp))} / ${maxHp}`;
   $('hpfill').classList.toggle('low', frac < 0.3);
   $('down-overlay').classList.toggle('hidden', !down);
   // Te han dado: vibración y destello rojo.
@@ -223,6 +229,9 @@ const endStick = (e) => {
   stickPointer = null;
   input.mx = input.my = 0;
   knob.style.transform = '';
+  // El joystick vuelve a su sitio de siempre.
+  base.style.left = '';
+  base.style.top = '';
 };
 zone.addEventListener('pointerup', endStick);
 zone.addEventListener('pointercancel', endStick);

@@ -32,23 +32,48 @@
 
   <div id="message" class="screen center hidden"></div>
 
-  <!-- Mando -->
+  <!-- Mando: joystick a la izquierda, botones de acción en rombo a la derecha (como un mando de consola) -->
   <div id="pad" class="hidden">
+    <header id="pad-header">
+      <div class="who">
+        <span id="me-dot"></span>
+        <span id="me"></span>
+        <span id="lvl"></span>
+      </div>
+      <div id="bars">
+        <div id="hpbar"><div id="hpfill"></div><span id="hptext"></span></div>
+        <div id="xpbar"><div id="xpfill"></div></div>
+      </div>
+      <div class="right">
+        <span id="pad-status"></span>
+        <button id="btn-skills" class="hidden">★ <b id="points">0</b></button>
+      </div>
+    </header>
+
     <div id="stick-zone">
       <div id="stick-base"><div id="stick-knob"></div></div>
+      <span class="stick-hint">Mover</span>
     </div>
-    <header id="pad-header">
-      <span id="me"></span>
-      <span id="lvl"></span>
-      <span id="bars">
-        <span id="hpbar"><span id="hpfill"></span></span>
-        <span id="xpbar"><span id="xpfill"></span></span>
-      </span>
-      <button id="btn-skills" class="hidden">★ <b id="points">0</b></button>
-      <span id="queue"></span>
-      <span id="pad-status"></span>
-    </header>
-    <!-- Mejoras: se abren con la estrella y se compran entre oleadas -->
+
+    <!-- Elementos: hasta 2 en cola y luego Atacar lanza el combo -->
+    <div id="elements">
+      <div id="queue"></div>
+      <div class="el-row">
+        <button data-el="fire" class="el fire" aria-label="Fuego"></button>
+        <button data-el="ice" class="el ice" aria-label="Hielo"></button>
+        <button data-el="lightning" class="el lightning" aria-label="Rayo"></button>
+        <button data-el="earth" class="el earth" aria-label="Tierra"></button>
+      </div>
+    </div>
+
+    <div id="actions">
+      <button data-btn="special" class="act special"><i class="ico"></i><span id="special-name">Especial</span><i id="special-cd"></i></button>
+      <button data-btn="block" class="act block"><i class="ico"></i><span>Bloquear</span></button>
+      <button data-btn="dodge" class="act dodge"><i class="ico"></i><span>Esquivar</span></button>
+      <button data-btn="attack" class="act attack"><i class="ico"></i><span>Atacar</span></button>
+    </div>
+
+    <!-- Mejoras: se abren con la estrella -->
     <div id="skills" class="hidden">
       <div class="skills-head">
         <h2>Mejoras · <span id="skills-points"></span></h2>
@@ -57,21 +82,7 @@
       <p id="skills-hint"></p>
       <div id="skills-list"></div>
     </div>
-    <div id="down-overlay" class="hidden">¡Has caído! Que un aliado se quede a tu lado para revivirte</div>
-    <div id="buttons">
-      <div class="elements">
-        <button data-el="fire" class="el fire" aria-label="Fuego"></button>
-        <button data-el="ice" class="el ice" aria-label="Hielo"></button>
-        <button data-el="lightning" class="el lightning" aria-label="Rayo"></button>
-        <button data-el="earth" class="el earth" aria-label="Tierra"></button>
-      </div>
-      <div class="actions">
-        <button data-btn="special" class="act special"><span id="special-name">Especial</span><i id="special-cd"></i></button>
-        <button data-btn="block" class="act block"><span>Bloquear</span></button>
-        <button data-btn="dodge" class="act dodge"><span>Esquivar</span></button>
-        <button data-btn="attack" class="act attack"><span>Atacar</span></button>
-      </div>
-    </div>
+    <div id="down-overlay" class="hidden"><b>¡Has caído!</b><span>Que un aliado se quede a tu lado para levantarte</span></div>
   </div>
 
   <script type="module" src="pad.js"></script>
