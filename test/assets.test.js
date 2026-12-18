@@ -55,3 +55,18 @@ test('las frases de la tele caben (máximo 40 caracteres) y los premios usan sta
   const row = g.summary()[0];
   for (const a of AWARDS) assert.ok(a.stat in row, `stat ${a.stat}`);
 });
+
+test('la historia tiene una frase por sala y los jefes de la historia existen', async () => {
+  const { ROOMS, STORY, BOSSES } = await import('../shared/content.js');
+  assert.equal(STORY.rooms.length, ROOMS.length);
+  for (const name of Object.keys(STORY.bossIntro)) assert.ok(BOSSES.some((b) => b.name === name), name);
+  assert.ok(STORY.intro.length > 0 && STORY.introS > 0);
+});
+
+test('las piezas de escenario que usa la tele existen en assets/kaykit', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../client-host/scene.js', import.meta.url), 'utf8');
+  const files = [...src.matchAll(/'([a-z]+\/[A-Za-z0-9_]+\.gltf)'/g)].map((m) => m[1]);
+  assert.ok(files.length > 50);
+  for (const f of files) assert.ok(fs.existsSync(new URL(`../assets/kaykit/${f}`, import.meta.url)), f);
+});

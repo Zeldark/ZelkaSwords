@@ -32,7 +32,8 @@ test('acabar la oleada vacía la sala y la partida avanza', () => {
   g.options.testMode = true;
   g.addPlayer('t', { name: 'P', cls: 'knight' });
   g.start();
-  run(g, 120);   // que empiece la primera oleada
+  g.phaseTimer = 0;   // sin esperar a la historia
+  run(g, 2);
   assert.equal(g.phase, 'fighting');
   runTestCommand(g, 'skip');
   run(g, 2);

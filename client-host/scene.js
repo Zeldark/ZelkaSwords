@@ -28,13 +28,15 @@ export function createScene(canvas) {
   camera.position.add(new THREE.Vector3(-FOCUS_SHIFT, 0, -FOCUS_SHIFT));
   camera.lookAt(-FOCUS_SHIFT, 0, -FOCUS_SHIFT);
 
-  scene.add(new THREE.HemisphereLight('#ffe8d0', '#2a2030', 1.0));
+  const hemi = new THREE.HemisphereLight('#ffe8d0', '#2a2030', 1.0);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight('#ffffff', 1.6);
   sun.position.set(10, 20, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
   scene.add(sun);
+  scene.userData.lights = { hemi, sun };   // ensureRooms cambia su color según la zona
 
 
   function resize() {
@@ -63,10 +65,34 @@ export function createScene(canvas) {
   return { renderer, scene, camera, follow };
 }
 
-// Salas de mazmorra con piezas KayKit. Cada sala es un THREE.Group colocado en roomCenterZ(k);
+// Salas con piezas KayKit. Cada sala es un THREE.Group colocado en roomCenterZ(k);
 // se montan la actual y la siguiente, y se quitan las que quedan atrás.
 // Ojo: los objetos son decoración; el servidor no los conoce, así que van pegados a los muros.
 const rooms = new Map(); // índice -> { group, gate: [objetos de la reja] }
+
+// Zonas del viaje: cada una con su suelo, muros, reja, luz y color de fondo.
+// La zona de cada sala la dice ROOMS[k].biome (shared/content.js).
+const BIOMES = {
+  dungeon: {
+    floor: 'dungeon/floor_tile_large.gltf', wall: () => 'dungeon/wall.gltf', gate: 'dungeon/wall_gated.gltf',
+    corner: 'dungeon/pillar.gltf', near: 'dungeon/column.gltf', lights: 'torch',
+    bg: '#141018', sky: '#ffe8d0', ground: '#2a2030', hemiI: 1.0, sun: '#ffffff', sunI: 1.6,
+  },
+  // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
+  graveyard: {
+    floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
+    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
+    bg: '#0b1020', sky: '#9fb2ff', ground: '#1a1a2a', hemiI: 0.85, sun: '#b8c8ff', sunI: 1.3,
+  },
+  // Castillo en fiesta: suelo de madera, ventanales y estandartes de colores.
+  castle: {
+    floor: 'dungeon/floor_wood_large.gltf',
+    wall: (i) => (i % 2 ? 'dungeon/wall_window_open.gltf' : 'dungeon/wall.gltf'),
+    gate: 'dungeon/wall_gated.gltf', corner: 'dungeon/pillar_decorated.gltf', near: 'dungeon/column.gltf', lights: 'torch',
+    bg: '#1c0f14', sky: '#ffe0c0', ground: '#3a2028', hemiI: 1.1, sun: '#ffe6cc', sunI: 1.5,
+  },
+};
+const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
 
 export function ensureRooms(scene, current, doorOpen) {
   for (const k of [current, current + 1]) {
@@ -85,6 +111,21 @@ export function ensureRooms(scene, current, doorOpen) {
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) g.visible = !open;
   }
+  setAmbience(scene, biomeOf(current));
+}
+
+// Fondo y luces de la zona, con un fundido suave al cambiar.
+const tmpColor = new THREE.Color();
+function setAmbience(scene, b) {
+  const L = scene.userData.lights;
+  if (!L) return;
+  const k = 0.05;
+  scene.background.lerp(tmpColor.set(b.bg), k);
+  L.hemi.color.lerp(tmpColor.set(b.sky), k);
+  L.hemi.groundColor.lerp(tmpColor.set(b.ground), k);
+  L.hemi.intensity += (b.hemiI - L.hemi.intensity) * k;
+  L.sun.color.lerp(tmpColor.set(b.sun), k);
+  L.sun.intensity += (b.sunI - L.sun.intensity) * k;
 }
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -98,18 +139,22 @@ async function place(room, file, x, z, { rot = 0, y = 0, scale = 1 } = {}) {
   return obj;
 }
 
-// Antorcha con luz cálida que parpadea.
+// Antorchas y farolillos con luz cálida que parpadea.
 const torchLights = [];
 export function updateTorches(time) {
   for (const [i, l] of torchLights.entries()) {
     if (!l.parent?.parent) continue; // sala ya quitada
-    l.intensity = 6 + Math.sin(time * 9 + i * 1.7) * 2 + Math.sin(time * 23 + i) * 1.2;
+    const base = l.userData.base;
+    l.intensity = base + Math.sin(time * 9 + i * 1.7) * base * 0.33 + Math.sin(time * 23 + i) * base * 0.2;
   }
+  // Quita de la lista las luces de salas ya desmontadas.
+  for (let i = torchLights.length - 1; i >= 0; i--) if (!torchLights[i].parent?.parent) torchLights.splice(i, 1);
 }
 
-function addTorchLight(room, x, y, z) {
-  const light = new THREE.PointLight('#ffad5c', 6, 8, 1.6);
+function addTorchLight(room, x, y, z, color = '#ffad5c', base = 6) {
+  const light = new THREE.PointLight(color, base, 8, 1.6);
   light.position.set(x, y, z);
+  light.userData.base = base;
   room.group.add(light);
   torchLights.push(light);
 }
@@ -118,7 +163,9 @@ async function buildRoom(room, k) {
   const { width, depth } = ARENA;
   const tile = 4 * DUNGEON_SCALE;                 // las baldosas grandes miden 4x4
   const halfW = width / 2, halfD = depth / 2;
-  const theme = ROOMS[k].theme;
+  const { theme } = ROOMS[k];
+  const B = biomeOf(k);
+  const hasNext = k + 1 < ROOMS.length;
   const jobs = [];
   let seed = 7 + k * 31;
   // Aleatorio con semilla fija: cada sala sale siempre igual.
@@ -137,58 +184,99 @@ async function buildRoom(room, k) {
   // Suelo
   for (let x = -halfW + tile / 2; x < halfW; x += tile) {
     for (let z = -halfD + tile / 2; z < halfD; z += tile) {
-      P('dungeon/floor_tile_large.gltf', x, z, { rot: Math.floor(rand() * 4) * 90 });
+      P(B.floor, x, z, { rot: Math.floor(rand() * 4) * 90 });
     }
   }
-  // Pasillo hacia la sala siguiente (al norte).
-  if (k + 1 < ROOMS.length) {
+  // Pasillo hacia la sala siguiente (al norte), con el suelo de la sala siguiente.
+  if (hasNext) {
+    const nextFloor = biomeOf(k + 1).floor;
     for (let z = -halfD - tile / 2; z > -halfD - ROOM_GAP; z -= tile) {
-      for (let x = -DOOR_HALF_WIDTH + tile / 2; x < DOOR_HALF_WIDTH; x += tile) P('dungeon/floor_tile_large.gltf', x, z);
+      for (let x = -DOOR_HALF_WIDTH + tile / 2; x < DOOR_HALF_WIDTH; x += tile) P(nextFloor, x, z);
     }
   }
 
   // Muro norte con la reja en el centro, y muro oeste.
   const wallZ = -halfD - 0.25, wallX = -halfW - 0.25;
-  for (let x = -halfW + tile / 2; x < halfW; x += tile) {
-    const isGate = Math.abs(x) < DOOR_HALF_WIDTH && k + 1 < ROOMS.length;
-    if (isGate) {
-      jobs.push(place(room, 'dungeon/wall_gated.gltf', x, wallZ).then((o) => o && room.gate.push(o)));
+  let i = 0;
+  for (let x = -halfW + tile / 2; x < halfW; x += tile, i++) {
+    if (Math.abs(x) < DOOR_HALF_WIDTH && hasNext) {
+      jobs.push(place(room, B.gate, x, wallZ).then((o) => o && room.gate.push(o)));
     } else {
-      P('dungeon/wall.gltf', x, wallZ);
+      P(B.wall(i), x, wallZ);
     }
   }
-  for (let z = -halfD + tile / 2; z < halfD; z += tile) P('dungeon/wall.gltf', wallX, z, { rot: 90 });
-  P('dungeon/pillar.gltf', wallX, wallZ);
-  if (k + 1 < ROOMS.length) {
-    P('dungeon/pillar.gltf', -DOOR_HALF_WIDTH - 0.4, wallZ, { scale: 0.8 });
-    P('dungeon/pillar.gltf', DOOR_HALF_WIDTH + 0.4, wallZ, { scale: 0.8 });
+  i = 0;
+  for (let z = -halfD + tile / 2; z < halfD; z += tile, i++) P(B.wall(i), wallX, z, { rot: 90 });
+  P(B.corner, wallX, wallZ);
+  if (hasNext) {
+    P(B.corner, -DOOR_HALF_WIDTH - 0.4, wallZ, { scale: 0.8 });
+    P(B.corner, DOOR_HALF_WIDTH + 0.4, wallZ, { scale: 0.8 });
   }
-  // Lados cercanos: columnas bajas para no tapar a los jugadores (con hueco en la entrada).
+  // Valla: postes en cada unión para que no se vean los cortes.
+  if (B.lights === 'lantern') {
+    for (let x = -halfW + tile; x < halfW; x += tile) P(B.corner, x, wallZ);
+    for (let z = -halfD + tile; z < halfD; z += tile) P(B.corner, wallX, z);
+  }
+  // Lados cercanos: postes bajos para no tapar a los jugadores (con hueco en la entrada).
   for (let x = -halfW; x <= halfW; x += tile) {
     if (k > 0 && Math.abs(x) <= DOOR_HALF_WIDTH) continue;
-    P('dungeon/column.gltf', x, halfD + 0.3);
+    P(B.near, x, halfD + 0.3);
   }
-  for (let z = -halfD + tile; z <= halfD; z += tile) P('dungeon/column.gltf', halfW + 0.3, z);
+  for (let z = -halfD + tile; z <= halfD; z += tile) P(B.near, halfW + 0.3, z);
 
-  // Antorchas y estandartes
-  const bannerColor = { entrance: 'blue', crypt: 'green', treasure: 'yellow', newyear: 'red', boss: 'red' }[theme] ?? 'blue';
-  for (let x = -halfW + tile; x < halfW - 0.1; x += tile * 1.5) {
-    if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
-    P('dungeon/torch_mounted.gltf', x, wallZ + 0.25, { y: 1.1 });
-    addTorchLight(room, x, 1.6, wallZ + 0.8);
-    P(`dungeon/banner_patternA_${bannerColor}.gltf`, x + tile * 0.75, wallZ + 0.05);
-  }
-  for (let z = -halfD + tile; z < halfD - 0.1; z += tile * 1.5) {
-    P('dungeon/torch_mounted.gltf', wallX + 0.25, z, { y: 1.1, rot: 90 });
-    addTorchLight(room, wallX + 0.8, 1.6, z);
+  // Luces: antorchas con estandartes (mazmorra y castillo) o farolillos (cementerio).
+  if (B.lights === 'torch') {
+    const colors = ['red', 'yellow', 'blue', 'green', 'white'];
+    const bannerColor = { entrance: 'blue', crypt: 'green', boss: 'red' }[theme];
+    let n = 0;
+    for (let x = -halfW + tile; x < halfW - 0.1; x += tile * 1.5, n++) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
+      P('dungeon/torch_mounted.gltf', x, wallZ + 0.25, { y: 1.1 });
+      addTorchLight(room, x, 1.6, wallZ + 0.8);
+      // En el castillo, estandartes de fiesta de todos los colores.
+      const banner = bannerColor ? `banner_patternA_${bannerColor}` : `banner_patternB_${colors[n % colors.length]}`;
+      P(`dungeon/${banner}.gltf`, x + tile * 0.75, wallZ + 0.05);
+    }
+    for (let z = -halfD + tile; z < halfD - 0.1; z += tile * 1.5) {
+      P('dungeon/torch_mounted.gltf', wallX + 0.25, z, { y: 1.1, rot: 90 });
+      addTorchLight(room, wallX + 0.8, 1.6, z);
+    }
+  } else {
+    for (const x of [-halfW + 2.5, halfW - 2.5]) {
+      P('halloween/post_lantern.gltf', x, wallZ + 0.6);
+      addTorchLight(room, x, 1.4, wallZ + 1.0, '#ffb060', 5);
+    }
+    for (const z of [-halfD + 4, halfD - 4]) {
+      P('halloween/post_lantern.gltf', wallX + 0.6, z, { rot: 90 });
+      addTorchLight(room, wallX + 1.0, 1.4, z, '#9fe0ff', 4);
+    }
+    // Bosque alrededor, solo al oeste (detrás, visto desde la cámara) y bien separado de la valla
+    // para no tapar a nadie. Al norte no: quedaría delante de la sala siguiente.
+    const trees = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf',
+      'forest/Tree_4_A_Color1.gltf', 'halloween/tree_dead_large.gltf', 'halloween/tree_pine_orange_large.gltf'];
+    const pick = (list) => list[Math.floor(rand() * list.length)];
+    for (let z = -halfD - 1; z < halfD + 1; z += 1.6) {
+      P(pick(trees), wallX - 2.6 - rand() * 2, z + rand() * 0.6, { scale: 1.4 + rand() * 0.5, rot: rand() * 360 });
+    }
+    // Matojos y piedras pegados a la valla.
+    const small = ['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Grass_1_A_Color1.gltf',
+      'forest/Grass_2_B_Color1.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf'];
+    for (let n = 0; n < 14; n++) {
+      const alongNorth = rand() < 0.5;
+      const x = alongNorth ? -halfW + 1 + rand() * (width - 2) : -halfW + 0.4 + rand() * 0.8;
+      const z = alongNorth ? -halfD + 0.4 + rand() * 0.8 : -halfD + 1 + rand() * (depth - 2);
+      if (alongNorth && Math.abs(x) < DOOR_HALF_WIDTH + 0.5) continue;
+      P(pick(small), x, z, { scale: 0.7 + rand() * 0.5, rot: rand() * 360 });
+    }
   }
 
-  THEMES[theme]?.(P, halfW, halfD, wallZ);
+  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX);
   await Promise.all(jobs);
 }
 
-// Decoración de cada tipo de sala, pegada a los muros del fondo.
+// Decoración de cada tipo de sala, pegada a los muros del fondo y del oeste.
 const THEMES = {
+  // --- Zona 1: mazmorra ---
   entrance(P, halfW, halfD) {
     P('dungeon/barrel_large.gltf', -halfW + 0.6, -halfD + 1.2);
     P('dungeon/barrel_small_stack.gltf', -halfW + 0.6, -halfD + 2.6);
@@ -206,26 +294,6 @@ const THEMES = {
     P('halloween/candle_triple.gltf', halfW - 2, -halfD + 0.6);
     P('halloween/shrine_candles.gltf', halfW - 4.5, -halfD + 0.7);
   },
-  treasure(P, halfW, halfD) {
-    P('dungeon/chest_gold.gltf', -halfW + 1.6, -halfD + 0.9);
-    P('dungeon/chest.gltf', halfW - 2, -halfD + 0.9);
-    P('dungeon/coin_stack_large.gltf', -halfW + 2.8, -halfD + 1.2);
-    P('dungeon/coin_stack_medium.gltf', halfW - 3.4, -halfD + 1);
-    P('dungeon/barrel_large.gltf', -halfW + 0.6, -halfD + 2.6);
-    P('dungeon/crates_stacked.gltf', -halfW + 0.7, -halfD + 4.4);
-    P('dungeon/sword_shield_gold.gltf', -halfW + 0.3, 0, { rot: 90, y: 1.2 });
-  },
-  newyear(P, halfW, halfD, wallZ) {
-    P('holiday/christmas_tree_decorated.gltf', halfW - 1.6, -halfD + 1.4);
-    P('holiday/present_A_red.gltf', halfW - 3.2, -halfD + 0.8, { rot: 20 });
-    P('holiday/present_B_green.gltf', halfW - 0.6, -halfD + 3.0, { rot: -15 });
-    P('holiday/present_C_white.gltf', halfW - 2.6, -halfD + 1.9, { rot: 50 });
-    P('holiday/present_sphere_A_red.gltf', -halfW + 1.2, -halfD + 1.2);
-    P('holiday/lantern_decorated.gltf', halfW - 4.2, -halfD + 0.6);
-    P('holiday/bell_decorated.gltf', -halfW + 2.4, -halfD + 0.6);
-    P('holiday/snowman_A.gltf', -halfW + 0.8, halfD - 2, { rot: 60 });
-    P('holiday/wreath.gltf', -6, wallZ + 0.3, { y: 1.0 });
-  },
   boss(P, halfW, halfD) {
     P('dungeon/pillar_decorated.gltf', -halfW + 1.2, -halfD + 1.2);
     P('dungeon/pillar_decorated.gltf', halfW - 1.2, -halfD + 1.2);
@@ -233,5 +301,81 @@ const THEMES = {
     P('halloween/bone_B.gltf', halfW - 3, -halfD + 1.4, { rot: 30 });
     P('halloween/post_skull.gltf', -halfW + 0.6, halfD - 2);
     P('dungeon/rubble_large.gltf', -halfW + 0.9, 1, { rot: 90 });
+  },
+
+  // --- Zona 2: cementerio del bosque ---
+  cemetery(P, halfW, halfD) {
+    P('halloween/grave_A.gltf', -halfW + 0.6, halfD - 3, { rot: 90 });
+    P('halloween/grave_B.gltf', -halfW + 0.6, halfD - 5.2, { rot: 90 });
+    P('halloween/gravestone.gltf', -halfW + 0.6, -1, { rot: 90 });
+    P('halloween/gravemarker_A.gltf', -halfW + 0.6, -2.6, { rot: 90 });
+    P('halloween/gravemarker_B.gltf', halfW - 6, -halfD + 0.6);
+    P('halloween/gravestone.gltf', halfW - 3.5, -halfD + 0.6);
+    P('halloween/crypt.gltf', -halfW + 1.6, -halfD + 1.6, { rot: 45 });
+    P('halloween/bench_decorated.gltf', halfW - 1.4, -halfD + 0.7);
+    P('halloween/pumpkin_orange_jackolantern.gltf', -halfW + 3.5, -halfD + 0.6);
+    P('halloween/skull_candle.gltf', -halfW + 0.6, halfD - 4.1);
+  },
+  pumpkins(P, halfW, halfD) {
+    const pumpkins = ['halloween/pumpkin_orange.gltf', 'halloween/pumpkin_orange_small.gltf',
+      'halloween/pumpkin_orange_jackolantern.gltf', 'halloween/pumpkin_yellow_jackolantern.gltf'];
+    let n = 0;
+    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.3) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
+      P(pumpkins[n++ % pumpkins.length], x, -halfD + 0.7, { rot: n * 47 });
+    }
+    for (let z = -halfD + 2; z < halfD - 1; z += 1.6) P(pumpkins[n++ % pumpkins.length], -halfW + 0.7, z, { rot: n * 61 });
+    P('halloween/tree_dead_large_decorated.gltf', -halfW + 1.2, -halfD + 1.2, { scale: 1.2 });
+    P('halloween/arch.gltf', -halfW + 0.5, 0, { rot: 90 });
+  },
+  tower(P, halfW, halfD, wallZ, wallX) {
+    // La torre de la Maga asoma por detrás de la valla.
+    P('medieval/building_tower_B_blue.gltf', wallX - 3, wallZ + 1, { scale: 7 });
+    P('medieval/building_church_blue.gltf', wallX - 4.5, 3, { scale: 5, rot: 90 });
+    P('halloween/arch_gate.gltf', wallX - 0.2, 2, { rot: 90 });
+    P('halloween/plaque_candles.gltf', -halfW + 0.7, -halfD + 0.8, { rot: 45 });
+    P('halloween/shrine.gltf', halfW - 1.8, -halfD + 0.9);
+    P('halloween/pumpkin_yellow_jackolantern.gltf', -halfW + 0.7, halfD - 2);
+  },
+
+  // --- Zona 3: castillo en fiesta ---
+  kitchen(P, halfW, halfD) {
+    P('restaurant/kitchencounter_straight_decorated.gltf', -halfW + 2.2, -halfD + 0.6);
+    P('restaurant/stove_multi_decorated.gltf', -halfW + 4.2, -halfD + 0.6);
+    P('restaurant/kitchencounter_sink_backsplash.gltf', halfW - 4.4, -halfD + 0.6);
+    P('restaurant/fridge_A_decorated.gltf', halfW - 2.4, -halfD + 0.6);
+    P('restaurant/shelf_papertowel_decorated.gltf', -halfW + 0.6, -halfD + 2.6, { rot: 90 });
+    P('restaurant/crate_tomatoes.gltf', -halfW + 0.7, -1, { rot: 90 });
+    P('restaurant/crate_cheese.gltf', -halfW + 0.7, 0.4, { rot: 90 });
+    P('restaurant/crate_ham.gltf', -halfW + 0.7, 1.8, { rot: 90 });
+    P('restaurant/stew_pot.gltf', -halfW + 0.8, halfD - 2.5);
+    P('restaurant/pot_A_stew.gltf', -halfW + 4.2, -halfD + 0.6, { y: 0.95 });
+  },
+  banquet(P, halfW, halfD) {
+    P('dungeon/table_long_tablecloth_decorated_A.gltf', -halfW + 1.2, -2, { rot: 90 });
+    P('dungeon/table_long_tablecloth_decorated_A.gltf', -halfW + 1.2, 3, { rot: 90 });
+    P('restaurant/table_round_A_decorated.gltf', halfW - 1.6, -halfD + 1.4);
+    P('restaurant/food_dinner.gltf', -halfW + 1.2, -2.6, { y: 0.95 });
+    P('restaurant/food_burger.gltf', -halfW + 1.2, 2.4, { y: 0.95 });
+    P('furniture/couch_pillows.gltf', -halfW + 3.2, -halfD + 0.8);
+    P('furniture/armchair_pillows.gltf', -halfW + 1, -halfD + 1, { rot: 45 });
+    P('furniture/lamp_standing.gltf', -halfW + 5, -halfD + 0.6);
+    P('furniture/shelf_B_large_decorated.gltf', halfW - 4, -halfD + 0.5);
+    P('furniture/pictureframe_large_A.gltf', -5, -halfD + 0.05, { y: 1.3 });
+  },
+  newyear(P, halfW, halfD, wallZ) {
+    P('holiday/christmas_tree_decorated.gltf', halfW - 1.6, -halfD + 1.4);
+    P('holiday/present_A_red.gltf', halfW - 3.2, -halfD + 0.8, { rot: 20 });
+    P('holiday/present_B_green.gltf', halfW - 0.6, -halfD + 3.0, { rot: -15 });
+    P('holiday/present_C_white.gltf', halfW - 2.6, -halfD + 1.9, { rot: 50 });
+    P('holiday/present_D_yellow.gltf', halfW - 0.7, -halfD + 4.2, { rot: 10 });
+    P('holiday/present_sphere_A_red.gltf', -halfW + 1.2, -halfD + 1.2);
+    P('holiday/lantern_decorated.gltf', halfW - 4.2, -halfD + 0.6);
+    P('holiday/bell_decorated.gltf', -halfW + 2.4, -halfD + 0.6);
+    P('holiday/gingerbread_house_decorated.gltf', -halfW + 0.9, halfD - 2.5, { rot: 90 });
+    P('holiday/chair_large_red.gltf', -halfW + 0.8, 0, { rot: 90 });
+    P('holiday/carpet_round_large.gltf', -halfW + 2.2, 0, { y: 0.02 });
+    P('holiday/snowman_A.gltf', -halfW + 0.8, halfD - 5, { rot: 60 });
+    P('holiday/wreath.gltf', -6, wallZ + 0.3, { y: 1.0 });
   },
 };

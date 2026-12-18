@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { ROOMS, BOSSES, LINES, AWARDS } from '/shared/content.js';
+import { ROOMS, BOSSES, LINES, AWARDS, STORY } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
 import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
@@ -141,20 +141,28 @@ function onEvent(ev, snap) {
       playSfx('start');
       playMusic('battle');
       banner(ROOMS[snap.room].name, `Sala ${snap.room + 1} de ${snap.roomCount}`);
+      narrate(STORY.rooms[snap.room]);
       break;
+    case 'intro': showIntro(); break;
     case 'wave':
       if (ev.boss) {
         const boss = BOSSES.find((b) => b.wave === ev.wave);
         playSfx('bossRoar');
         playMusic('boss');   // si no hay music-boss.mp3, sigue la de batalla
         banner(boss?.name ?? '¡Jefe!', pick(LINES.boss), 3500);
+        if (boss && STORY.bossIntro[boss.name]) narrate(STORY.bossIntro[boss.name], boss.name);
       } else {
         banner(`Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.wave));
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
     case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
-    case 'roomEnter': banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`); break;
+    case 'roomEnter':
+      introTimers.forEach(clearTimeout);
+      $('intro').classList.add('hidden');
+      banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
+      narrate(STORY.rooms[ev.room]);
+      break;
     case 'attack': playSfx('swing', 0.35); break;
     case 'element': playSfx(ev.el, 0.25); break;
     case 'combo':
@@ -210,14 +218,44 @@ function updateHud(snap) {
   }
 }
 
+// ---------- Historia ----------
+// Narrador: un cuadro abajo con la frase de la sala o del jefe.
+let narrateTimer = 0;
+function narrate(text, who = 'Narrador') {
+  if (!text) return;
+  $('narrator-who').textContent = who;
+  $('narrator-text').textContent = text;
+  $('narrator').classList.remove('hidden');
+  clearTimeout(narrateTimer);
+  narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), 6500);
+}
+
+// Carteles de la intro al empezar la partida (duran STORY.introS, lo mismo que espera el servidor).
+let introTimers = [];
+function showIntro() {
+  introTimers.forEach(clearTimeout);
+  $('narrator').classList.add('hidden');
+  $('intro-title').textContent = STORY.title;
+  $('intro').classList.remove('hidden');
+  const each = (STORY.introS * 1000) / STORY.intro.length;
+  STORY.intro.forEach((line, i) => introTimers.push(setTimeout(() => {
+    $('intro-text').textContent = line;
+    $('intro-text').classList.remove('pop'); void $('intro-text').offsetWidth; $('intro-text').classList.add('pop');
+  }, i * each)));
+  introTimers.push(setTimeout(() => {
+    $('intro').classList.add('hidden');
+    narrate(STORY.rooms[0]);
+  }, STORY.introS * 1000 - 300));
+}
+
 // ---------- Resumen final ----------
 function showSummary(msg) {
   const win = msg.result === 'victory';
   playSfx(win ? 'levelUp' : 'playerDown');
   $('summary-title').textContent = win ? '¡Feliz año nuevo, héroes!' : '¡Habéis caído!';
   $('summary-sub').textContent = win
-    ? 'Habéis limpiado la mazmorra entera'
-    : `Llegasteis a ${ROOMS[msg.room].name} (sala ${msg.room + 1})`;
+    ? STORY.victory
+    : `${pick(STORY.gameover)} (llegasteis a ${ROOMS[msg.room].name}, sala ${msg.room + 1})`;
   const rows = msg.players.map((p) => {
     const tr = document.createElement('tr');
     const cells = [p.name, p.level ?? 1, `+${p.xp ?? 0}`, p.kills, p.damage, p.revives, p.falls];
