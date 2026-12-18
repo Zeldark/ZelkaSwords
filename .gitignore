@@ -1,0 +1,4 @@
+node_modules/
+data/players.json
+.DS_Store
+*.log
