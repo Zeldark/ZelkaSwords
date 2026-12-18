@@ -12,6 +12,7 @@ export const MSG = {
   INPUT: 'input',        // { seq, mx, my, attack, dodge, block, special }  (mx, my en [-1, 1])
   ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }
   BUY: 'buy',            // { item: 'heal' | 'maxhp' | 'sharpen' | 'point' }  compra en la tienda del mercader
+  EMOTE: 'emote',        // { emote: 'dance' | 'taunt' | 'fart' | 'love' }  burla desde el móvil (EMOTES en content.js)
   SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'cooldown' | 'combo:<clave>' }  gasta un punto de mejora
 
   // --- Pantalla del PC -> servidor ---
@@ -19,7 +20,7 @@ export const MSG = {
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
   INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro: empieza la primera oleada
   SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat' | 'testMode', value: boolean } o { key: 'difficulty', value: 'normal' | 'dificil' | 'locura' }
-  TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'bot' | 'nobots' | 'points', room? }  solo con el modo prueba activo
+  TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'bot' | 'nobots' | 'points' | 'event', room? }  solo con el modo prueba activo
   SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan
 
   // --- Servidor -> móvil ---
@@ -33,7 +34,7 @@ export const MSG = {
   SNAPSHOT: 'snapshot',  // { time, state, room, roomName, roomCount, doorOpen, phase, phaseTimer, wave,
                          //   players: [{ id, x, z, r, colorIndex, name, cls, connected, hp, maxHp, down, act, revive, invuln }],
                          //   enemies: [{ id, type, name, boss, x, z, r, hp, maxHp, state }],
-                         //   projectiles: [{ id, x, z }], events: [{ k, ... }] }
+                         //   projectiles: [{ id, x, z }], events: [{ k, ... }], roomEvent, slowmo }
   SUMMARY: 'summary',    // { result: 'gameover' | 'victory', room, players: [{ id, name, colorIndex, damage, kills, falls, revives, ... }] }
 
   // --- Ambos sentidos ---

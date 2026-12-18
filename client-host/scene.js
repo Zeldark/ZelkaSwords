@@ -199,7 +199,8 @@ const BIOMES = {
 const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
 export const ambientOf = (k) => biomeOf(k).ambient;
 
-export function ensureRooms(scene, current, doorOpen) {
+// dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
+export function ensureRooms(scene, current, doorOpen, dim = 1) {
   for (const k of [current, current + 1]) {
     if (k < ROOMS.length && !rooms.has(k)) {
       const group = new THREE.Group();
@@ -216,22 +217,22 @@ export function ensureRooms(scene, current, doorOpen) {
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
   }
-  setAmbience(scene, biomeOf(current));
+  setAmbience(scene, biomeOf(current), dim);
   assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
 }
 
 // Fondo y luces de la zona, con un fundido suave al cambiar.
 const tmpColor = new THREE.Color();
-function setAmbience(scene, b) {
+function setAmbience(scene, b, dim = 1) {
   const L = scene.userData.lights;
   if (!L) return;
-  const k = 0.05;
-  scene.background.lerp(tmpColor.set(b.bg), k);
+  const k = dim < 1 ? 0.12 : 0.05;   // el apagón entra rápido
+  scene.background.lerp(tmpColor.set(b.bg).multiplyScalar(dim < 1 ? 0.35 : 1), k);
   L.hemi.color.lerp(tmpColor.set(b.sky), k);
   L.hemi.groundColor.lerp(tmpColor.set(b.ground), k);
-  L.hemi.intensity += (b.hemiI - L.hemi.intensity) * k;
+  L.hemi.intensity += (b.hemiI * dim - L.hemi.intensity) * k;
   L.sun.color.lerp(tmpColor.set(b.sun), k);
-  L.sun.intensity += (b.sunI - L.sun.intensity) * k;
+  L.sun.intensity += (b.sunI * dim - L.sun.intensity) * k;
   scene.userData.ground?.material.color.lerp(tmpColor.set(b.terrain), k);
 }
 

@@ -219,6 +219,10 @@ export const SHOP_HEAL = 0.6;
 // Racha: golpes seguidos sin parar más de `windowS`. Cada `xpEvery` golpes da `xp` al acabar.
 export const CHAIN = { windowS: 2.2, xpEvery: 5, xp: 3, announceEvery: 5 };
 
+// ---------- Cámara lenta al caer un jefe ----------
+// Durante `durationS` segundos de verdad, todo el juego va a `factor` de velocidad.
+export const SLOWMO = { durationS: 2.2, factor: 0.25 };
+
 // ---------- Pelea por la última uva ----------
 // Tras el último jefe, si hay 2 o más jugadores: todos contra todos. Gana el último en pie
 // o, si se acaba el tiempo, el que más vida (en %) conserve.

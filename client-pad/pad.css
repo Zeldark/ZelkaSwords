@@ -150,3 +150,12 @@ body.hurt #pad { animation: hurt 0.25s; }
 .attack.ready::after { content: attr(data-charged); position: absolute; bottom: 104%; right: 0; white-space: nowrap;
   font-size: 0.85rem; font-weight: 800; color: #ffd23f; text-shadow: 0 1px 3px #000; pointer-events: none; }
 @keyframes chargeReady { from { filter: brightness(1.1); box-shadow: 0 0 10px 2px #ffd23f; } to { filter: brightness(1.45); box-shadow: 0 0 26px 8px #ffd23f; } }
+
+/* Burlas */
+#btn-emote { pointer-events: auto; background: #2a2340; border: 2px solid #b48cff; border-radius: 14px; padding: 0.2rem 0.6rem;
+  margin-right: 0.4rem; font-size: 1.1rem; }
+#emotes { position: absolute; top: 3.2rem; right: 0.8rem; z-index: 12; display: flex; gap: 0.5rem; padding: 0.5rem;
+  background: rgba(20, 16, 24, 0.95); border: 2px solid #b48cff; border-radius: 16px; }
+#emotes.hidden { display: none; }
+#emotes button { font-size: 2rem; width: 3.4rem; height: 3.4rem; border-radius: 12px; background: #2a2340; border: none; }
+#emotes button:active { transform: scale(0.9); }

@@ -3,6 +3,7 @@
 
 let shakeAmount = 0;     // fuerza del temblor (unidades del mundo), baja sola
 let hitstopUntil = 0;    // hasta cuándo van a cámara lenta las animaciones
+let slowUntil = 0, slowFactor = 1;   // cámara lenta larga (golpe final al jefe)
 
 // Suma temblor (no se acumula sin límite).
 export function shake(amount) {
@@ -14,9 +15,16 @@ export function hitstop(ms) {
   hitstopUntil = Math.max(hitstopUntil, performance.now() + ms);
 }
 
+// Cámara lenta: las animaciones van a `factor` durante `ms` milisegundos.
+export function slowmo(ms, factor) {
+  slowUntil = performance.now() + ms;
+  slowFactor = factor;
+}
+
 // Factor de tiempo para las animaciones de los personajes.
 export function animScale(now) {
-  return now < hitstopUntil ? 0.08 : 1;
+  if (now < hitstopUntil) return 0.08;
+  return now < slowUntil ? slowFactor : 1;
 }
 
 // Se llama cada fotograma después de colocar la cámara.

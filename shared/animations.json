@@ -9,7 +9,11 @@
     "hit": "Hit_A",
     "death": "Death_A",
     "cast": "Ranged_Magic_Shoot",
-    "spawn": "Spawn_Ground"
+    "spawn": "Spawn_Ground",
+    "emote_dance": "Jump_Full_Short",
+    "emote_taunt": "Melee_Unarmed_Attack_Kick",
+    "emote_fart": "Crouching",
+    "emote_love": "Interact"
   },
   "mage": {
     "attack": "Ranged_Magic_Shoot",

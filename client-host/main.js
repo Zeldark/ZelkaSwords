@@ -1,8 +1,8 @@
 // Pantalla del PC: lobby, partida (interpolando snapshots del servidor), avisos y resumen.
 import * as THREE from 'three';
-import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/content.js';
+import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak } from './sfx.js';
 import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
@@ -10,7 +10,7 @@ import { updateLoot } from './loot.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
-import { applyShake, shake } from './juice.js';
+import { applyShake, shake, slowmo } from './juice.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs } from './vfx.js';
 
 const modelsReady = preloadModels();
@@ -137,7 +137,7 @@ window.addEventListener('keydown', (e) => {
   // Atajos del modo prueba (el servidor los ignora si no está activo).
   if (testMode) {
     if (/^[1-9]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'room', room: Number(e.key) - 1 });
-    const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points' }[k];
+    const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points', e: 'event' }[k];
     if (cmd) net.send(MSG.TEST, { cmd });
   }
   if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
@@ -213,7 +213,12 @@ function onEvent(ev, snap) {
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
-    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. 🛒 El mercader abre: pulsad 🪙 en el móvil', 3500); break;
+    case 'roomCleared': {
+      // Si acaba de caer el jefe, espera a que termine la cámara lenta del golpe final.
+      const wait = Math.max(0, (bossCam?.until ?? 0) - performance.now());
+      setTimeout(() => { playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. 🛒 El mercader abre: pulsad 🪙 en el móvil', 3500); }, wait);
+      break;
+    }
     case 'buy': playSfx('levelUp', 0.35); toast(`🛒 ${ev.name} compra ${ev.label}`); break;
     case 'roomEnter':
       if (!$('intro').classList.contains('hidden')) { window.speechSynthesis?.cancel(); introRun++; }
@@ -221,7 +226,18 @@ function onEvent(ev, snap) {
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
       narrate(STORY.rooms[ev.room]);
+      // Evento sorpresa: se anuncia después del nombre de la sala.
+      if (ev.roomEvent) {
+        const re = ROOM_EVENTS.list[ev.roomEvent];
+        setTimeout(() => { banner(`⚡ ${re.name}`, re.text, 3500); playSfx('bossRoar', 0.25); }, 2700);
+        narrate(`${re.name} ${re.text}`);
+      }
       break;
+    case 'emote': {
+      const sfx = { dance: 'start', taunt: 'join', fart: 'fart', love: 'revive' }[ev.emote];
+      playSfx(sfx, 0.5);
+      break;
+    }
     case 'attack': if (!['mage', 'ranger'].includes(snap?.players.get(ev.id)?.cls)) playSfx('swing', 0.35); break;
     case 'shoot': playSfx(ev.kind === 'fireball' ? 'fire' : 'dodge', ev.kind === 'fireball' ? 0.3 : 0.25); break;
     case 'explode': fireballFx(ev); shake(ev.big ? 0.35 : 0.06); playSfx(ev.big ? 'earth' : 'fire', ev.big ? 0.6 : 0.35); break;
@@ -280,6 +296,15 @@ function onEvent(ev, snap) {
     case 'dodge': playSfx('dodge', 0.4); break;
     case 'death':
       playSfx('enemyDeath', 0.4);
+      // Golpe final al jefe: cámara lenta acercándose a él, con el nombre de quien lo remató.
+      if (ev.boss && snap.phase !== 'finale') {
+        bossCam = { x: ev.x, z: ev.z, until: performance.now() + SLOWMO.durationS * 1000 };
+        slowmo(SLOWMO.durationS * 1000, SLOWMO.factor);
+        document.body.classList.add('cinema');
+        setTimeout(() => document.body.classList.remove('cinema'), SLOWMO.durationS * 1000);
+        banner('💥 ¡Golpe final!', ev.by ? `${ev.by} remata a ${lastBossName ?? 'el jefe'}` : `Adiós, ${lastBossName ?? 'jefe'}`, SLOWMO.durationS * 1000 + 800);
+        playSfx('bossRoar', 0.6);
+      }
       // Huesos que saltan: partículas color hueso con gravedad (sin brillo aditivo).
       burst(ev.x, 0.8, ev.z, { count: ev.boss ? 40 : 18, color: '#e8dcc0', speed: ev.boss ? 6 : 4, up: 4, life: 0.9, size: 0.35, gravity: -12, spread: 0.6, additive: false });
       shake(ev.boss ? 0.5 : 0.08);
@@ -302,7 +327,8 @@ function onEvent(ev, snap) {
   }
 }
 
-let bossCam = null;   // { x, z, until }: presentación del jefe
+let bossCam = null;   // { x, z, until }: presentación del jefe y golpe final
+let lastBossName = null;   // para el cartel del golpe final
 
 // ---------- Marcador de arriba ----------
 function updateHud(snap) {
@@ -315,11 +341,13 @@ function updateHud(snap) {
   if (snap.phase === 'finale') text = `🍇 Última uva · Todos contra todos · ${Math.ceil(snap.phaseTimer)} s`;
   if (snap.phase === 'intermission') text += ` · Siguiente oleada en ${Math.ceil(snap.phaseTimer)}`;
   if (snap.doorOpen) text += ' · ¡Reja abierta!';
+  if (snap.roomEvent) text += ` · ⚡ ${ROOM_EVENTS.list[snap.roomEvent]?.name ?? ''}`;
   $('hud-text').textContent = text;
   // Barra del jefe
   const boss = [...snap.enemies.values()].find((e) => e.boss);
   $('boss-bar').classList.toggle('hidden', !boss);
   if (boss) {
+    lastBossName = boss.name;
     $('boss-name').textContent = boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
     $('boss-fill').style.width = `${(100 * boss.hp) / boss.maxHp}%`;
     $('boss-bar').classList.toggle('phase2', !!boss.phase2);
@@ -467,7 +495,7 @@ renderer.setAnimationLoop((time) => {
   const now = performance.now();
   interpolate(dt, now);
   if (latest) {
-    ensureRooms(scene, latest.room, latest.doorOpen);
+    ensureRooms(scene, latest.room, latest.doorOpen, ROOM_EVENTS.list[latest.roomEvent]?.dim ?? 1);
     // Cámara: centro de la sala; con la reja abierta, sigue al grupo hacia la siguiente.
     const c = playersCentroid();
     let fz = roomCenterZ(latest.room);
