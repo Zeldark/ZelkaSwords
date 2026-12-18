@@ -273,6 +273,21 @@ export function handleActorEvent(scene, ev, now) {
         if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now);
       }
       break;
+    case 'levelUp':
+      if (p) floatText(scene, `¡Nivel ${ev.level}!`, '#ffd166', p.root.position.x, 3.0, p.root.position.z, 1.1);
+      break;
+    case 'xp':
+      if (p) floatText(scene, `+${ev.amount} XP`, '#9be7a0', p.root.position.x, 2.7, p.root.position.z, 0.6);
+      break;
+    case 'comboLocked':
+      if (p) floatText(scene, '🔒 Combo bloqueado', '#c9d6e3', p.root.position.x, 2.7, p.root.position.z, 0.6);
+      break;
+    case 'special':
+      if (p) {
+        floatText(scene, ev.name, '#d8b4ff', p.root.position.x, 2.8, p.root.position.z, 0.8);
+        playOnce(p, ev.kind === 'charge' ? 'dodge' : 'attack', now);
+      }
+      break;
     case 'shieldBlock':
       if (e) floatText(scene, '¡Escudo!', '#c9d6e3', e.root.position.x, 2.6, e.root.position.z, 0.7);
       break;

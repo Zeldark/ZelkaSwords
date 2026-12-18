@@ -119,7 +119,7 @@ wss.on('connection', (ws) => {
         const profile = getProfile(ws.token);
         send(ws, MSG.WELCOME, {
           token: ws.token,
-          profile: profile && { name: profile.name, cls: profile.cls, level: profile.level },
+          profile: profile && { name: profile.name, cls: profile.cls, level: profile.level ?? 1 },
         });
       }
       return;
@@ -145,11 +145,13 @@ wss.on('connection', (ws) => {
 
     // ----- Móvil -----
     if (msg.t === MSG.JOIN) {
-      let name, cls;
+      let name, cls, progress, reset = false;
       const profile = getProfile(ws.token);
       if (msg.mode === 'continue' && profile) {
         ({ name, cls } = profile);
+        progress = profile;   // nivel, XP, puntos y mejoras guardados
       } else {
+        reset = true;
         name = String(msg.name ?? '').trim().slice(0, PLAYER.maxNameLength) || 'Jugador';
         cls = CLASSES[msg.cls] ? msg.cls : 'knight';
         saveProfile(ws.token, { name, cls, level: 1, xp: 0, skillPoints: 0, skills: {}, unlocks: [] });
@@ -162,7 +164,7 @@ wss.on('connection', (ws) => {
           other.close();
         }
       }
-      const p = game.addPlayer(ws.token, { name, cls });
+      const p = game.addPlayer(ws.token, { name, cls, progress, reset });
       if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${MAX_PLAYERS} jugadores).` });
       ws.joined = true;
       send(ws, MSG.JOINED, { id: p.id, colorIndex: p.colorIndex, name: p.name, cls: p.cls });
@@ -175,6 +177,7 @@ wss.on('connection', (ws) => {
     if (!ws.joined) return;
     if (msg.t === MSG.INPUT) game.applyInput(ws.token, msg);
     if (msg.t === MSG.ELEMENT) game.addElement(ws.token, msg.el);
+    if (msg.t === MSG.SPEND && game.spend(ws.token, msg.skill)) broadcastPadState();
   });
 
   ws.on('close', () => {
@@ -203,6 +206,12 @@ setInterval(() => {
   const dt = Math.min((now - lastTick) / 1000, 0.1);
   lastTick = now;
   game.tick(dt);
+  // Guarda en disco el progreso de quien haya ganado XP o gastado puntos.
+  for (const p of game.players.values()) {
+    if (!p.dirty) continue;
+    p.dirty = false;
+    saveProfile(p.token, game.progressOf(p));
+  }
   // Si alguien caducó tras desconectarse, actualizamos el lobby.
   if (game.players.size !== lastPlayerCount) {
     lastPlayerCount = game.players.size;

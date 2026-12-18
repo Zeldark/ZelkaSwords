@@ -8,7 +8,7 @@ import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
 import { preloadModels } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
-import { initVfx, updateVfx, comboFx } from './vfx.js';
+import { initVfx, updateVfx, comboFx, specialFx } from './vfx.js';
 
 preloadModels();
 
@@ -63,7 +63,7 @@ function renderLobby(msg) {
     const cls = document.createElement('span');
     cls.className = 'cls';
     cls.textContent = CLASSES[p.cls]?.label ?? p.cls;
-    li.append(chip, ` ${p.name} `, cls);
+    li.append(chip, ` ${p.name} `, cls, p.level > 1 ? ` · Nv ${p.level}` : '');
     return li;
   }));
   $('lobby').classList.toggle('hidden', gameState !== 'lobby');
@@ -141,6 +141,12 @@ function onEvent(ev, snap) {
     case 'hit': playSfx('hit', 0.4); break;
     case 'block': playSfx('block'); break;
     case 'shieldBlock': playSfx('block', 0.5); break;
+    case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}: tiene un punto de mejora en el móvil`); break;
+    case 'special':
+      specialFx(ev);
+      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge' }[ev.kind] ?? 'hit', 0.7);
+      if (ev.kind === 'meteor' || ev.kind === 'charge') playSfx('earth', 0.5);
+      break;
     case 'dodge': playSfx('dodge', 0.4); break;
     case 'death': playSfx('enemyDeath', 0.4); break;
     case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
@@ -177,7 +183,7 @@ function showSummary(msg) {
     : `Llegasteis a ${ROOMS[msg.room].name} (sala ${msg.room + 1})`;
   const rows = msg.players.map((p) => {
     const tr = document.createElement('tr');
-    const cells = [p.name, p.kills, p.damage, p.revives, p.falls];
+    const cells = [p.name, p.level ?? 1, `+${p.xp ?? 0}`, p.kills, p.damage, p.revives, p.falls];
     cells.forEach((c, i) => {
       const td = document.createElement('td');
       td.textContent = c;

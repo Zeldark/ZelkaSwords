@@ -4,12 +4,14 @@ import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { CLASSES, ENEMIES, MAX_QUEUED_ELEMENTS } from '../shared/config.js';
 import { COMBOS } from '../shared/combos.js';
+import { LOCKED_COMBOS } from '../shared/skills.js';
 
 function seeded() { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
 function setup() {
   const g = new Game({ random: seeded() });
-  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  // Con todos los combos desbloqueados (el bloqueo se prueba en progression.test.js).
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight', progress: { unlocks: LOCKED_COMBOS } });
   g.start();
   g.phaseTimer = 999; // sin oleadas
   p.x = 0; p.z = g.roomZ; p.r = 0; // mirando a +z

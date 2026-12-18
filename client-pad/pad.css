@@ -48,6 +48,29 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 body.hurt { animation: hurt 0.25s; }
 @keyframes hurt { 0% { background: #6b0000; } 100% { background: #141018; } }
 button.down { filter: brightness(1.4); transform: scale(0.96); }
+#bars { width: 30%; display: flex; flex-direction: column; gap: 3px; align-self: center; }
+#bars #hpbar { width: 100%; }
+#xpbar { height: 5px; background: rgba(0,0,0,0.6); border-radius: 3px; overflow: hidden; }
+#xpfill { display: block; height: 100%; width: 0; background: #ffd166; transition: width 0.3s; }
+#lvl { font-weight: bold; color: #ffd166; }
+#btn-skills { pointer-events: auto; background: #ffd166; color: #141018; border-radius: 14px; padding: 0.15rem 0.7rem;
+  font-weight: bold; animation: pulse 1.2s infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 14px #ffd166; } }
+#skills { position: absolute; inset: 0; z-index: 10; background: rgba(20, 16, 24, 0.96); padding: 0.6rem 1.2rem; overflow-y: auto; touch-action: pan-y; }
+.skills-head { display: flex; justify-content: space-between; align-items: center; }
+#skills-close { font-size: 1.4rem; background: none; padding: 0.3rem 0.8rem; }
+#skills-hint { margin: 0 0 0.5rem; opacity: 0.8; }
+#skills-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.skill { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #2c2633; border-radius: 10px; padding: 0.45rem 0.7rem; }
+.skill .pips { color: #ffd166; letter-spacing: 2px; }
+.skill button { background: #7b4cd8; border-radius: 8px; padding: 0.35rem 0.8rem; font-weight: bold; }
+.skill button:disabled { opacity: 0.35; }
+.skill.owned { opacity: 0.6; }
+.special { position: relative; }
+#special-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal;
+  font-size: 2rem; border-radius: 16px; background: rgba(0,0,0,0.55); }
+#special-cd:empty { display: none; }
+.special.shadow { box-shadow: 0 0 18px #b26bff; }
 #queue { display: flex; gap: 0.3rem; min-width: 70px; height: 32px; }
 #queue img { width: 32px; height: 32px; }
 .el.queued { border-color: #ffd166; box-shadow: 0 0 12px #ffd166; }

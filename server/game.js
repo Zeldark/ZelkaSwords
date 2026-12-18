@@ -7,6 +7,15 @@ import {
 import { ROOMS, WAVES, BOSSES, scaleCount, scaleHp } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
+import { SPECIALS, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
+
+// Progreso de un personaje nuevo (o copia del guardado).
+function freshProgress(src = {}) {
+  return {
+    level: src.level ?? 1, xp: src.xp ?? 0, skillPoints: src.skillPoints ?? 0,
+    skills: { ...(src.skills ?? {}) }, unlocks: [...(src.unlocks ?? [])],
+  };
+}
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const DEG = Math.PI / 180;
@@ -164,13 +173,19 @@ export class Game {
   }
 
   // Añade (o recupera, si ya estaba) al jugador de este token.
-  addPlayer(token, { name, cls }) {
+  // `progress`: nivel, XP, puntos y mejoras guardados. `reset`: personaje nuevo en el mismo móvil.
+  addPlayer(token, { name, cls, progress, reset = false }) {
     const existing = this.players.get(token);
     if (existing) {
       existing.connected = true;
       existing.disconnectedAt = null;
       existing.name = name;
-      existing.cls = cls;
+      if (reset) {
+        existing.cls = CLASSES[cls] ? cls : 'knight';
+        existing.prog = freshProgress(progress);
+        existing.maxHp = CLASSES[existing.cls].hp;
+        this.recompute(existing, true);
+      }
       return existing;
     }
     const colorIndex = this.freeColorIndex();
@@ -186,13 +201,63 @@ export class Game {
       act: null, actTimer: 0, attackCd: 0, dodgeCd: 0, pendingHit: -1,
       elements: [],
       burn: 0, burnDps: 0, burnTick: 0, slow: 0, slowFactor: 0,   // estados por los magos
-      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0 },
+      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0, xp: 0 },
       pendingCombo: null,
       connected: true, disconnectedAt: null,
+      // Progresión (Fase 4)
+      prog: freshProgress(progress), mult: statMultipliers(), waveXp: 0, dirty: false,
+      specialCd: 0, shadow: 0, shadowStrike: false,
     };
+    this.recompute(p, true);
     Object.assign(p, this.spawnPointFor(p));
     this.players.set(token, p);
     return p;
+  }
+
+  // Recalcula los multiplicadores de las mejoras y la vida máxima.
+  recompute(p, full = false) {
+    p.mult = statMultipliers(p.prog.skills);
+    const maxHp = Math.round(CLASSES[p.cls].hp * p.mult.hp);
+    if (full) p.hp = maxHp;
+    else if (!p.down) p.hp += maxHp - p.maxHp;   // la vida ganada se nota al momento
+    p.maxHp = maxHp;
+  }
+
+  // Lo que se guarda en disco de cada jugador.
+  progressOf(p) {
+    const { level, xp, skillPoints, skills, unlocks } = p.prog;
+    return { level, xp, skillPoints, skills, unlocks };
+  }
+
+  // Gasta un punto de mejora desde el móvil. Solo entre oleadas (o fuera de partida).
+  spend(token, skill) {
+    const p = this.players.get(token);
+    if (!p || !this.canSpendNow() || typeof skill !== 'string') return false;
+    if (!buy(p.prog, skill)) return false;
+    this.recompute(p);
+    p.dirty = true;
+    this.event('skill', { id: p.id, skill });
+    return true;
+  }
+
+  canSpendNow() {
+    return !(this.state === 'playing' && this.phase === 'fighting');
+  }
+
+  // Reparte la XP de la oleada: la base para todos los conectados y la de sus muertes a cada uno.
+  grantWaveXp(withBase = true) {
+    const wave = this.currentWave?.wave ?? 1;
+    for (const p of this.players.values()) {
+      if (!p.connected) { p.waveXp = 0; continue; }
+      const amount = (withBase ? waveXp(wave) : 0) + p.waveXp;
+      p.waveXp = 0;
+      if (amount <= 0) continue;
+      const ups = addXp(p.prog, amount);
+      p.stats.xp += amount;
+      p.dirty = true;
+      this.event('xp', { id: p.id, amount });
+      if (ups) this.event('levelUp', { id: p.id, name: p.name, level: p.prog.level });
+    }
   }
 
   setDisconnected(token) {
@@ -249,6 +314,7 @@ export class Game {
     p.invuln = COMBAT.respawnInvulnS;
     p.act = null;
     p.burn = 0; p.slow = 0;
+    p.specialCd = 0; p.shadow = 0; p.shadowStrike = false; p.waveXp = 0;
     Object.assign(p, this.spawnPointFor(p));
   }
 
@@ -327,7 +393,7 @@ export class Game {
       if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; } // golpear interrumpe
     }
     if (e.hp <= 0) {
-      if (attacker) attacker.stats.kills++;
+      if (attacker) { attacker.stats.kills++; attacker.waveXp += ENEMIES[e.type].xp ?? 0; }
       this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss });
     }
   }
@@ -346,6 +412,7 @@ export class Game {
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
     if (active.length && active.every((p) => p.down)) {
+      this.grantWaveXp(false);   // lo de las muertes no se pierde
       this.state = 'gameover';
       this.event('gameover', {});
     }
@@ -364,6 +431,8 @@ export class Game {
       p.invuln = Math.max(0, p.invuln - dt);
       p.attackCd = Math.max(0, p.attackCd - dt);
       p.dodgeCd = Math.max(0, p.dodgeCd - dt);
+      p.specialCd = Math.max(0, p.specialCd - dt);
+      p.shadow = Math.max(0, p.shadow - dt);
       const inp = p.input, prev = p.prevInput;
       p.prevInput = inp;
       if (p.down || !p.connected) continue;
@@ -376,7 +445,7 @@ export class Game {
       if (inp.dodge && !prev.dodge && p.dodgeCd <= 0 && p.act !== 'dodge') {
         p.act = 'dodge';
         p.actTimer = COMBAT.dodgeTime;
-        p.dodgeCd = COMBAT.dodgeCd;
+        p.dodgeCd = COMBAT.dodgeCd * p.mult.cooldown;
         if (moving) p.r = Math.atan2(dir.x, dir.z);
         p.stats.dodges++;
         this.event('dodge', { id: p.id });
@@ -384,12 +453,23 @@ export class Game {
         if (moving) p.r = Math.atan2(dir.x, dir.z);
         p.act = 'attack';
         p.actTimer = cls.attackCd;
-        p.attackCd = cls.attackCd;
+        p.attackCd = cls.attackCd * p.mult.cooldown;
         p.pendingHit = COMBAT.attackHitDelay;
         // La espada sale imbuida con la cola de elementos, que se vacía.
         p.pendingCombo = p.elements.length ? comboKey(p.elements) : null;
+        // Combo bloqueado: sale solo el primer elemento (hay que desbloquearlo con puntos).
+        if (p.pendingCombo && !comboUnlocked(p.prog, p.pendingCombo)) {
+          this.event('comboLocked', { id: p.id, combo: p.pendingCombo });
+          p.pendingCombo = p.elements[0];
+        }
         p.elements = [];
         this.event('attack', { id: p.id, combo: p.pendingCombo });
+      }
+
+      // Habilidad especial de la clase.
+      if (inp.special && !prev.special && p.specialCd <= 0 && p.act !== 'dodge' && fighting) {
+        if (moving) p.r = Math.atan2(dir.x, dir.z);
+        this.castSpecial(p);
       }
 
       // Bloquear: mientras se mantiene, si no estás haciendo otra cosa.
@@ -402,7 +482,7 @@ export class Game {
       }
 
       // Movimiento
-      let speed = PLAYER.speed * (p.slow > 0 ? 1 - p.slowFactor : 1), mdx = dir.x, mdz = dir.z;
+      let speed = PLAYER.speed * p.mult.speed * (p.slow > 0 ? 1 - p.slowFactor : 1), mdx = dir.x, mdz = dir.z;
       if (p.act === 'dodge') {
         speed = COMBAT.dodgeSpeed;
         mdx = Math.sin(p.r); mdz = Math.cos(p.r);
@@ -425,10 +505,17 @@ export class Game {
     const combo = p.pendingCombo ? getCombo(p.pendingCombo.split('+')) : null;
     p.pendingCombo = null;
     const hits = [];
+    let damage = Math.round(cls.damage * p.mult.damage);
+    // Golpe desde la sombra del pícaro: daño multiplicado y se acaba la sombra.
+    if (p.shadowStrike) {
+      damage *= SPECIALS.rogue.strikeMultiplier;
+      p.shadowStrike = false;
+      p.shadow = 0;
+    }
     for (const e of this.enemies) {
       if (e.hp > 0 && inArc(p.x, p.z, p.r, e.x, e.z, cls.range + ENEMIES[e.type].radius, COMBAT.attackArcDeg)) {
         hits.push(e);
-        this.damageEnemy(e, cls.damage, p);
+        this.damageEnemy(e, damage, p);
       }
     }
     if (combo) this.castCombo(p, combo, hits);
@@ -436,7 +523,7 @@ export class Game {
       for (const o of this.players.values()) {
         if (o === p || o.down || !o.connected) continue;
         if (inArc(p.x, p.z, p.r, o.x, o.z, cls.range + PLAYER.radius, COMBAT.attackArcDeg)) {
-          const amount = cls.damage * COMBAT.friendlyFireFactor;
+          const amount = damage * COMBAT.friendlyFireFactor;
           p.stats.friendlyFire += amount;
           this.damagePlayer(o, amount, p);
         }
@@ -450,13 +537,14 @@ export class Game {
     const fx = Math.sin(p.r), fz = Math.cos(p.r);
     const alive = () => this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
     const ev = { id: p.id, effect: c.effect, name: c.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
-    const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, c.damage, p, { pierce: true }); extra?.(e); } };
+    const dmg = Math.round(c.damage * p.mult.damage);   // las mejoras de daño también cuentan
+    const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, dmg, p, { pierce: true }); extra?.(e); } };
     // Las áreas también pueden dar a los aliados si el anfitrión activó el fuego amigo.
     const hitFriends = (test) => {
       if (!this.options.friendlyFire) return;
       for (const o of this.players.values()) {
         if (o !== p && !o.down && o.connected && test(o)) {
-          const amount = c.damage * COMBAT.friendlyFireFactor;
+          const amount = dmg * COMBAT.friendlyFireFactor;
           p.stats.friendlyFire += amount;
           this.damagePlayer(o, amount, p);
         }
@@ -489,7 +577,7 @@ export class Game {
           if (!next) break;
           links.push([+from.x.toFixed(2), +from.z.toFixed(2), +next.x.toFixed(2), +next.z.toFixed(2)]);
           done.add(next);
-          this.damageEnemy(next, Math.round(c.damage * 0.8), p, { pierce: true });
+          this.damageEnemy(next, Math.round(dmg * 0.8), p, { pierce: true });
           from = next;
         }
         ev.links = links;
@@ -524,6 +612,56 @@ export class Game {
       }
     }
     this.event('combo', ev);
+  }
+
+  // ---------- Habilidad especial (botón Especial) ----------
+
+  castSpecial(p) {
+    const sp = SPECIALS[p.cls];
+    if (!sp) return;
+    p.specialCd = sp.cooldown * p.mult.cooldown;
+    const dmg = Math.round((sp.damage ?? 0) * p.mult.damage);
+    const fx = Math.sin(p.r), fz = Math.cos(p.r);
+    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    const ev = { id: p.id, kind: sp.kind, name: sp.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
+    switch (sp.kind) {
+      case 'charge': {
+        // Embiste hacia delante: daña y aturde a todo lo que hay en la línea.
+        for (const e of alive.filter((e) => inLine(p.x, p.z, p.r, e.x, e.z, sp.length, sp.width))) {
+          this.damageEnemy(e, dmg, p, { pierce: true });
+          e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
+        }
+        // Avanza a pasos para no atravesar paredes.
+        for (let i = 0; i < 10; i++) this.moveWithin(p, (fx * sp.length) / 10, (fz * sp.length) / 10, PLAYER.radius);
+        p.act = 'dodge';               // misma animación e invulnerabilidad que la esquiva
+        p.actTimer = COMBAT.dodgeTime;
+        Object.assign(ev, { x2: +p.x.toFixed(2), z2: +p.z.toFixed(2) });
+        break;
+      }
+      case 'whirlwind':
+        for (const e of alive.filter((e) => Math.hypot(e.x - p.x, e.z - p.z) <= sp.radius + ENEMIES[e.type].radius)) {
+          this.damageEnemy(e, dmg, p, { pierce: true });
+          this.push(e, p, sp.force);
+        }
+        ev.radius = sp.radius;
+        break;
+      case 'meteor': {
+        const cx = p.x + fx * sp.distance, cz = p.z + fz * sp.distance;
+        for (const e of alive.filter((e) => Math.hypot(e.x - cx, e.z - cz) <= sp.radius)) {
+          this.damageEnemy(e, dmg, p, { pierce: true });
+          e.burn = Math.max(e.burn, sp.burn); e.burnDps = Math.max(e.burnDps, sp.burnDps); e.burnBy = p;
+        }
+        Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
+        break;
+      }
+      case 'shadow':
+        p.shadow = sp.duration;
+        p.shadowStrike = true;
+        // Los que lo tenían fichado pierden el golpe que preparaban.
+        for (const e of alive) if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
+        break;
+    }
+    this.event('special', ev);
   }
 
   applySlow(e, factor, duration) {
@@ -595,6 +733,7 @@ export class Game {
       if (this.waveIdx + 1 < room.waves.length) {
         this.phase = 'intermission';
         this.phaseTimer = WAVE.intermissionS;
+        this.grantWaveXp();
         this.event('waveCleared', { wave: this.currentWave.wave });
       } else if (this.room + 1 < ROOMS.length) {
         this.phase = 'cleared';
@@ -602,8 +741,10 @@ export class Game {
         this.projectiles = [];
         // Los caídos se levantan al limpiar la sala, para que nadie se quede atrás.
         for (const p of this.players.values()) if (p.down) { p.down = false; p.hp = Math.round(p.maxHp * COMBAT.reviveHpFactor); }
+        this.grantWaveXp();
         this.event('roomCleared', { room: this.room });
       } else {
+        this.grantWaveXp();
         this.state = 'victory';
         this.event('victory', {});
       }
@@ -647,9 +788,10 @@ export class Game {
         if (e.timer <= 0) e.state = 'chase';
         continue;
       }
-      // Objetivo: el jugador vivo más cercano.
+      // Objetivo: el jugador vivo más cercano (al pícaro en la sombra no lo ven).
       let target = null, best = Infinity;
       for (const p of alive) {
+        if (p.shadow > 0) continue;
         const d = Math.hypot(p.x - e.x, p.z - e.z);
         if (d < best) { best = d; target = p; }
       }
@@ -752,7 +894,8 @@ export class Game {
         revive: p.down ? n(p.reviveProgress / COMBAT.reviveTime) : 0,
         invuln: p.invuln > 0,
         elements: p.elements,
-        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow'].filter(Boolean),
+        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow'].filter(Boolean),
+        level: p.prog.level,
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
         id: e.id, type: e.type, name: e.name, boss: e.boss,
@@ -766,12 +909,12 @@ export class Game {
 
   // Resumen para la pantalla final.
   summary() {
-    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, colorIndex: p.colorIndex, ...p.stats }));
+    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, colorIndex: p.colorIndex, level: p.prog.level, ...p.stats }));
   }
 
   lobbyPlayers() {
-    return [...this.players.values()].map(({ id, name, cls, colorIndex, connected }) => ({
-      id, name, cls, colorIndex, connected,
+    return [...this.players.values()].map(({ id, name, cls, colorIndex, connected, prog }) => ({
+      id, name, cls, colorIndex, connected, level: prog.level,
     }));
   }
 
@@ -779,6 +922,13 @@ export class Game {
   padStatus(token) {
     const p = this.players.get(token);
     if (!p) return null;
-    return { state: this.state, hp: p.hp, maxHp: p.maxHp, down: p.down, elements: p.elements };
+    const sp = SPECIALS[p.cls];
+    return {
+      state: this.state, hp: p.hp, maxHp: p.maxHp, down: p.down, elements: p.elements,
+      level: p.prog.level, xp: p.prog.xp, xpNext: xpToNext(p.prog.level),
+      points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
+      canSpend: this.canSpendNow(),
+      special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
+    };
   }
 }
