@@ -209,6 +209,7 @@ wss.on('connection', (ws) => {
     if (msg.t === MSG.INPUT) game.applyInput(ws.token, msg);
     if (msg.t === MSG.ELEMENT) game.addElement(ws.token, msg.el);
     if (msg.t === MSG.SPEND && game.spend(ws.token, msg.skill)) broadcastPadState();
+    if (msg.t === MSG.BUY && game.buy(ws.token, msg.item)) broadcastPadState();
   });
 
   ws.on('close', () => {

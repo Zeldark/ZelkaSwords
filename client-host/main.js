@@ -206,14 +206,15 @@ function onEvent(ev, snap) {
         const boss = BOSSES.find((b) => b.wave === ev.wave);
         playSfx('bossRoar');
         playMusic('boss');   // si no hay music-boss.mp3, sigue la de batalla
-        banner(boss?.name ?? '¡Jefe!', pick(LINES.boss), 3500);
+        toast(pick(LINES.boss));   // el nombre sale en grande en la presentación (bossIntro)
         if (boss && STORY.bossIntro[boss.name]) narrate(STORY.bossIntro[boss.name], boss.name);
       } else {
         banner(`Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.wave));
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
-    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. Se abre la reja: id todos hacia el norte', 3500); break;
+    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. 🛒 El mercader abre: pulsad 🪙 en el móvil', 3500); break;
+    case 'buy': playSfx('levelUp', 0.35); toast(`🛒 ${ev.name} compra ${ev.label}`); break;
     case 'roomEnter':
       if (!$('intro').classList.contains('hidden')) { window.speechSynthesis?.cancel(); introRun++; }
       introTimers.forEach(clearTimeout);
@@ -224,6 +225,17 @@ function onEvent(ev, snap) {
     case 'attack': if (!['mage', 'ranger'].includes(snap?.players.get(ev.id)?.cls)) playSfx('swing', 0.35); break;
     case 'shoot': playSfx(ev.kind === 'fireball' ? 'fire' : 'dodge', ev.kind === 'fireball' ? 0.3 : 0.25); break;
     case 'explode': fireballFx(ev); shake(ev.big ? 0.35 : 0.06); playSfx(ev.big ? 'earth' : 'fire', ev.big ? 0.6 : 0.35); break;
+    case 'bossIntro': {
+      bossCam = { x: ev.x, z: ev.z, until: performance.now() + ev.s * 1000 };
+      document.body.classList.add('cinema');
+      $('boss-card-name').textContent = ev.name;
+      $('boss-card-title').textContent = ev.title ?? '';
+      $('boss-card').classList.remove('hidden');
+      shake(0.4);
+      setTimeout(() => { document.body.classList.remove('cinema'); $('boss-card').classList.add('hidden'); }, ev.s * 1000);
+      break;
+    }
+    case 'spikes': playSfx('block', 0.25); break;
     case 'charged':
       chargedFx(ev);
       shake(ev.kind === 'slam' ? 0.45 : 0.2);
@@ -287,6 +299,8 @@ function onEvent(ev, snap) {
     case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
   }
 }
+
+let bossCam = null;   // { x, z, until }: presentación del jefe
 
 // ---------- Marcador de arriba ----------
 function updateHud(snap) {
@@ -456,7 +470,9 @@ renderer.setAnimationLoop((time) => {
     const c = playersCentroid();
     let fz = roomCenterZ(latest.room);
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
-    follow(0, fz, dt);
+    // Presentación del jefe: la cámara se acerca a él unos segundos.
+    if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
+    else follow(0, fz, dt);
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
   applyShake(camera, dt);

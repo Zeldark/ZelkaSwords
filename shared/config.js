@@ -177,6 +177,31 @@ export const LOOT = {
   breakables: { perRoom: 5, radius: 0.55, contents: { coin: 0.45, potion: 0.3, rage: 0.09, haste: 0.09, shield: 0.07 } },
 };
 
+// Presentación del jefe: aparece en el centro norte de la sala, la cámara se acerca y nadie
+// (ni él ni sus esbirros) ataca durante estos segundos.
+export const BOSS_INTRO_S = 3.2;
+
+// ---------- Trampas ----------
+// Barriles explosivos (se rompen como las cajas y explotan: dañan a esqueletos y jugadores)
+// y pinchos que salen del suelo cada cierto tiempo (avisan temblando antes de salir).
+export const TRAPS = {
+  kegsPerRoom: 2, kegRadius: 2.8, kegDamage: 45, kegPlayerFactor: 0.35,
+  spikesFromRoom: 1,          // índice de sala desde la que hay pinchos (0 = la primera)
+  spikesPerRoom: 2, spikeHalf: 1, spikeDamage: 14,
+  downS: 2.6, warnS: 0.8, upS: 1.0,   // ciclo: escondidos → avisan → fuera
+};
+
+// ---------- Tienda del mercader ----------
+// Abre cuando se limpia una sala (reja abierta). Se paga con las monedas que recoge cada uno.
+// Las compras de vida y daño duran toda la sesión (no se guardan en disco).
+export const SHOP = {
+  heal:    { label: 'Poción grande',        desc: 'Cura el 60 % de la vida',      price: 4 },
+  maxhp:   { label: 'Corazón de hierro',    desc: '+20 de vida máxima',            price: 8,  hp: 20 },
+  sharpen: { label: 'Piedra de afilar',     desc: '+15 % de daño',                 price: 10, damage: 0.15 },
+  point:   { label: 'Libro de sabiduría',   desc: '1 punto de mejora (★)',         price: 15 },
+};
+export const SHOP_HEAL = 0.6;
+
 // Racha: golpes seguidos sin parar más de `windowS`. Cada `xpEvery` golpes da `xp` al acabar.
 export const CHAIN = { windowS: 2.2, xpEvery: 5, xp: 3, announceEvery: 5 };
 

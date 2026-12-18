@@ -8,6 +8,7 @@ export const BOSSES = [
   {
     wave: 5,
     name: 'Huesitos el Portero',
+    title: 'Guardián de la Cripta y de la lista de invitados',   // sale en la presentación
     model: 'boss_porter',
     hp: 900,                 // con 1 jugador; se multiplica por scaleHp(jugadores)
     weakTo: 'fire', resists: 'ice',
@@ -19,6 +20,7 @@ export const BOSSES = [
   {
     wave: 10,
     name: 'La Archimaga de las Campanadas',
+    title: 'Señora del Reloj de Medianoche',
     model: 'boss_archmage',
     hp: 1300,
     weakTo: 'earth', resists: 'lightning',
@@ -30,6 +32,7 @@ export const BOSSES = [
   {
     wave: 15,
     name: 'El Último Hueso del Año',
+    title: 'Rey de la Resaca Eterna',
     model: 'boss_final',
     hp: 2000,
     weakTo: 'lightning', resists: 'fire',

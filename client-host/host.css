@@ -117,3 +117,12 @@ kbd { border: 1px solid #ffd166; border-radius: 4px; padding: 0 0.4rem; }
   background: rgba(20, 12, 24, 0.85); border: 2px solid #ffd166; border-radius: 10px; padding: 0.6rem 1rem; z-index: 18; }
 #narrator-who { color: #ffd166; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.2rem; }
 #narrator-text { font-size: 1.25rem; }
+
+/* Presentación de jefe */
+#cinema-top, #cinema-bottom { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 20; transition: height 0.45s ease; pointer-events: none; }
+#cinema-top { top: 0; } #cinema-bottom { bottom: 0; }
+body.cinema #cinema-top, body.cinema #cinema-bottom { height: 11vh; }
+#boss-card { position: fixed; left: 6vw; bottom: 15vh; z-index: 21; pointer-events: none; animation: bossCardIn 0.6s cubic-bezier(.2,1.4,.4,1) both; }
+#boss-card-name { font-size: 3.6rem; font-weight: 900; color: #ff4d4d; text-shadow: 0 4px 0 #000, 0 0 24px rgba(255,60,60,0.6); text-transform: uppercase; letter-spacing: 0.04em; }
+#boss-card-title { font-size: 1.5rem; font-weight: 700; color: #ffd166; text-shadow: 0 2px 6px #000; margin-top: 0.2rem; }
+@keyframes bossCardIn { from { transform: translateX(-40vw) skewX(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }

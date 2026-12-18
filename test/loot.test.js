@@ -20,8 +20,9 @@ const swing = (g, p) => { press(g, p, { attack: true }); for (let i = 0; i < 20;
 
 test('cada sala trae cajas y barriles, lejos del centro', () => {
   const { g } = setup();
-  assert.equal(g.breakables.length, LOOT.breakables.perRoom);
-  for (const b of g.breakables) assert.ok(Math.abs(b.x) >= 4 || Math.abs(b.z - g.roomZ) >= 3);
+  const boxes = g.breakables.filter((b) => b.kind !== 'keg');   // los barriles explosivos van aparte (trampas)
+  assert.equal(boxes.length, LOOT.breakables.perRoom);
+  for (const b of boxes) assert.ok(Math.abs(b.x) >= 4 || Math.abs(b.z - g.roomZ) >= 3);
 });
 
 test('un espadazo rompe la caja de delante y suelta un objeto', () => {
@@ -29,9 +30,12 @@ test('un espadazo rompe la caja de delante y suelta un objeto', () => {
   const b = g.breakables[0];
   g.breakables = [b];
   p.x = b.x; p.z = b.z + 1.2; p.r = Math.PI;   // mirando al norte, hacia la caja
+  g.events = [];
   swing(g, p);
   assert.equal(g.breakables.length, 0);
-  assert.equal(g.pickups.length, 1);
+  // El objeto queda en el suelo o, si cae a sus pies, ya lo ha cogido.
+  const picked = g.events.filter((ev) => ev.k === 'pickup').length;
+  assert.equal(g.pickups.length + picked, 1);
 });
 
 test('las cajas estorban al andar', () => {

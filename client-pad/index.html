@@ -46,6 +46,7 @@
       </div>
       <div class="right">
         <span id="pad-status"></span>
+        <button id="btn-shop">🪙 <b id="wallet">0</b></button>
         <button id="btn-skills" class="hidden">★ <b id="points">0</b></button>
       </div>
     </header>
@@ -73,6 +74,15 @@
       </div>
       <p id="skills-hint"></p>
       <div id="skills-list"></div>
+    </div>
+    <!-- Tienda del mercader: se abre con la moneda; solo compra con la sala limpia -->
+    <div id="shop" class="hidden">
+      <div class="skills-head">
+        <h2>🛒 Mercader · <span id="shop-wallet"></span></h2>
+        <button id="shop-close" aria-label="Cerrar">✕</button>
+      </div>
+      <p id="shop-hint"></p>
+      <div id="shop-list"></div>
     </div>
     <div id="down-overlay" class="hidden"><b>¡Has caído!</b><span>Que un aliado se quede a tu lado para levantarte</span></div>
   </div>

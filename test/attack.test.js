@@ -52,7 +52,7 @@ test('mantener Atacar 2 s y soltar: tajo circular que da tambi√©n a los de detr√
   g.events = [];
   hold(g, CHARGED.holdS + 0.1);
   assert.ok(back.hp < 999 && side.hp < 999, 'el giro alcanza todo alrededor');
-  assert.ok(g.snapshot().events.some((ev) => ev.t === 'charged' || ev.type === 'charged' || ev.kind === 'spin'));
+  assert.ok(g.snapshot().events.some((ev) => ev.k === 'charged' && ev.kind === 'spin'));
 });
 
 test('soltar antes de tiempo no lanza el ataque cargado y mantener no repite golpes', () => {

@@ -9,7 +9,15 @@ const PROP = {
   potion: 'dungeon/bottle_A_labeled_green.gltf',
   barrel: 'dungeon/barrel_small.gltf',
   crate: 'dungeon/box_small.gltf',
+  keg: 'dungeon/keg_decorated.gltf',      // barril explosivo (trampa)
+  spikes: 'dungeon/floor_tile_big_spikes.gltf',
 };
+// Anillo rojo bajo los barriles explosivos, para que se vea que son peligrosos.
+const kegRingMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
+const kegRingGeo = new THREE.RingGeometry(0.55, 0.75, 24);
+const spikes = new Map();   // id -> { root, y }
+// Altura de los pinchos según su estado: escondidos bajo el suelo, asomando (aviso) o fuera.
+const SPIKE_Y = { down: -0.55, warn: -0.32, up: 0 };
 // Potenciadores: icono flotante con un anillo del color.
 const BUFF_LOOK = { rage: ['💪', '#ff4d4d'], haste: ['👟', '#7fffd4'], shield: ['🛡️', '#6fb7ff'] };
 
@@ -101,9 +109,35 @@ export function updateLoot(scene, snap, time) {
     const root = new THREE.Group();
     root.position.set(b.x, 0, b.z);
     root.rotation.y = (b.id * 1.7) % Math.PI;
-    loadProp(PROP[b.kind]).then((o) => { if (o) { o.scale.setScalar(DUNGEON_SCALE * 1.4); root.add(o); } });
+    loadProp(PROP[b.kind]).then((o) => { if (o) { o.scale.setScalar(DUNGEON_SCALE * (b.kind === 'keg' ? 1.1 : 1.4)); root.add(o); } });
+    if (b.kind === 'keg') {
+      const ring = new THREE.Mesh(kegRingGeo, kegRingMat);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      root.add(ring);
+    }
     scene.add(root);
     boxes.set(b.id, root);
   }
   for (const [id, root] of boxes) if (!seenB.has(id)) { scene.remove(root); boxes.delete(id); }
+
+  // Pinchos: suben y bajan con suavidad; en aviso tiemblan.
+  const seenT = new Set();
+  for (const t of snap.traps ?? []) {
+    seenT.add(t.id);
+    let e = spikes.get(t.id);
+    if (!e) {
+      const root = new THREE.Group();
+      root.position.set(t.x, SPIKE_Y.down, t.z);
+      loadProp(PROP.spikes).then((o) => { if (o) { o.scale.setScalar(DUNGEON_SCALE); root.add(o); } });
+      scene.add(root);
+      e = { root, y: SPIKE_Y.down };
+      spikes.set(t.id, e);
+    }
+    const target = SPIKE_Y[t.state] ?? SPIKE_Y.down;
+    e.y += (target - e.y) * (t.state === 'up' ? 0.6 : 0.15);
+    const shake = t.state === 'warn' ? Math.sin(time * 60) * 0.03 : 0;
+    e.root.position.set(t.x + shake, e.y, t.z);
+  }
+  for (const [id, e] of spikes) if (!seenT.has(id)) { scene.remove(e.root); spikes.delete(id); }
 }
