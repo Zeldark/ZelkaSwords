@@ -18,6 +18,13 @@ Para ver las animaciones y mallas de un archivo: `npm run inspect-glb -- assets/
 
 Los modelos y las armas de cada clase se eligen en `shared/models.json`, y las animaciones en `shared/animations.json`. La sala se monta en `client-host/scene.js` (`buildDungeon`).
 
+## Esqueletos chibi, limos y dragón
+
+- **Chibi Skeletons** (`assets/chibi/`, CC BY 4.0, crédito en CREDITS.md): 13 esqueletos disfrazados con sus propias animaciones. Cambian el aspecto de esbirros, guerreros, berserkers, magos y élites según la zona (`variants` en `shared/models.json`): caballero, minero y vikingo en la mazmorra; granjero, vampiro y demonio en el cementerio; fiestero, Papá Noel, elfo, bufón, payaso, mago y el Rey (élite) en el castillo. Cogen las armas del tipo de esqueleto al que sustituyen.
+- **Cute Animated Monsters** (`assets/monsters/Slime_*.gltf`): los limos (`slime`, que al morir se parte en dos `slime_small`). Cíclope, demonio verde y calavera en la mazmorra; seta, fantasma y Cthulhu (vuela) en el cementerio; pingüino, yeti y panda en el castillo.
+- **Ultimate Monsters** (`assets/monsters/Dragon.gltf`, CC0): Tragauvas el Dragón, jefe sorpresa de las cocinas (oleada 12).
+- Los tres traen sus animaciones dentro del modelo (`ownAnims` en models.json; conjuntos `chibi`, `slime`, `slimeFlying` y `dragon` en animations.json).
+
 ## Animaciones útiles
 
 | Acción | Animación |

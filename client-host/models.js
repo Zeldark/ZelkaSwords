@@ -13,8 +13,9 @@ let defs = null;                  // shared/models.json
 let animMap = null;               // shared/animations.json
 let clipsPromise = null;          // Promise<Map(nombre -> AnimationClip)>
 
+// Rutas relativas a /assets/kaykit/; las que empiezan por '/' son absolutas (chibi, limos, dragón).
 function load(path) {
-  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path));
+  if (!cache.has(path)) cache.set(path, loader.loadAsync(path.startsWith('/') ? path : BASE + path));
   return cache.get(path);
 }
 
@@ -53,13 +54,29 @@ function enableShadows(root, cast = true) {
   root.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
 }
 
+// Elige el aspecto de un enemigo según la zona: models.json `variants[zona][tipo]` es una lista de
+// modelos; `seed` (el id del enemigo) decide cuál, así cada uno sale siempre igual.
+// La variante hereda del tipo base lo que no defina (armas…) y su escala se multiplica.
+function resolveDef(d, id, zone, seed) {
+  const base = d.characters[id];
+  const list = zone && d.variants?.[zone]?.[id];
+  if (!list?.length) return base;
+  const pick = list[Math.abs(seed | 0) % list.length];
+  if (pick === id || !d.characters[pick]) return base;
+  const v = d.characters[pick];
+  return { ...base, ...v, scale: (base?.scale ?? 1) * (v.scale ?? 1) };
+}
+
 // Devuelve un THREE.Group con el personaje (clase de jugador o tipo de enemigo).
-export async function loadCharacterModel(id) {
+// opts.zone / opts.seed: para que los enemigos cambien de aspecto según la zona (ver resolveDef).
+export async function loadCharacterModel(id, opts = {}) {
   try {
     const d = await loadDefs();
-    const def = d.characters[id];
+    const def = resolveDef(d, id, opts.zone, opts.seed);
     if (!def) throw new Error(`Sin modelo para ${id}`);
-    const [gltf, clips] = await Promise.all([load(def.file), loadClips()]);
+    // Los modelos con `ownAnims` (chibi, limos, dragón) traen sus propias animaciones.
+    const [gltf, shared] = await Promise.all([load(def.file), def.ownAnims ? null : loadClips()]);
+    const clips = shared ?? new Map(gltf.animations.map((c) => [c.name, c]));
     const model = cloneSkinned(gltf.scene);
     // Los personajes no proyectan sombra real (cara de calcular con tantos); llevan una sombra redonda.
     enableShadows(model, false);

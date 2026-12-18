@@ -17,6 +17,14 @@ Todo de **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), [itch.
 | KayKit Halloween Bits 1.0 | `assets/kaykit/halloween/` |
 | KayKit Holiday Bits 1.0 | `assets/kaykit/holiday/` (el zip no traía licencia; es un pack gratuito de KayKit, confirmar en itch.io) |
 
+### Otros modelos
+
+| Pack | Autor y licencia | Carpeta |
+| --- | --- | --- |
+| Chibi Skeletons v2.1 (13 de los 30) | **Chibi Skeletons by Sneznyj 3D ([sneznyj.com](https://sneznyj.com)), CC BY 4.0**. Hay que dar este crédito (`assets/chibi/LICENSE.txt`). | `assets/chibi/` |
+| Cute Animated Monsters (limos) | **Quaternius** ([quaternius.com](https://quaternius.com)). El zip no traía licencia; Quaternius publica sus packs como CC0, confirmar en su web. | `assets/monsters/Slime_*.gltf` |
+| Ultimate Monsters (el dragón) | **Quaternius**, CC0 (`assets/monsters/LICENSE-Ultimate-Monsters.txt`) | `assets/monsters/Dragon.gltf` |
+
 ## Sonido y música
 
 Todo de [OpenGameArt](https://opengameart.org), licencia **CC0** (dominio público). Recortados y normalizados a mp3.

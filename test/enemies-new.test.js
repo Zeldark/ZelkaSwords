@@ -69,3 +69,46 @@ test('la semilla del calabacero quema', () => {
   run(g, 0.5);
   assert.ok(p.burn > 0);
 });
+
+test('el limo grande se parte en limos pequeños al morir', () => {
+  const g = new Game({ random: () => 0.4 });
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start();
+  g.phaseTimer = 999;
+  g.breakables = [];
+  g.spawnEnemy('slime', { x: 0, z: g.roomZ + 2 });
+  const s = g.enemies[0];
+  s.state = 'chase';
+  g.damageEnemy(s, 999, p);
+  const small = g.enemies.filter((e) => e.type === 'slime_small');
+  assert.equal(small.length, ENEMIES.slime.split.count);
+  // Los pequeños no se parten.
+  for (const e of small) { e.state = 'chase'; g.damageEnemy(e, 999, p); }
+  assert.equal(g.enemies.filter((e) => e.hp > 0).length, 0);
+});
+
+test('Tragauvas el Dragón: jefe sorpresa con ataques que reutilizan otros', async () => {
+  const { BOSSES, ABILITIES } = await import('../shared/content.js');
+  const { startAbility } = await import('../server/abilities.js');
+  const dragon = BOSSES.find((b) => b.model === 'boss_dragon');
+  assert.ok(dragon && ENEMIES.boss_dragon);
+  const g = new Game({ random: () => 0 });
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start();
+  g.phaseTimer = 999;
+  g.spawnEnemy('boss_dragon', { x: 0, z: g.roomZ });
+  const b = g.enemies[0];
+  b.bossDef = dragon; b.state = 'chase';
+  p.x = 0; p.z = g.roomZ + 3;
+  startAbility(g, b, p);   // random 0 → aliento: 3 líneas como el rayo
+  assert.equal(b.cast.id, 'breath');
+  assert.equal(g.zones.length, 3);
+  // Babas de dragón: invoca limos al acabar.
+  g.zones = [];
+  b.enraged = true;
+  g.random = () => 0.99;
+  startAbility(g, b, p);
+  assert.equal(b.cast.id, 'slimes');
+  for (let i = 0; i < Math.round((ABILITIES.slimes.telegraphS + 0.2) * 30); i++) g.tick(1 / 30);
+  assert.ok(g.enemies.some((e) => e.type === 'slime'));
+});

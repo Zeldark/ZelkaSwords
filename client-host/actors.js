@@ -2,6 +2,7 @@
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES } from '/shared/config.js';
+import { ROOMS } from '/shared/content.js';
 import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
@@ -95,10 +96,10 @@ const blobMat = new THREE.MeshBasicMaterial({
   })(),
 });
 
-function makeActor(scene, key, extras) {
+function makeActor(scene, key, extras, look = {}) {
   const root = new THREE.Group();
   const actor = { root, key, model: null, lockUntil: 0, speed: 0, ...extras };
-  loadCharacterModel(key).then((model) => {
+  loadCharacterModel(key, look).then((model) => {
     actor.model = model;
     root.add(model);
     // Sombra redonda bajo los pies, del tamaño del personaje.
@@ -146,10 +147,12 @@ function ensurePlayer(scene, p) {
   return a;
 }
 
-function ensureEnemy(scene, e) {
+function ensureEnemy(scene, e, room) {
   let a = enemies.get(e.id);
   if (a) return a;
-  a = makeActor(scene, e.type, { kind: 'enemy', boss: e.boss, initialAnim: 'spawn' });
+  // El aspecto depende de la zona de la sala (esqueletos chibi, limos…).
+  a = makeActor(scene, e.type, { kind: 'enemy', boss: e.boss, initialAnim: 'spawn' },
+    { zone: ROOMS[room]?.biome, seed: e.id });
   a.bar = makeBar(e.boss ? 3 : 1.2, e.boss ? '#ff5050' : '#e04848');
   a.bar.position.y = e.boss ? 3.4 : 2.3;
   // Aviso de golpe: círculo rojo bajo los pies durante el "windup".
@@ -253,7 +256,7 @@ export function updateActors(scene, a, b, t, dt, now) {
   // Esqueletos
   for (const [id, eb] of b.enemies) {
     const ea = a.enemies.get(id) ?? eb;
-    const av = ensureEnemy(scene, eb);
+    const av = ensureEnemy(scene, eb, b.room);
     moveActor(av, ea, eb, t, dt);
     av.bar.userData.set(eb.hp / eb.maxHp);
     av.warn.visible = eb.state === 'windup';

@@ -26,11 +26,11 @@ function addEnemy(g, type, x, z, r = 0) {
   return e;
 }
 
-test('todas las claves de las oleadas son tipos de esqueleto que existen', () => {
+test('todas las claves de las oleadas son tipos de enemigo que existen', () => {
   for (const w of WAVES) {
     for (const key of Object.keys(w)) {
       if (key === 'wave' || key === 'boss') continue;
-      assert.ok(ENEMIES[`skeleton_${key}`], `oleada ${w.wave}: ${key}`);
+      assert.ok(ENEMIES[key] ?? ENEMIES[`skeleton_${key}`], `oleada ${w.wave}: ${key}`);
     }
   }
 });

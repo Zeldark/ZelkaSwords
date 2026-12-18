@@ -30,6 +30,18 @@ export const BOSSES = [
     phaseLine: '¡Aún quedan campanadas, mortales!',
   },
   {
+    // Jefe sorpresa en las cocinas: un dragón que se ha zampado las uvas.
+    wave: 12,
+    name: 'Tragauvas el Dragón',
+    title: 'Se ha zampado las uvas de la cocina',
+    model: 'boss_dragon',
+    hp: 1500,
+    attackEvery: 3.8,
+    attacks: ['breath', 'dive'],
+    phase2Attacks: ['embers', 'slimes'],
+    phaseLine: '¡Me sientan fatal las uvas! ¡BUUURP!',
+  },
+  {
     wave: 15,
     name: 'El Último Hueso del Año',
     title: 'Rey de la Resaca Eterna',
@@ -58,6 +70,11 @@ export const ABILITIES = {
   spin:   { name: 'Remolino de confeti', telegraphS: 1.0, damage: 12, radius: 2.3, durationS: 3, tickS: 0.5, speed: 3.4 },
   quake:  { name: 'Fin de fiesta',      telegraphS: 1.5, damage: 30, radius: 15 },                  // toda la sala: esquiva o bloquea
   revive: { name: 'Resaca eterna',      telegraphS: 2.0, count: 4, hpFactor: 0.5 },                 // levanta caídos
+  // Tragauvas el Dragón. `as`: usa el mismo funcionamiento que ese otro ataque (server/abilities.js).
+  breath: { name: 'Aliento de cava',    as: 'ray',    telegraphS: 1.0, damage: 24, length: 12, width: 1.6, spreadDeg: 20 },
+  dive:   { name: 'Picado en plancha',  as: 'charge', telegraphS: 0.9, damage: 28, length: 10, width: 2.2 },
+  embers: { name: 'Lluvia de pasas',    as: 'bells',  telegraphS: 1.1, damage: 18, radius: 1.5, count: 10, stepS: 0.15 },
+  slimes: { name: 'Babas de dragón',    as: 'summon', telegraphS: 1.2, count: 2, enemy: 'slime' },
   // Esqueleto élite
   stomp:  { name: 'Pisotón',            telegraphS: 0.9, damage: 18, radius: 2.6 },
   // Esqueleto bombardero
@@ -66,20 +83,21 @@ export const ABILITIES = {
 };
 
 // Oleadas pensadas para 4 jugadores. La cantidad se escala con scaleCount().
+// Cada clave es un tipo de ENEMIES (slime…) o, si no existe, skeleton_<clave> (minion → skeleton_minion).
 export const WAVES = [
   { wave: 1,  minion: 4 },
   { wave: 2,  minion: 5,  berserker: 2 },
-  { wave: 3,  minion: 4,  warrior: 2, archer: 1 },
+  { wave: 3,  minion: 3,  warrior: 2, archer: 1, slime: 2 },
   { wave: 4,  minion: 4,  warrior: 1, mage: 1, tank: 1, bomber: 1 },
   { wave: 5,  minion: 3,  boss: true },
   { wave: 6,  minion: 3,  warrior: 2, mage: 1, berserker: 2, ghost: 3 },
-  { wave: 7,  minion: 4,  warrior: 2, mage: 1, archer: 1, tank: 1, ghost: 2, pumpkin: 1 },
+  { wave: 7,  minion: 3,  warrior: 2, mage: 1, archer: 1, tank: 1, ghost: 2, pumpkin: 1, slime: 2 },
   { wave: 8,  minion: 3,  warrior: 2, mage: 1, berserker: 2, tank: 1, pumpkin: 3 },
   { wave: 9,  minion: 4,  warrior: 2, mage: 1, archer: 1, tank: 2, elite: 1, pumpkin: 2, ghost: 2 },
   { wave: 10, minion: 4,  warrior: 2, boss: true },
   { wave: 11, minion: 5,  warrior: 3, mage: 2, berserker: 3, archer: 2, bomber: 2 },
-  { wave: 12, minion: 5,  warrior: 3, mage: 2, archer: 2, tank: 2, elite: 1, bomber: 2, ghost: 2 },
-  { wave: 13, minion: 4,  warrior: 4, mage: 2, berserker: 4, tank: 2, elite: 1, bomber: 2, ghost: 2 },
+  { wave: 12, minion: 3,  slime: 2, boss: true },
+  { wave: 13, minion: 4,  warrior: 4, mage: 2, berserker: 4, tank: 2, elite: 1, bomber: 2, ghost: 2, slime: 3 },
   { wave: 14, minion: 6,  warrior: 4, mage: 2, archer: 2, tank: 3, elite: 2, bomber: 3, pumpkin: 2, ghost: 2 },
   { wave: 15, minion: 6,  warrior: 3, mage: 2, boss: true },
 ];
@@ -133,6 +151,7 @@ export const STORY = {
   bossIntro: {
     'Huesitos el Portero': 'Con esas zapatillas no entráis. Fiesta privada.',
     'La Archimaga de las Campanadas': 'Doce uvas, doce pasas. ¡Ja, ja, ja!',
+    'Tragauvas el Dragón': '¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp!',
     'El Último Hueso del Año': 'Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna!',
   },
   victory: 'Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo!',

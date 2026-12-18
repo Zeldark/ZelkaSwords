@@ -130,6 +130,242 @@
       "ghost": true,
       "animSet": "skeleton",
       "scale": 1.05
+    },
+    "chibi_knight": {
+      "file": "/assets/chibi/Skeleton_Knight.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_viking": {
+      "file": "/assets/chibi/Skeleton_Viking.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_miner": {
+      "file": "/assets/chibi/Skeleton_Miner.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_vampire": {
+      "file": "/assets/chibi/Skeleton_Vampire.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_demon": {
+      "file": "/assets/chibi/Skeleton_Demon.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_farmer": {
+      "file": "/assets/chibi/Skeleton_Farmer.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_partygoer": {
+      "file": "/assets/chibi/Skeleton_Partygoer.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_santa": {
+      "file": "/assets/chibi/Skeleton_Santa.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_elf": {
+      "file": "/assets/chibi/Skeleton_Elf.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_jester": {
+      "file": "/assets/chibi/Skeleton_Jester.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_clown": {
+      "file": "/assets/chibi/Skeleton_Clown.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_king": {
+      "file": "/assets/chibi/Skeleton_King.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_magician": {
+      "file": "/assets/chibi/Skeleton_Magician.glb",
+      "ownAnims": true,
+      "animSet": "chibiCaster",
+      "scale": 0.9
+    },
+    "slime_cyclops": {
+      "file": "/assets/monsters/Slime_Cyclops.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_greendemon": {
+      "file": "/assets/monsters/Slime_GreenDemon.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_skull": {
+      "file": "/assets/monsters/Slime_Skull.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_mushroom": {
+      "file": "/assets/monsters/Slime_Mushroom.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_ghost": {
+      "file": "/assets/monsters/Slime_Ghost.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_cthulhu": {
+      "file": "/assets/monsters/Slime_Cthulhu.gltf",
+      "ownAnims": true,
+      "animSet": "slimeFlying",
+      "scale": 0.85
+    },
+    "slime_penguin": {
+      "file": "/assets/monsters/Slime_Penguin.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_yeti": {
+      "file": "/assets/monsters/Slime_Yeti.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_panda": {
+      "file": "/assets/monsters/Slime_Panda.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime": {
+      "file": "/assets/monsters/Slime_GreenDemon.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.85
+    },
+    "slime_small": {
+      "file": "/assets/monsters/Slime_GreenDemon.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.55
+    },
+    "boss_dragon": {
+      "file": "/assets/monsters/Dragon.gltf",
+      "ownAnims": true,
+      "animSet": "dragon",
+      "scale": 1.6
+    }
+  },
+  "variants": {
+    "_comment": "Aspecto de los enemigos según la zona de la sala: lista de modelos de 'characters'; cada enemigo coge uno según su id. Si el tipo no está, usa su modelo normal.",
+    "dungeon": {
+      "skeleton_minion": [
+        "skeleton_minion",
+        "chibi_knight",
+        "chibi_miner"
+      ],
+      "skeleton_warrior": [
+        "skeleton_warrior",
+        "chibi_viking"
+      ],
+      "skeleton_berserker": [
+        "skeleton_berserker",
+        "chibi_miner"
+      ],
+      "slime": [
+        "slime_cyclops",
+        "slime_greendemon",
+        "slime_skull"
+      ],
+      "slime_small": [
+        "slime_cyclops",
+        "slime_greendemon",
+        "slime_skull"
+      ]
+    },
+    "graveyard": {
+      "skeleton_minion": [
+        "skeleton_minion",
+        "chibi_farmer",
+        "chibi_vampire"
+      ],
+      "skeleton_warrior": [
+        "skeleton_warrior",
+        "chibi_demon"
+      ],
+      "skeleton_berserker": [
+        "skeleton_berserker",
+        "chibi_vampire"
+      ],
+      "slime": [
+        "slime_mushroom",
+        "slime_ghost",
+        "slime_cthulhu"
+      ],
+      "slime_small": [
+        "slime_mushroom",
+        "slime_ghost",
+        "slime_cthulhu"
+      ]
+    },
+    "castle": {
+      "skeleton_minion": [
+        "chibi_partygoer",
+        "chibi_elf",
+        "chibi_clown",
+        "skeleton_minion"
+      ],
+      "skeleton_warrior": [
+        "chibi_santa",
+        "chibi_jester"
+      ],
+      "skeleton_berserker": [
+        "chibi_jester",
+        "chibi_clown"
+      ],
+      "skeleton_mage": [
+        "chibi_magician",
+        "skeleton_mage"
+      ],
+      "skeleton_elite": [
+        "chibi_king"
+      ],
+      "slime": [
+        "slime_penguin",
+        "slime_yeti",
+        "slime_panda"
+      ],
+      "slime_small": [
+        "slime_penguin",
+        "slime_yeti",
+        "slime_panda"
+      ]
     }
   }
 }

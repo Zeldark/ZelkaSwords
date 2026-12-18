@@ -32,7 +32,7 @@ export function startAbility(game, e, target) {
   if (e.state === 'windup') e.state = 'chase';
   const zone = (z, delay = 0) => game.addZone({ owner: e.id, left: a.telegraphS + delay, total: a.telegraphS + delay, damage: a.damage, ...z });
 
-  switch (id) {
+  switch (a.as ?? id) {
     case 'slam':
     case 'stomp':
       zone({ shape: 'circle', x: e.x, z: e.z, r: a.radius });
@@ -87,7 +87,7 @@ export function finishAbility(game, e) {
   const { id, ang } = e.cast;
   const a = ABILITIES[id];
   e.cast = null;
-  switch (id) {
+  switch (a.as ?? id) {
     case 'charge':
       // Avanza a pasos por la línea (sin atravesar paredes).
       for (let i = 0; i < 12; i++) game.moveWithin(e, (Math.sin(ang) * a.length) / 12, (Math.cos(ang) * a.length) / 12, ENEMIES[e.type].radius);
