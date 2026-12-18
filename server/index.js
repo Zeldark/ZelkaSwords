@@ -1,0 +1,193 @@
+// Punto de entrada: servidor web (Express), WebSocket y bucle de simulación.
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express from 'express';
+import { WebSocketServer } from 'ws';
+import QRCode from 'qrcode';
+
+import {
+  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, PLAYER, CLASSES,
+} from '../shared/config.js';
+import { MSG, encode, decode } from '../shared/protocol.js';
+import { getLanIp, listenOnFreePort } from './network.js';
+import { loadProfiles, getProfile, saveProfile, newToken } from './persistence.js';
+import { Game } from './game.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+process.chdir(ROOT); // data/ siempre relativo a la raíz del proyecto
+
+// ---------- HTTP ----------
+const app = express();
+app.use('/', express.static(path.join(ROOT, 'client-host')));
+app.use('/play', express.static(path.join(ROOT, 'client-pad')));
+app.use('/shared', express.static(path.join(ROOT, 'shared')));
+app.use('/assets', express.static(path.join(ROOT, 'assets')));
+app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules', 'three')));
+
+const server = http.createServer(app);
+// noServer: el WebSocket se engancha a mano para que un puerto ocupado no lance errores
+// sin capturar (así listenOnFreePort puede probar el siguiente).
+const wss = new WebSocketServer({ noServer: true });
+server.on('upgrade', (req, socket, head) => {
+  if (new URL(req.url, 'http://x').pathname !== '/ws') return socket.destroy();
+  wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+});
+
+const game = new Game();
+loadProfiles();
+
+let padUrl = '';
+let qrDataUrl = '';
+const hosts = new Set();
+
+// ---------- WebSocket ----------
+function send(ws, type, data) {
+  if (ws.readyState === ws.OPEN) ws.send(encode(type, data));
+}
+
+function broadcastHosts(type, data) {
+  const raw = encode(type, data);
+  for (const ws of hosts) if (ws.readyState === ws.OPEN) ws.send(raw);
+}
+
+function broadcastLobby() {
+  broadcastHosts(MSG.LOBBY, {
+    url: padUrl,
+    qr: qrDataUrl,
+    state: game.state,
+    maxPlayers: MAX_PLAYERS,
+    options: game.options,
+    players: game.lobbyPlayers(),
+  });
+}
+
+function broadcastPadState() {
+  for (const ws of wss.clients) {
+    if (ws.role === 'pad' && ws.joined) send(ws, MSG.PAD_STATE, { state: game.state, elements: [] });
+  }
+}
+
+wss.on('connection', (ws) => {
+  ws.role = null;
+  ws.isAlive = true;
+  ws.on('pong', () => { ws.isAlive = true; });
+
+  ws.on('message', (raw) => {
+    const msg = decode(raw);
+    if (!msg) return;
+
+    if (msg.t === MSG.PING) return send(ws, MSG.PONG, { c: msg.c });
+
+    // Primer mensaje: identifica si es la pantalla del PC o un móvil.
+    if (!ws.role) {
+      if (msg.t !== MSG.HELLO) return;
+      if (msg.role === 'host') {
+        ws.role = 'host';
+        hosts.add(ws);
+        broadcastLobby();
+      } else {
+        ws.role = 'pad';
+        // Si el móvil ya tenía token lo reutilizamos; si no, se le da uno nuevo.
+        ws.token = typeof msg.token === 'string' && /^[a-f0-9]{32}$/.test(msg.token) ? msg.token : newToken();
+        const profile = getProfile(ws.token);
+        send(ws, MSG.WELCOME, {
+          token: ws.token,
+          profile: profile && { name: profile.name, cls: profile.cls, level: profile.level },
+        });
+      }
+      return;
+    }
+
+    if (ws.role === 'host') {
+      if (msg.t === MSG.START) { game.start(); broadcastLobby(); broadcastPadState(); }
+      if (msg.t === MSG.SET_OPTION && msg.key === 'friendlyFire') {
+        game.options.friendlyFire = !!msg.value;
+        broadcastLobby();
+      }
+      return;
+    }
+
+    // ----- Móvil -----
+    if (msg.t === MSG.JOIN) {
+      let name, cls;
+      const profile = getProfile(ws.token);
+      if (msg.mode === 'continue' && profile) {
+        ({ name, cls } = profile);
+      } else {
+        name = String(msg.name ?? '').trim().slice(0, PLAYER.maxNameLength) || 'Jugador';
+        cls = CLASSES[msg.cls] ? msg.cls : 'knight';
+        saveProfile(ws.token, { name, cls, level: 1, xp: 0, skillPoints: 0, skills: {}, unlocks: [] });
+      }
+      // Si el mismo móvil tenía otra pestaña abierta, la sustituimos.
+      for (const other of wss.clients) {
+        if (other !== ws && other.role === 'pad' && other.token === ws.token && other.joined) {
+          other.joined = false;
+          send(other, MSG.REJECTED, { reason: 'Tu personaje se ha abierto en otra pestaña.' });
+          other.close();
+        }
+      }
+      const p = game.addPlayer(ws.token, { name, cls });
+      if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${MAX_PLAYERS} jugadores).` });
+      ws.joined = true;
+      send(ws, MSG.JOINED, { id: p.id, colorIndex: p.colorIndex, name: p.name, cls: p.cls });
+      send(ws, MSG.PAD_STATE, { state: game.state, elements: p.elements });
+      broadcastLobby();
+      return;
+    }
+
+    if (!ws.joined) return;
+    if (msg.t === MSG.INPUT) game.applyInput(ws.token, msg);
+    // MSG.ELEMENT se procesa a partir de la Fase 3.
+  });
+
+  ws.on('close', () => {
+    if (ws.role === 'host') hosts.delete(ws);
+    if (ws.role === 'pad' && ws.joined) {
+      game.setDisconnected(ws.token);
+      broadcastLobby();
+    }
+  });
+});
+
+// Detecta conexiones muertas (móvil bloqueado, wifi caída).
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false;
+    ws.ping();
+  }
+}, 5000);
+
+// ---------- Bucles de simulación y snapshots ----------
+let lastTick = performance.now();
+let lastPlayerCount = 0;
+setInterval(() => {
+  const now = performance.now();
+  const dt = Math.min((now - lastTick) / 1000, 0.1);
+  lastTick = now;
+  game.tick(dt);
+  // Si alguien caducó tras desconectarse, actualizamos el lobby.
+  if (game.players.size !== lastPlayerCount) {
+    lastPlayerCount = game.players.size;
+    broadcastLobby();
+  }
+}, 1000 / TICK_RATE);
+
+setInterval(() => {
+  if (hosts.size) broadcastHosts(MSG.SNAPSHOT, game.snapshot());
+}, 1000 / SNAPSHOT_RATE);
+
+// ---------- Arranque ----------
+const requestedPort = Number(process.env.PORT) || DEFAULT_PORT;
+const port = await listenOnFreePort(server, requestedPort);
+const ip = getLanIp();
+padUrl = `http://${ip}:${port}/play`;
+qrDataUrl = await QRCode.toDataURL(padUrl, { margin: 1, width: 360 });
+
+console.log('');
+console.log('  ZelkaSwords listo');
+console.log(`  Pantalla (PC/tele): http://localhost:${port}`);
+console.log(`  Mando (móviles):    ${padUrl}`);
+console.log(`  Jugadores máximos:  ${MAX_PLAYERS}`);
+console.log('');

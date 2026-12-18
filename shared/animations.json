@@ -1,0 +1,18 @@
+{
+  "_comment": "Mapa de acciones del juego a nombres de animación de cada .glb. Rellénalo con la salida de `npm run inspect-glb`.",
+  "default": {
+    "idle": "Idle",
+    "run": "Running_A",
+    "attack": "1H_Melee_Attack_Slice_Diagonal",
+    "block": "Blocking",
+    "hit": "Hit_A",
+    "death": "Death_A"
+  },
+  "knight": {},
+  "barbarian": {},
+  "mage": {},
+  "rogue": {},
+  "skeleton_minion": {},
+  "skeleton_warrior": {},
+  "skeleton_mage": {}
+}

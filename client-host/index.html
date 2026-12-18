@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ZelkaSwords</title>
+  <link rel="stylesheet" href="host.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- Lobby: QR, URL y jugadores unidos -->
+  <section id="lobby" class="overlay">
+    <h1>ZelkaSwords</h1>
+    <div class="lobby-grid">
+      <div class="join">
+        <img id="qr" alt="Código QR para unirse">
+        <p>Escanea el QR con el móvil o abre:</p>
+        <p id="url" class="url">…</p>
+      </div>
+      <div class="roster">
+        <h2>Jugadores <span id="count">0</span></h2>
+        <ul id="players"></ul>
+        <label class="option"><input type="checkbox" id="ff"> Fuego amigo</label>
+        <p class="hint">Pulsa <kbd>Enter</kbd> para empezar</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Durante la partida: QR pequeño para unirse a mitad -->
+  <aside id="corner-join" class="hidden">
+    <img id="qr-small" alt="QR">
+    <span>¡Únete!</span>
+  </aside>
+
+  <div id="status" class="status">Conectando…</div>
+
+  <script type="module" src="main.js"></script>
+</body>
+</html>

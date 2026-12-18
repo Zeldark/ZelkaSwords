@@ -1,0 +1,47 @@
+// Protocolo de mensajes por WebSocket (ruta /ws). Todos los mensajes son JSON
+// con la forma { t: TIPO, ...datos }. Documentado también en el README.
+//
+// El móvil SOLO envía inputs; el servidor es autoritativo y nunca acepta posiciones.
+
+export const MSG = {
+  // --- Cualquier cliente -> servidor (primer mensaje obligatorio) ---
+  HELLO: 'hello',        // { role: 'host' | 'pad', token?: string }
+
+  // --- Móvil -> servidor ---
+  JOIN: 'join',          // { mode: 'continue' | 'new', name?: string, cls?: string }
+  INPUT: 'input',        // { seq, mx, my, attack, dodge, block, special }  (mx, my en [-1, 1])
+  ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }  (Fase 3)
+
+  // --- Pantalla del PC -> servidor ---
+  START: 'start',        // {}  el anfitrión pulsa Enter
+  SET_OPTION: 'set_option', // { key: 'friendlyFire', value: boolean }
+
+  // --- Servidor -> móvil ---
+  WELCOME: 'welcome',    // { token, profile: {name, cls, level} | null }
+  JOINED: 'joined',      // { id, colorIndex, name, cls }
+  REJECTED: 'rejected',  // { reason }
+  PAD_STATE: 'pad_state', // { state: 'lobby' | 'playing', elements: string[] }
+
+  // --- Servidor -> pantalla del PC ---
+  LOBBY: 'lobby',        // { url, qr, state, maxPlayers, options, players: [{id, name, cls, colorIndex, connected}] }
+  SNAPSHOT: 'snapshot',  // { time, players: [{ id, x, z, r, colorIndex, name, cls, connected }] }
+
+  // --- Ambos sentidos ---
+  PING: 'ping',          // { c }  el receptor responde PONG con el mismo c
+  PONG: 'pong',
+};
+
+// Ojo: los datos no pueden tener un campo llamado `t` (se reserva para el tipo).
+export function encode(type, data = {}) {
+  return JSON.stringify({ ...data, t: type });
+}
+
+// Devuelve el mensaje o null si no es JSON válido con campo t.
+export function decode(raw) {
+  try {
+    const msg = JSON.parse(typeof raw === 'string' ? raw : raw.toString());
+    return msg && typeof msg.t === 'string' ? msg : null;
+  } catch {
+    return null;
+  }
+}
