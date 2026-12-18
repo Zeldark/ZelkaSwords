@@ -11,7 +11,7 @@ import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
 import { applyShake, shake } from './juice.js';
-import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx } from './vfx.js';
+import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx } from './vfx.js';
 
 const modelsReady = preloadModels();
 
@@ -221,7 +221,9 @@ function onEvent(ev, snap) {
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
       narrate(STORY.rooms[ev.room]);
       break;
-    case 'attack': playSfx('swing', 0.35); break;
+    case 'attack': if (!['mage', 'rogue'].includes(snap?.players.get(ev.id)?.cls)) playSfx('swing', 0.35); break;
+    case 'shoot': playSfx(ev.kind === 'fireball' ? 'fire' : 'dodge', ev.kind === 'fireball' ? 0.3 : 0.25); break;
+    case 'explode': fireballFx(ev); shake(0.06); playSfx('fire', 0.35); break;
     case 'element': playSfx(ev.el, 0.25); break;
     case 'combo':
       comboFx(ev);

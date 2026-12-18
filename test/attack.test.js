@@ -66,3 +66,25 @@ test('con joystick, no se gira hacia un esqueleto que queda de lado o detrás', 
   run(g, 10);
   assert.equal(back.hp, 999);
 });
+
+test('cada clase ataca a su manera: la maga lanza bolas que explotan y el arquero flechas', async () => {
+  const { Game } = await import('../server/game.js');
+  for (const [cls, kind] of [['mage', 'fireball'], ['rogue', 'arrow']]) {
+    const g = new Game({ random: () => 0.5 });
+    const p = g.addPlayer('t', { name: 'A', cls });
+    g.start(); g.introDone(); g.phaseTimer = 999; g.breakables = [];
+    p.x = 0; p.z = g.roomZ + 4; p.r = Math.PI;   // mirando al norte
+    const e = { id: g.nextId++, type: 'skeleton_minion', x: 0, z: g.roomZ - 3, r: 0, hp: 999, maxHp: 999, state: 'chase', timer: 0, cooldown: 0, boss: false };
+    g.enemies.push(e);
+    g.applyInput('t', { attack: true }); g.tick(1 / 30); g.applyInput('t', {});
+    let shot = false;
+    for (let i = 0; i < 40; i++) { e.x = 0; e.z = g.roomZ - 3; g.tick(1 / 30); if (g.shots.some((s) => s.kind === kind)) shot = true; }
+    assert.ok(shot, `${cls} dispara ${kind}`);
+    assert.ok(e.hp < 999, `${cls} da al esqueleto a 7 metros`);
+  }
+});
+
+test('el bárbaro barre un arco más ancho que el caballero', async () => {
+  const { CLASSES } = await import('../shared/config.js');
+  assert.ok(CLASSES.barbarian.arcDeg > CLASSES.knight.arcDeg);
+});

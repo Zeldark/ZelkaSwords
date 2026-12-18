@@ -12,11 +12,8 @@
     "spawn": "Spawn_Ground"
   },
   "mage": {
-    "attack": "Ranged_Magic_Spellcasting",
+    "attack": "Ranged_Magic_Shoot",
     "cast": "Ranged_Magic_Summon"
-  },
-  "rogue": {
-    "attack": "Melee_Dualwield_Attack_Slice"
   },
   "skeleton": {
     "idle": "Skeletons_Idle",
@@ -24,5 +21,14 @@
     "spawn": "Skeletons_Spawn_Ground",
     "death": "Skeletons_Death",
     "taunt": "Skeletons_Taunt"
+  },
+  "barbarian": {
+    "attack": "Melee_2H_Attack_Chop",
+    "idle": "Melee_2H_Idle"
+  },
+  "ranger": {
+    "attack": "Ranged_Bow_Release",
+    "idle": "Ranged_Bow_Idle",
+    "run": "Running_HoldingBow"
   }
 }
