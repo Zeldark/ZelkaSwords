@@ -48,3 +48,6 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 body.hurt { animation: hurt 0.25s; }
 @keyframes hurt { 0% { background: #6b0000; } 100% { background: #141018; } }
 button.down { filter: brightness(1.4); transform: scale(0.96); }
+#queue { display: flex; gap: 0.3rem; min-width: 70px; height: 32px; }
+#queue img { width: 32px; height: 32px; }
+.el.queued { border-color: #ffd166; box-shadow: 0 0 12px #ffd166; }

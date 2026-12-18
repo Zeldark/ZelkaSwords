@@ -28,12 +28,13 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 ## Cómo se juega
 
 - **Joystick**: moverse. **Atacar**: golpe hacia donde miras. **Bloquear** (mantener): para el 80 % del daño que viene de delante, pero vas más lento. **Esquivar**: un salto rápido en el que no te pueden dar.
-- Los esqueletos avisan antes de golpear con un **círculo rojo** bajo los pies: es el momento de esquivar o bloquear. Los magos disparan bolas moradas desde lejos.
+- Los esqueletos avisan antes de golpear con un **círculo rojo** bajo los pies: es el momento de esquivar o bloquear.
+- **Tipos de esqueleto**: esbirro (persigue y pega), guerrero (más duro), **berserker** (dos espadas, muy rápido y frágil), **tanque** (escudo grande: de frente casi no le haces nada, rodéalo o usa un combo), **arquero** (ballesta, se queda lejos) y **mago elemental** (bolas de fuego que te queman o de hielo que te ralentizan; bloquéalas y no te pasa nada).
 - **Salas encadenadas**: cada sala tiene una o dos oleadas. Al limpiarla se abre la reja del norte; cuando todos la cruzáis, empieza la sala siguiente. Hay 9 salas, con jefe en la 3, la 6 y la 9.
 - **Caído**: si te quedas sin vida, un aliado tiene que quedarse a tu lado 3 segundos para levantarte (verás un anillo verde llenándose). Al limpiar una sala, todos los caídos se levantan.
 - Si caéis todos, sale el resumen. **Enter** repite la sala en la que estabais.
 - La vida de cada uno se ve en su móvil, y el móvil vibra cuando te dan.
-- Los elementos aún no hacen nada (Fase 3).
+- **Elementos**: pulsa hasta 2 elementos (se ven encima de tu personaje y en el móvil) y luego **Atacar**: el golpe lanza el combo y vacía la cola. Un elemento solo ya hace algo (fuego quema, hielo ralentiza, rayo salta entre enemigos, tierra empuja); dos juntos hacen un combo (fuego+hielo vapor que ciega, hielo+rayo congela, fuego+tierra ola de lava…). La tabla completa está en `shared/combos.js`. Los combos atraviesan el escudo del tanque.
 
 ## Desarrollo
 
@@ -92,7 +93,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | cliente → servidor | `hello` | `{ role: 'host' \| 'pad', token? }` (primer mensaje obligatorio) |
 | móvil → servidor | `join` | `{ mode: 'continue' \| 'new', name?, cls? }` |
 | móvil → servidor | `input` | `{ seq, mx, my, attack, dodge, block, special }` con `mx`, `my` en [-1, 1] |
-| móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }` (Fase 3) |
+| móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire', value }` |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
@@ -105,7 +106,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | servidor → PC | `summary` | `{ result: 'gameover' \| 'victory', room, players: [{ name, kills, damage, revives, falls, … }] }` |
 | ambos | `ping` / `pong` | `{ c }` |
 
-En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`. `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
+En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`; jugadores y esqueletos llevan `fx` (estados: `burn`, `slow`, `frozen`, `stun`, `blind`) y los jugadores `elements` (su cola). Los proyectiles llevan `kind` (`orb` o `arrow`) y `el` (elemento de la bola). `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `shieldBlock`, `element`, `combo`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
 
 El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba). El servidor lo convierte a dirección del mundo con `stickToWorld()` según el ángulo de la cámara, así "arriba" en el móvil es "arriba" en la tele.
 
@@ -117,7 +118,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | --- | --- | --- |
 | 1 | QR, lobby y mando con joystick; cápsulas moviéndose | ✅ |
 | 2 | Ataque, esquivar, bloquear, esqueletos y oleadas, en salas encadenadas | ✅ |
-| 3 | Elementos y combos con efectos | |
+| 3 | Elementos y combos con efectos, más tipos de esqueleto | ✅ |
 | 4 | Progresión guardada, habilidades y reconexión | |
 | 5 | Modelos KayKit, animaciones, escenario y sonido | 🟡 Adelantado: personajes, sala, efectos y contenido de jefes |
 | 6 | Prueba con 7 móviles y pulido | |

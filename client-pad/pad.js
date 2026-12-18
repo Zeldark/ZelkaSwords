@@ -1,6 +1,6 @@
 // Mando del móvil: pantallas de entrada, joystick virtual y botones.
 // Solo envía inputs al servidor; nunca posiciones.
-import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS, MAX_QUEUED_ELEMENTS } from '/shared/config.js';
+import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
 import { keepAwake } from './wakelock.js';
 
@@ -65,6 +65,7 @@ function handle(msg) {
     case MSG.PAD_STATE:
       $('pad-status').textContent = { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
       updateHealth(msg);
+      renderQueue(msg.elements);
       break;
     case MSG.REJECTED:
       wantJoin = null;
@@ -173,26 +174,28 @@ for (const b of document.querySelectorAll('[data-btn]')) {
   b.addEventListener('pointercancel', up);
 }
 
-// Elementos: cola local de hasta 2 solo como aviso visual. El servidor es quien decide (Fase 3).
-const queue = [];
+// Elementos: el móvil solo avisa de la pulsación; la cola la lleva el servidor (máximo 2)
+// y vuelve en PAD_STATE. Al atacar se vacía y la espada sale con ese combo.
 for (const b of document.querySelectorAll('[data-el]')) {
   b.addEventListener('pointerdown', (e) => {
     e.preventDefault();
     b.classList.add('down');
     vibrate(15);
     send(MSG.ELEMENT, { el: b.dataset.el });
-    if (queue.length < MAX_QUEUED_ELEMENTS) queue.push(b.dataset.el);
-    renderQueue();
   });
   const up = () => b.classList.remove('down');
   b.addEventListener('pointerup', up);
   b.addEventListener('pointercancel', up);
 }
-function renderQueue() {
-  $('queue').textContent = queue.map((el) => ELEMENTS[el].label).join(' + ');
+function renderQueue(elements = []) {
+  $('queue').replaceChildren(...elements.map((el) => {
+    const img = document.createElement('img');
+    img.src = `/assets/ui/icon-${el}.png`;
+    img.alt = ELEMENTS[el].label;
+    return img;
+  }));
+  for (const b of document.querySelectorAll('[data-el]')) b.classList.toggle('queued', elements.includes(b.dataset.el));
 }
-// Al atacar se vacía la cola.
-document.querySelector('[data-btn="attack"]').addEventListener('pointerdown', () => { queue.length = 0; renderQueue(); });
 
 // Evita menús contextuales y zoom por doble toque.
 document.addEventListener('contextmenu', (e) => e.preventDefault());
