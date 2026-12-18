@@ -1074,7 +1074,7 @@ export class Game {
 
   // Resumen para la pantalla final.
   summary() {
-    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, colorIndex: p.colorIndex, level: p.prog.level, ...p.stats }));
+    return [...this.players.values()].map((p) => ({ id: p.id, name: p.name, cls: p.cls, colorIndex: p.colorIndex, level: p.prog.level, ...p.stats }));
   }
 
   lobbyPlayers() {
