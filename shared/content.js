@@ -134,8 +134,16 @@ export const STORY = {
 };
 
 // Escalado con los jugadores conectados (1 a MAX_PLAYERS). 4 jugadores = 1.
-export const scaleCount = (players) => 0.5 + players * 0.125;
-export const scaleHp = (players) => 0.6 + players * 0.25;
+export const scaleCount = (players) => 0.5 + players * 0.18;      // 4 jugadores ≈ 1,2; 7 ≈ 1,75
+export const scaleHp = (players) => 0.6 + players * 0.25;          // vida de los jefes
+export const scaleEnemyHp = (players) => 1 + (players - 1) * 0.08; // vida del resto (7 jugadores = ×1,5)
+
+// Dificultad que se elige en el lobby: multiplica cuántos salen, su vida y su daño.
+export const DIFFICULTIES = {
+  normal:  { label: 'Normal',  count: 1,    hp: 1,   dmg: 1 },
+  dificil: { label: 'Difícil', count: 1.35, hp: 1.3, dmg: 1.3 },
+  locura:  { label: 'Locura',  count: 1.7,  hp: 1.6, dmg: 1.6 },
+};
 
 // Frases que salen en la tele (máximo 40 caracteres). {name} = nombre del jugador. Sale una al azar.
 export const LINES = {

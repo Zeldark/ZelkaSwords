@@ -12,6 +12,7 @@ import {
   DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
+import { DIFFICULTIES } from '../shared/content.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
 import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
@@ -141,6 +142,10 @@ wss.on('connection', (ws) => {
       // Plaza extra: de MAX_PLAYERS a MAX_PLAYERS_LIMIT (los que ya están no se echan).
       if (msg.t === MSG.SET_OPTION && msg.key === 'extraSeat') {
         game.options.maxPlayers = msg.value ? MAX_PLAYERS_LIMIT : MAX_PLAYERS;
+        broadcastLobby();
+      }
+      if (msg.t === MSG.SET_OPTION && msg.key === 'difficulty' && DIFFICULTIES[msg.value]) {
+        game.options.difficulty = msg.value;
         broadcastLobby();
       }
       // Modo prueba: atajos para probar solo (ver server/testmode.js).

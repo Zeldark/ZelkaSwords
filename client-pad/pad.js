@@ -23,6 +23,8 @@ let wantJoin = null;     // último JOIN enviado, para repetirlo al reconectar
 let retry = 0;
 
 function connect() {
+  // Ya hay una conexión en marcha (p. ej. reconectó al volver a la pestaña): no abrir otra.
+  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
   const proto = location.protocol === 'https:' ? 'wss' : 'ws';
   ws = new WebSocket(`${proto}://${location.host}/ws`);
   ws.onopen = () => {
@@ -37,6 +39,11 @@ function connect() {
     setTimeout(connect, Math.min(500 * 2 ** retry++, 4000));
   };
 }
+
+// Al volver a la pestaña o desbloquear el móvil: si se cortó la conexión, reconecta ya.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && ws && ws.readyState === WebSocket.CLOSED) { retry = 0; connect(); }
+});
 
 function send(type, data) {
   if (ws?.readyState === WebSocket.OPEN) ws.send(encode(type, data));
@@ -100,6 +107,7 @@ function updateHealth({ hp, maxHp, down }) {
 // ---------- Nivel, mejoras y habilidad especial ----------
 let lastStatus = null;
 let lastLevel = null;
+let lastPoints = null;
 function updateProgress(st) {
   if (st.level == null) return;
   lastStatus = st;
@@ -107,6 +115,9 @@ function updateProgress(st) {
   $('xpfill').style.width = `${Math.min(1, st.xp / st.xpNext) * 100}%`;
   $('points').textContent = st.points;
   $('btn-skills').classList.toggle('hidden', st.points <= 0);
+  $('btn-skills').classList.toggle('pulse', st.points > 0);
+  if (lastPoints !== null && st.points > lastPoints) vibrate([40, 30, 40]);   // punto nuevo
+  lastPoints = st.points;
   if (lastLevel !== null && st.level > lastLevel) vibrate([60, 40, 60, 40, 120]);
   lastLevel = st.level;
   $('special-name').textContent = st.special ?? 'Especial';
@@ -120,8 +131,8 @@ function renderSkills() {
   if (!st) return;
   $('skills-points').textContent = `${st.points} punto${st.points === 1 ? '' : 's'}`;
   $('skills-hint').textContent = st.canSpend
-    ? 'Cada nivel da un punto. Gástalo aquí.'
-    : 'Ahora estáis luchando: podrás mejorar cuando acabe la oleada.';
+    ? 'Cada nivel da un punto. Gástalo aquí (ojo: mientras miras esto tu muñeco se queda quieto).'
+    : 'Ahora no se puede mejorar.';
   const rows = [];
   for (const [key, s] of Object.entries(STATS)) {
     const rank = st.skills?.[key] ?? 0;

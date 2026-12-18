@@ -110,7 +110,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
-| PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
+| PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` o `{ key: 'difficulty', value: 'normal' \| 'dificil' \| 'locura' }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
 | PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'bot' \| 'nobots' \| 'points', room? }` atajos del modo prueba (solo si está activo) |
 | PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |

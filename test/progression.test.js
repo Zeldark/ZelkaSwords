@@ -70,16 +70,22 @@ test('al acabar la oleada todos ganan XP y el que mata gana más', () => {
   assert.ok(a.dirty, 'hay que guardarlo');
 });
 
-test('solo se gastan puntos entre oleadas, y la vida mejora al momento', () => {
+test('los puntos se gastan también en plena oleada, y la vida mejora al momento', () => {
   const { g, p } = setup('knight', { skillPoints: 2 });
   g.phase = 'fighting';
-  assert.equal(g.spend('t', 'hp'), false);
-  g.phase = 'intermission';
   const before = p.maxHp;
   assert.ok(g.spend('t', 'hp'));
   assert.equal(p.maxHp, Math.round(CLASSES.knight.hp * (1 + STATS.hp.per)));
   assert.ok(p.maxHp > before);
   assert.equal(p.prog.skillPoints, 1);
+});
+
+test('al acabar una oleada la tele recuerda quién tiene puntos sin gastar', () => {
+  const { g } = setup('knight', { skillPoints: 1 });
+  g.events = [];
+  g.remindUnspent();
+  const ev = g.events.find((e) => e.k === 'unspent');
+  assert.deepEqual(ev.names, ['P']);
 });
 
 test('el progreso guardado se recupera al entrar', () => {

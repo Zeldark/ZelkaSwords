@@ -38,6 +38,15 @@ export function createScene(canvas) {
   scene.add(sun);
   scene.userData.lights = { hemi, sun };   // ensureRooms cambia su color según la zona
 
+  // Luces de antorchas y farolillos: un número fijo, creado al principio y reutilizado sala a sala.
+  // Si el número de luces cambia, three.js recompila todos los materiales (tirón al cambiar de sala).
+  for (let i = 0; i < TORCH_POOL; i++) {
+    const l = new THREE.PointLight('#ffad5c', 0, 8, 1.6);
+    l.userData = { room: null, base: 0 };
+    scene.add(l);
+    torchLights.push(l);
+  }
+
   // Terreno exterior bajo y alrededor de las salas (en vez del vacío negro). Su color cambia con la zona.
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(400, 400),
@@ -149,7 +158,7 @@ export function ensureRooms(scene, current, doorOpen) {
     }
   }
   for (const [k, room] of rooms) {
-    if (k < current - 1) { scene.remove(room.group); rooms.delete(k); }
+    if (k < current - 1) { scene.remove(room.group); releaseLights(room); rooms.delete(k); }
     // Reja de la sala actual: abierta cuando se limpia (las salas ya pasadas, siempre abiertas).
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) g.visible = !open;
@@ -183,24 +192,30 @@ async function place(room, file, x, z, { rot = 0, y = 0, scale = 1 } = {}) {
   return obj;
 }
 
-// Antorchas y farolillos con luz cálida que parpadea.
+// Antorchas y farolillos con luz cálida que parpadea (luces de la reserva fija de createScene).
+const TORCH_POOL = 30;
 const torchLights = [];
 export function updateTorches(time) {
   for (const [i, l] of torchLights.entries()) {
-    if (!l.parent?.parent) continue; // sala ya quitada
+    if (!l.userData.room) continue;
     const base = l.userData.base;
     l.intensity = base + Math.sin(time * 9 + i * 1.7) * base * 0.33 + Math.sin(time * 23 + i) * base * 0.2;
   }
-  // Quita de la lista las luces de salas ya desmontadas.
-  for (let i = torchLights.length - 1; i >= 0; i--) if (!torchLights[i].parent?.parent) torchLights.splice(i, 1);
 }
 
+// Coge una luz libre de la reserva; si no queda, la antorcha va sin luz.
 function addTorchLight(room, x, y, z, color = '#ffad5c', base = 6) {
-  const light = new THREE.PointLight(color, base, 8, 1.6);
-  light.position.set(x, y, z);
+  const light = torchLights.find((l) => !l.userData.room);
+  if (!light) return;
+  light.position.set(x, y, room.group.position.z + z);
+  light.color.set(color);
+  light.userData.room = room;
   light.userData.base = base;
-  room.group.add(light);
-  torchLights.push(light);
+}
+
+// Devuelve a la reserva las luces de una sala que se desmonta.
+function releaseLights(room) {
+  for (const l of torchLights) if (l.userData.room === room) { l.userData.room = null; l.intensity = 0; }
 }
 
 async function buildRoom(room, k) {

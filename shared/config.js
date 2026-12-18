@@ -108,9 +108,9 @@ export const ENEMIES = {
 
 export const WAVE = {
   firstDelayS: 3,         // tras pulsar Enter
-  intermissionS: 5,       // descanso entre oleadas
+  intermissionS: 7,       // descanso entre oleadas
   spawnEveryS: 0.6,       // un esqueleto cada…
-  maxAlive: 18,           // tope de esqueletos a la vez (rendimiento)
+  maxAlive: 24,           // tope de esqueletos a la vez (rendimiento)
   // Puntos de aparición: la puerta del muro norte y la cripta del oeste.
   // Relativos al centro de la sala: la reja del norte y la pared oeste.
   spawnPoints: [{ x: 0, z: -7.4 }, { x: -11.3, z: 3.5 }, { x: -11.3, z: -1 }],
