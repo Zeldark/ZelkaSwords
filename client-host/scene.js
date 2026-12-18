@@ -1,5 +1,6 @@
 // Escena 3D: cámara isométrica ortográfica, luz y sala de mazmorra provisional.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ARENA, CAMERA_YAW_DEG, ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS } from '/shared/content.js';
 import { loadProp } from './models.js';
@@ -11,10 +12,21 @@ const DUNGEON_SCALE = await fetch('/shared/models.json').then((r) => r.json()).t
 const VIEW_HEIGHT = 20;
 const FOCUS_SHIFT = 1;
 
+// Renderizador (para pedir que se recalculen las sombras cuando cambia la sala).
+let R = null;
+const refreshShadows = () => { if (R) R.shadowMap.needsUpdate = true; };
+
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  R = renderer;
+  // Resolución: empieza moderada y se ajusta sola según lo fluido que vaya (ver adaptQuality).
+  const maxRatio = Math.min(window.devicePixelRatio, 1.5);
+  let ratio = maxRatio;
+  renderer.setPixelRatio(ratio);
   renderer.shadowMap.enabled = true;
+  // Las sombras solo son de la sala (quieta): el mapa se recalcula solo cuando algo cambia.
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#141018');
@@ -34,8 +46,9 @@ export function createScene(canvas) {
   sun.position.set(10, 20, 8);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20 });
+  Object.assign(sun.shadow.camera, { left: -22, right: 22, top: 22, bottom: -22 });
   scene.add(sun);
+  scene.add(sun.target);
   scene.userData.lights = { hemi, sun };   // ensureRooms cambia su color según la zona
 
   // Luces de antorchas y farolillos: un número fijo, creado al principio y reutilizado sala a sala.
@@ -80,9 +93,29 @@ export function createScene(canvas) {
     focus.x += (x - focus.x) * k;
     focus.z += (z - focus.z) * k;
     camera.position.copy(camOffset).add(focus);
+    // El sol (y su caja de sombras) sigue a la cámara: hay sombras en todas las salas, no solo en la primera.
+    if (Math.abs(sun.target.position.z - focus.z) > 0.05 || Math.abs(sun.target.position.x - focus.x) > 0.05) {
+      sun.position.set(focus.x + 10, 20, focus.z + 8);
+      sun.target.position.set(focus.x, 0, focus.z);
+      renderer.shadowMap.needsUpdate = true;
+    }
   }
 
-  return { renderer, scene, camera, follow };
+  // Calidad automática: si los fotogramas tardan (portátil, Mac con pantalla retina), baja la resolución;
+  // si va sobrado, la vuelve a subir. Mide medias de 2 segundos para no dar saltos.
+  let acc = 0, frames = 0;
+  function adaptQuality(dt) {
+    acc += dt; frames++;
+    if (acc < 2) return;
+    const avg = acc / frames;
+    acc = 0; frames = 0;
+    let next = ratio;
+    if (avg > 1 / 45) next = Math.max(0.6, ratio - 0.2);
+    else if (avg < 1 / 58) next = Math.min(maxRatio, ratio + 0.1);
+    if (Math.abs(next - ratio) > 0.01) { ratio = next; renderer.setPixelRatio(ratio); }
+  }
+
+  return { renderer, scene, camera, follow, adaptQuality };
 }
 
 // Textura de "ruido" (manchas suaves) para que el terreno no sea un color plano. Se tiñe con el color.
@@ -173,12 +206,13 @@ export function ensureRooms(scene, current, doorOpen) {
     }
   }
   for (const [k, room] of rooms) {
-    if (k < current - 1) { scene.remove(room.group); releaseLights(room); rooms.delete(k); }
+    if (k < current - 1) { scene.remove(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
     // Reja de la sala actual: abierta cuando se limpia (las salas ya pasadas, siempre abiertas).
     const open = k < current || (k === current && doorOpen);
-    for (const g of room.gate) g.visible = !open;
+    for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
   }
   setAmbience(scene, biomeOf(current));
+  assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
 }
 
 // Fondo y luces de la zona, con un fundido suave al cambiar.
@@ -217,7 +251,7 @@ async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null 
 }
 
 // Antorchas y farolillos con luz cálida que parpadea (luces de la reserva fija de createScene).
-const TORCH_POOL = 30;
+const TORCH_POOL = 12;   // pocas: cada luz encarece cada píxel (sobre todo en portátiles y Mac)
 const torchLights = [];
 export function updateTorches(time) {
   for (const [i, l] of torchLights.entries()) {
@@ -228,13 +262,27 @@ export function updateTorches(time) {
 }
 
 // Coge una luz libre de la reserva; si no queda, la antorcha va sin luz.
+// Las antorchas se apuntan en la sala; assignLights reparte la reserva dando prioridad a la sala actual.
 function addTorchLight(room, x, y, z, color = '#ffad5c', base = 6) {
-  const light = torchLights.find((l) => !l.userData.room);
-  if (!light) return;
-  light.position.set(x, y, room.group.position.z + z);
-  light.color.set(color);
-  light.userData.room = room;
-  light.userData.base = base;
+  (room.torches ??= []).push({ x, y, z: room.group.position.z + z, color, base });
+}
+let lastAssigned = '';
+function assignLights(order) {
+  const key = order.map((r) => `${r.group.id}:${r.torches?.length ?? 0}`).join(',');
+  if (key === lastAssigned) return;
+  lastAssigned = key;
+  for (const l of torchLights) { l.userData.room = null; l.intensity = 0; }
+  let i = 0;
+  for (const room of order) {
+    for (const t of room.torches ?? []) {
+      const light = torchLights[i++];
+      if (!light) return;
+      light.position.set(t.x, t.y, t.z);
+      light.color.set(t.color);
+      light.userData.room = room;
+      light.userData.base = t.base;
+    }
+  }
 }
 
 // Devuelve a la reserva las luces de una sala que se desmonta.
@@ -382,6 +430,53 @@ async function buildRoom(room, k) {
 
   THEMES[theme]?.(P, halfW, halfD, wallZ, wallX);
   await Promise.all(jobs);
+  mergeStatic(room);
+}
+
+// Junta todas las piezas quietas de la sala en unas pocas mallas (una por material):
+// de ~800 llamadas de dibujo a unas decenas. La reja queda aparte porque se abre.
+function mergeStatic(room) {
+  const keep = new Set(room.gate);
+  const byKey = new Map();
+  const drop = [];
+  room.group.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(room.group.matrixWorld).invert();
+  for (const obj of [...room.group.children]) {
+    if (keep.has(obj) || obj.userData.noMerge) continue;
+    let ok = true;
+    obj.traverse((o) => { if (o.isSkinnedMesh || o.isLight) ok = false; });
+    if (!ok) continue;
+    // Primero se preparan todas sus mallas; si alguna no se puede juntar, la pieza se queda como está.
+    const parts = [];
+    obj.traverse((o) => {
+      if (!o.isMesh) return;
+      const mat = o.material;
+      const want = ['position', 'normal', 'uv', ...(mat.vertexColors ? ['color'] : [])];
+      if (Array.isArray(mat) || want.some((a) => a !== 'normal' && !o.geometry.attributes[a])) { ok = false; return; }
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
+      g.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld));
+      for (const name of Object.keys(g.attributes)) if (!want.includes(name)) g.deleteAttribute(name);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      parts.push({ mat, g });
+    });
+    if (!ok) { parts.forEach((p) => p.g.dispose()); continue; }
+    for (const { mat, g } of parts) {
+      if (!byKey.has(mat.uuid)) byKey.set(mat.uuid, { mat, geos: [] });
+      byKey.get(mat.uuid).geos.push(g);
+    }
+    drop.push(obj);
+  }
+  for (const { mat, geos } of byKey.values()) {
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    room.group.add(mesh);
+  }
+  for (const obj of drop) room.group.remove(obj);
+  refreshShadows();
 }
 
 // Decoración de cada tipo de sala, pegada a los muros del fondo y del oeste.

@@ -14,7 +14,7 @@ import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, 
 
 const modelsReady = preloadModels();
 
-const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
+const { renderer, scene, camera, follow, adaptQuality } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 initVfx(scene);
 initAmbient(scene);
@@ -130,6 +130,7 @@ window.addEventListener('keydown', onFirstGesture, { once: true });
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT') return;
   if (e.key === 'Enter' && gameState !== 'playing') net.send(MSG.START);
+  if (e.key === 'Escape') endIntro(true);
   const k = e.key.toLowerCase();
   if (k === 'p' && gameState === 'playing') net.send(MSG.PAUSE);
   // Atajos del modo prueba (el servidor los ignora si no está activo).
@@ -213,7 +214,7 @@ function onEvent(ev, snap) {
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
     case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
     case 'roomEnter':
-      if (!$('intro').classList.contains('hidden')) window.speechSynthesis?.cancel();
+      if (!$('intro').classList.contains('hidden')) { window.speechSynthesis?.cancel(); introRun++; }
       introTimers.forEach(clearTimeout);
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
@@ -301,24 +302,61 @@ function narrate(text, who = 'Narrador') {
   narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), 6500);
 }
 
-// Carteles de la intro al empezar la partida (duran STORY.introS, lo mismo que espera el servidor).
+// Intro: un cartel con imagen por frase, al ritmo de la voz (cada cartel espera a que acabe de hablar).
+// Escape la salta. Al terminar se avisa al servidor y empieza la primera oleada.
 let introTimers = [];
+let introRun = 0;   // para ignorar los avisos de una intro anterior
+const introImgOk = new Map();
+function introImage(i) {
+  const file = STORY.introImages?.[i];
+  if (!file) return Promise.resolve(null);
+  if (!introImgOk.has(file)) {
+    introImgOk.set(file, new Promise((res) => {
+      const img = new Image();
+      img.onload = () => res(`/assets/ui/${file}`);
+      img.onerror = () => res(null);
+      img.src = `/assets/ui/${file}`;
+    }));
+  }
+  return introImgOk.get(file);
+}
+STORY.intro.forEach((_, i) => introImage(i));   // se cargan antes de empezar
+
 function showIntro() {
   introTimers.forEach(clearTimeout);
+  const run = ++introRun;
   $('narrator').classList.add('hidden');
   $('intro-title').textContent = STORY.title;
   $('intro').classList.remove('hidden');
-  speak(STORY.title, { interrupt: true });
-  const each = (STORY.introS * 1000) / STORY.intro.length;
-  STORY.intro.forEach((line, i) => introTimers.push(setTimeout(() => {
+  window.speechSynthesis?.cancel();
+  const card = async (i) => {
+    if (run !== introRun) return;
+    if (i >= STORY.intro.length) return endIntro();
+    const line = STORY.intro[i];
+    const src = await introImage(i);
+    if (run !== introRun) return;
+    // Imagen del cartel (o el fondo con un dibujo de emojis si aún no hay imagen).
+    $('intro-pic').style.backgroundImage = `url('${src ?? (i % 2 ? '/assets/ui/summary-bg.jpg' : '/assets/ui/lobby-bg.jpg')}')`;
+    $('intro-emoji').textContent = src ? '' : (STORY.introEmoji?.[i] ?? '');
+    for (const id of ['intro-pic', 'intro-text']) { $(id).classList.remove('pop'); void $(id).offsetWidth; $(id).classList.add('pop'); }
     $('intro-text').textContent = line;
-    speak(line);
-    $('intro-text').classList.remove('pop'); void $('intro-text').offsetWidth; $('intro-text').classList.add('pop');
-  }, i * each)));
-  introTimers.push(setTimeout(() => {
-    $('intro').classList.add('hidden');
-    narrate(STORY.rooms[0]);
-  }, STORY.introS * 1000 - 300));
+    const next = () => introTimers.push(setTimeout(() => card(i + 1), 700));
+    // Con voz: pasa al acabar de hablar. Sin voz: tiempo según lo largo que sea el texto.
+    if (!speak(i === 0 ? `${STORY.title}. ${line}` : line, { onend: next })) {
+      introTimers.push(setTimeout(() => card(i + 1), 1800 + line.length * 55));
+    }
+  };
+  card(0);
+}
+
+function endIntro(skipped = false) {
+  if ($('intro').classList.contains('hidden')) return;
+  introRun++;
+  introTimers.forEach(clearTimeout);
+  if (skipped) window.speechSynthesis?.cancel();
+  $('intro').classList.add('hidden');
+  net.send(MSG.INTRO_DONE);
+  narrate(STORY.rooms[0]);
 }
 
 // ---------- Resumen final ----------
@@ -402,4 +440,5 @@ renderer.setAnimationLoop((time) => {
   updateVfx(dt);
   updateTorches(timer.getElapsed());
   renderer.render(scene, camera);
+  if (!document.hidden) adaptQuality(dt);
 });

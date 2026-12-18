@@ -102,7 +102,12 @@ export const ROOMS = [
 // (mismo orden que ROOMS). bossIntro: lo que suelta cada jefe al aparecer (por nombre).
 export const STORY = {
   title: 'La Noche de las Uvas Robadas',
-  introS: 14,   // segundos de carteles antes de la primera oleada
+  // La intro va al ritmo de la voz; el servidor espera como mucho introMaxS (o hasta que la tele avisa
+  // de que ha terminado o se ha saltado con Escape).
+  introMaxS: 60,
+  // Imagen de cada cartel (en assets/ui/). Si no existe, sale el fondo con un dibujo de emojis.
+  introImages: ['intro-1.jpg', 'intro-2.jpg', 'intro-3.jpg', 'intro-4.jpg'],
+  introEmoji: ['🕛🎆', '💀🍇💨', '📅😱', '⚔️🍾'],
   intro: [
     '31 de diciembre. Faltan unas horas para las campanadas…',
     '…y un ejército de esqueletos ha robado TODAS las uvas del reino.',
