@@ -6,6 +6,7 @@ import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/conte
 import { unlockAudio, playSfx, playMusic, toggleMute, speak } from './sfx.js';
 import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
+import { updateLoot } from './loot.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
@@ -307,9 +308,10 @@ function narrate(text, who = 'Narrador') {
 let introTimers = [];
 let introRun = 0;   // para ignorar los avisos de una intro anterior
 const introImgOk = new Map();
-function introImage(i) {
+const uiFiles = fetch('/api/ui').then((r) => r.json()).catch(() => []);
+async function introImage(i) {
   const file = STORY.introImages?.[i];
-  if (!file) return Promise.resolve(null);
+  if (!file || !(await uiFiles).includes(file)) return null;
   if (!introImgOk.has(file)) {
     introImgOk.set(file, new Promise((res) => {
       const img = new Image();
@@ -361,7 +363,7 @@ function endIntro(skipped = false) {
 
 // ---------- Resumen final ----------
 const AWARD_ICONS = { damage: '🪓', kills: '💀', revives: '💋', falls: '🧹', friendlyFire: '🤦', combos: '🧪',
-  blocks: '🛡', dodges: '🧼', xp: '📚', level: '👴' };
+  blocks: '🛡', dodges: '🧼', xp: '📚', level: '👴', coins: '🐀', bestChain: '👍' };
 function showSummary(msg) {
   const win = msg.result === 'victory';
   playSfx(win ? 'levelUp' : 'playerDown');
@@ -389,7 +391,7 @@ function showSummary(msg) {
     card.append(el('div', 'card-class', `${CLASSES[p.cls]?.label ?? ''} · Nv ${p.level ?? 1}`));
     const stats = el('div', 'card-stats');
     for (const [ico, label, v] of [['⚔', 'Daño', p.damage], ['💀', 'Esqueletos', p.kills], ['✨', 'Combos', p.combos],
-      ['🤝', 'Revividos', p.revives], ['🪦', 'Caídas', p.falls], ['⭐', 'XP', `+${p.xp ?? 0}`]]) {
+      ['🔥', 'Mejor racha', p.bestChain], ['🪙', 'Monedas', p.coins], ['🤝', 'Revividos', p.revives], ['🪦', 'Caídas', p.falls], ['⭐', 'XP', `+${p.xp ?? 0}`]]) {
       const row = el('div', 'stat');
       row.append(el('span', 'stat-ico', ico), el('span', 'stat-label', label), el('b', '', String(v ?? 0)));
       stats.append(row);
@@ -437,6 +439,7 @@ renderer.setAnimationLoop((time) => {
   }
   applyShake(camera, dt);
   if (latest) updateZones(latest.zones, (now - latest.at) / 1000);
+  updateLoot(scene, latest, timer.getElapsed());
   updateVfx(dt);
   updateTorches(timer.getElapsed());
   renderer.render(scene, camera);

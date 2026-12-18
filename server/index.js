@@ -27,6 +27,10 @@ app.use('/play', express.static(path.join(ROOT, 'client-pad')));
 app.use('/shared', express.static(path.join(ROOT, 'shared')));
 app.use('/assets', express.static(path.join(ROOT, 'assets')));
 // Lista de audios opcionales que existen, para que el PC no pida archivos que no hay.
+// Imágenes de assets/ui que existen (la intro usa sus imágenes solo si están).
+app.get('/api/ui', (_req, res) => {
+  try { res.json(fs.readdirSync(path.join(ROOT, 'assets', 'ui'))); } catch { res.json([]); }
+});
 app.get('/api/audio', (_req, res) => {
   let files = [];
   try { files = fs.readdirSync(path.join(ROOT, 'assets', 'audio')).filter((f) => f.endsWith('.mp3')); } catch {}

@@ -43,20 +43,32 @@ function makeBar(width, color) {
 }
 
 const floaters = []; // números que suben y se desvanecen
+// Las texturas de los textos se guardan y se reutilizan (los números se repiten mucho al machacar).
+const textTex = new Map();
+function textTexture(text, color) {
+  const key = color + text;
+  let tex = textTex.get(key);
+  if (!tex) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 64;
+    const ctx = canvas.getContext('2d');
+    ctx.font = 'bold 44px system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = 'rgba(0,0,0,0.85)';
+    ctx.strokeText(text, 128, 32);
+    ctx.fillStyle = color;
+    ctx.fillText(text, 128, 32);
+    tex = new THREE.CanvasTexture(canvas);
+    if (textTex.size > 300) { const [k, old] = textTex.entries().next().value; old.dispose(); textTex.delete(k); }
+    textTex.set(key, tex);
+  }
+  return tex;
+}
 function floatText(scene, text, color, x, y, z, size = 0.9) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 128; canvas.height = 64;
-  const ctx = canvas.getContext('2d');
-  ctx.font = 'bold 44px system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-  ctx.strokeText(text, 64, 32);
-  ctx.fillStyle = color;
-  ctx.fillText(text, 64, 32);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false, transparent: true }));
-  sprite.scale.set(size * 2, size, 1);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, color), depthTest: false, transparent: true }));
+  sprite.scale.set(size * 4, size, 1);
   sprite.position.set(x + (Math.random() - 0.5) * 0.4, y, z);
   sprite.renderOrder = 12;
   scene.add(sprite);
@@ -288,7 +300,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     f.life -= dt;
     f.sprite.position.y += dt * 1.2;
     f.sprite.material.opacity = Math.max(0, f.life / 0.9);
-    if (f.life <= 0) { scene.remove(f.sprite); floaters.splice(i, 1); }
+    if (f.life <= 0) { scene.remove(f.sprite); f.sprite.material.dispose(); floaters.splice(i, 1); }
   }
 
   const k = animScale(now);   // parón al golpear
@@ -318,6 +330,26 @@ export function handleActorEvent(scene, ev, now) {
       break;
     case 'levelUp':
       if (p) floatText(scene, `¡Nivel ${ev.level}!`, '#ffd166', p.root.position.x, 3.0, p.root.position.z, 1.1);
+      break;
+    case 'pickup': {
+      const look = { coin: ['+1 🪙', '#ffd166'], potion: ['+Vida', '#7dff8a'], rage: ['¡FURIA!', '#ff4d4d'],
+        haste: ['¡PRISA!', '#7fffd4'], shield: ['¡ESCUDO!', '#6fb7ff'] }[ev.kind] ?? ['+', '#fff'];
+      if (p) floatText(scene, look[0], look[1], p.root.position.x, 2.6, p.root.position.z, ev.kind === 'coin' ? 0.55 : 0.8);
+      burst(ev.x, 0.6, ev.z, { count: ev.kind === 'coin' ? 6 : 14, color: look[1], speed: 2.5, up: 2.5, life: 0.5, size: 0.35 });
+      break;
+    }
+    case 'break':
+      burst(ev.x, 0.6, ev.z, { count: 16, color: '#a0703c', speed: 4, up: 4, life: 0.7, size: 0.35, gravity: -10, additive: false });
+      shake(0.06);
+      break;
+    case 'chain':
+      if (p) floatText(scene, `x${ev.n}!`, ev.n >= 20 ? '#ff4dd2' : '#ffd166', p.root.position.x, 3.1, p.root.position.z, 0.7 + Math.min(ev.n, 30) / 60);
+      break;
+    case 'chainEnd':
+      if (p) floatText(scene, `Racha x${ev.n} · +${ev.xp} XP`, '#ffd166', p.root.position.x, 2.9, p.root.position.z, 0.55);
+      break;
+    case 'shielded':
+      if (p) burst(p.root.position.x, 1.1, p.root.position.z, { count: 8, color: '#6fb7ff', speed: 3, up: 1, life: 0.3, size: 0.4 });
       break;
     case 'xp':
       if (p) floatText(scene, `+${ev.amount} XP`, '#9be7a0', p.root.position.x, 2.7, p.root.position.z, 0.6);

@@ -221,4 +221,6 @@ export const AWARDS = [
   { stat: 'dodges',        title: 'Escurridizo como jabón en la ducha' },
   { stat: 'xp',            title: 'Empollón de la experiencia' },
   { stat: 'level',         title: 'El más viejo del lugar (más nivel)' },
+  { stat: 'coins',         title: 'Rata de las monedas' },
+  { stat: 'bestChain',     title: 'Pulgar de acero (mejor racha)' },
 ];

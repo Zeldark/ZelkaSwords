@@ -6,7 +6,7 @@ import { ROOMS } from '/shared/content.js';
 import { loadProp } from './models.js';
 
 // Escala de las piezas de la mazmorra (shared/models.json).
-const DUNGEON_SCALE = await fetch('/shared/models.json').then((r) => r.json()).then((d) => d.scale.dungeon).catch(() => 0.5);
+export const DUNGEON_SCALE = await fetch('/shared/models.json').then((r) => r.json()).then((d) => d.scale.dungeon).catch(() => 0.5);
 
 // Unidades del mundo que se ven en vertical. Ajusta para acercar o alejar la cámara.
 const VIEW_HEIGHT = 20;

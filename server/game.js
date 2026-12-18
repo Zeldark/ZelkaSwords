@@ -2,6 +2,9 @@
 // movimiento, golpes, esqueletos, oleadas y salas encadenadas.
 import { botInput, BOT_CLASSES } from './testmode.js';
 import {
+  spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
+} from './loot.js';
+import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
@@ -80,6 +83,8 @@ export class Game {
     this.phaseTimer = WAVE.firstDelayS;
     this.spawnQueue = [];
     this.spawnTimer = 0;
+    this.pickups = [];               // monedas, pociones y potenciadores en el suelo
+    spawnBreakables(this);           // cajas y barriles
   }
 
   get roomZ() { return roomCenterZ(this.room); }
@@ -106,8 +111,10 @@ export class Game {
   moveWithin(e, dx, dz, radius) {
     const rects = this.walkable(radius);
     const inside = (x, z) => rects.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
-    if (inside(e.x + dx, e.z)) e.x += dx;
-    if (inside(e.x, e.z + dz)) e.z += dz;
+    // Las cajas también estorban (salvo si ya estaba encima, para no quedarse atascado).
+    const box = (x, z) => this.breakables?.length && hitsBreakable(this, x, z, radius) && !hitsBreakable(this, e.x, e.z, radius);
+    if (inside(e.x + dx, e.z) && !box(e.x + dx, e.z)) e.x += dx;
+    if (inside(e.x, e.z + dz) && !box(e.x, e.z + dz)) e.z += dz;
     if (!inside(e.x, e.z)) {
       // Por si quedó fuera (cambio de sala, reconexión): al rectángulo más cercano.
       const r = rects[0];
@@ -241,7 +248,8 @@ export class Game {
       act: null, actTimer: 0, attackCd: 0, dodgeCd: 0, pendingHit: -1,
       elements: [],
       burn: 0, burnDps: 0, burnTick: 0, slow: 0, slowFactor: 0,   // estados por los magos
-      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0, xp: 0 },
+      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0, xp: 0, coins: 0, bestChain: 0 },
+      buffs: {}, chain: 0, chainTimer: 0,   // potenciadores activos y racha de golpes
       pendingCombo: null,
       connected: true, disconnectedAt: null,
       // Progresión (Fase 4)
@@ -371,6 +379,7 @@ export class Game {
   }
 
   healAndPlace(p) {
+    p.buffs = {}; p.chain = 0;
     p.down = false;
     p.hp = p.maxHp;
     p.reviveProgress = 0;
@@ -417,6 +426,7 @@ export class Game {
   damagePlayer(p, amount, from) {
     if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
     if (this.options.god && !p.bot) return false;   // modo prueba: invencible
+    if (hasShield(p)) { this.event('shielded', { id: p.id }); return false; }   // potenciador de escudo
     if (!from?.token) amount *= this.difficulty().dmg;   // golpes de esqueletos (no el fuego amigo)
     let blocked = false;
     if (p.act === 'block' && from) {
@@ -482,7 +492,7 @@ export class Game {
       }
     }
     e.hp -= amount;
-    if (attacker) attacker.stats.damage += amount;
+    if (attacker) { attacker.stats.damage += amount; if (!silent) addChain(this, attacker); }
     // Fase 2 del jefe a mitad de vida.
     if (e.bossDef && !e.enraged && e.hp > 0 && e.hp <= e.maxHp / 2) {
       e.enraged = true;
@@ -506,6 +516,7 @@ export class Game {
       // Si muere el jefe, sus zonas desaparecen.
       if (e.boss) this.zones = this.zones.filter((z) => z.owner !== e.id);
       this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss });
+      dropFromEnemy(this, e);
     }
   }
 
@@ -529,6 +540,7 @@ export class Game {
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
     this.updateZones(dt);
+    updateLoot(this, dt);
     this.updateRoomTransition();
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
@@ -610,7 +622,7 @@ export class Game {
       }
 
       // Movimiento
-      let speed = PLAYER.speed * p.mult.speed * (p.slow > 0 ? 1 - p.slowFactor : 1), mdx = dir.x, mdz = dir.z;
+      let speed = PLAYER.speed * p.mult.speed * buffSpeed(p) * (p.slow > 0 ? 1 - p.slowFactor : 1), mdx = dir.x, mdz = dir.z;
       if (p.act === 'dodge') {
         speed = COMBAT.dodgeSpeed;
         mdx = Math.sin(p.r); mdz = Math.cos(p.r);
@@ -651,7 +663,7 @@ export class Game {
     const combo = p.pendingCombo ? getCombo(p.pendingCombo.split('+')) : null;
     p.pendingCombo = null;
     const hits = [];
-    let damage = Math.round(cls.damage * p.mult.damage);
+    let damage = Math.round(cls.damage * p.mult.damage * buffDamage(p));
     // Golpe desde la sombra del pícaro: daño multiplicado y se acaba la sombra.
     if (p.shadowStrike) {
       damage *= SPECIALS.rogue.strikeMultiplier;
@@ -664,6 +676,7 @@ export class Game {
         this.damageEnemy(e, damage, p);
       }
     }
+    breakInArc(this, p, cls.range, inArc);
     if (combo) this.castCombo(p, combo, hits, comboKeyUsed);
     if (this.options.friendlyFire) {
       for (const o of this.players.values()) {
@@ -684,7 +697,7 @@ export class Game {
     const fx = Math.sin(p.r), fz = Math.cos(p.r);
     const alive = () => this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
     const ev = { id: p.id, effect: c.effect, name: c.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
-    const dmg = Math.round(c.damage * p.mult.damage);   // las mejoras de daño también cuentan
+    const dmg = Math.round(c.damage * p.mult.damage * buffDamage(p));   // las mejoras y la furia también cuentan
     const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, dmg, p, { pierce: true, elements }); extra?.(e); } };
     // Las áreas también pueden dar a los aliados si el anfitrión activó el fuego amigo.
     const hitFriends = (test) => {
@@ -913,6 +926,8 @@ export class Game {
     this.waveIdx = -1;
     this.phase = 'intermission';
     this.phaseTimer = WAVE.intermissionS;
+    this.pickups = [];
+    spawnBreakables(this);
     // Desconectados y rezagados aparecen en la entrada de la sala nueva.
     for (const p of this.players.values()) {
       if (p.z > edge + 0.5) Object.assign(p, this.spawnPointFor(p));
@@ -1060,8 +1075,9 @@ export class Game {
         revive: p.down ? n(p.reviveProgress / COMBAT.reviveTime) : 0,
         invuln: p.invuln > 0,
         elements: p.elements,
-        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow'].filter(Boolean),
+        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow', ...Object.keys(p.buffs)].filter(Boolean),
         level: p.prog.level,
+        chain: p.chain || undefined,
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
         id: e.id, type: e.type, name: e.name, boss: e.boss,
@@ -1075,6 +1091,8 @@ export class Game {
         id: z.id, shape: z.shape, x: n(z.x), z: n(z.z), r: z.r, ang: z.ang != null ? n(z.ang) : undefined,
         len: z.len, w: z.w, left: n(Math.max(0, z.left)), total: z.total,
       })),
+      pickups: this.pickups.map((it) => ({ id: it.id, kind: it.kind, x: n(it.x), z: n(it.z), blink: it.life < 3 || undefined })),
+      breakables: this.breakables.map((b) => ({ id: b.id, kind: b.kind, x: n(b.x), z: n(b.z) })),
       projectiles: this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
       events,
     };
