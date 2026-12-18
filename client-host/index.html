@@ -35,6 +35,7 @@
         <ul id="players"></ul>
         <label class="option"><input type="checkbox" id="ff"> Fuego amigo</label>
         <label class="option"><input type="checkbox" id="extra"> Plaza extra (<span id="limit">7</span> jugadores)</label>
+        <label class="option"><input type="checkbox" id="test"> Modo prueba (para probar solo)</label>
         <p class="hint">Pulsa <kbd>Enter</kbd> para empezar</p>
         <p class="sound-hint">Haz clic o pulsa una tecla para activar el sonido</p>
         <p class="keys"><kbd>P</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
@@ -91,5 +92,15 @@
   <div id="status" class="status">Conectando…</div>
 
   <script type="module" src="main.js"></script>
+  <!-- Modo prueba: chuleta de teclas siempre visible mientras esté activo -->
+  <div id="test-hud" class="hidden">
+    <b>🧪 Modo prueba</b>
+    <div><kbd>1</kbd>-<kbd>9</kbd> ir a la sala</div>
+    <div><kbd>N</kbd> acabar la oleada</div>
+    <div><kbd>G</kbd> invencible: <span id="god">no</span></div>
+    <div><kbd>B</kbd> añadir bot · <kbd>V</kbd> quitar bots</div>
+    <div><kbd>X</kbd> +3 puntos de mejora</div>
+    <small>En este modo no se guarda el progreso</small>
+  </div>
 </body>
 </html>

@@ -38,6 +38,7 @@ const net = connectHost({
 
 // ---------- Lobby ----------
 let gameState = 'lobby';
+let testMode = false;
 let knownPlayers = new Set();
 function renderLobby(msg) {
   // Sonidos: alguien entra o empieza la partida.
@@ -51,6 +52,10 @@ function renderLobby(msg) {
   $('url').textContent = msg.url;
   $('ff').checked = msg.options.friendlyFire;
   $('extra').checked = msg.maxPlayers === msg.maxPlayersLimit;
+  testMode = !!msg.options.testMode;
+  $('test').checked = testMode;
+  $('test-hud').classList.toggle('hidden', !testMode);
+  $('god').textContent = msg.options.god ? 'SÍ' : 'no';
   $('limit').textContent = msg.maxPlayersLimit;
   // Selector de red: solo si el PC tiene más de una IP posible.
   $('net-pick').classList.toggle('hidden', msg.ips.length < 2);
@@ -88,12 +93,19 @@ window.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && gameState !== 'playing') net.send(MSG.START);
   const k = e.key.toLowerCase();
   if (k === 'p' && gameState === 'playing') net.send(MSG.PAUSE);
+  // Atajos del modo prueba (el servidor los ignora si no está activo).
+  if (testMode) {
+    if (/^[1-9]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'room', room: Number(e.key) - 1 });
+    const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points' }[k];
+    if (cmd) net.send(MSG.TEST, { cmd });
+  }
   if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
   if (k === 'f') {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 });
+$('test').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'testMode', value: e.target.checked }));
 $('extra').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'extraSeat', value: e.target.checked }));
 $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
 $('ff').addEventListener('change', (e) => {

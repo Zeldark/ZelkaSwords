@@ -1,4 +1,5 @@
 // Punto de entrada: servidor web (Express), WebSocket y bucle de simulación.
+import { runTestCommand } from './testmode.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -142,6 +143,16 @@ wss.on('connection', (ws) => {
         game.options.maxPlayers = msg.value ? MAX_PLAYERS_LIMIT : MAX_PLAYERS;
         broadcastLobby();
       }
+      // Modo prueba: atajos para probar solo (ver server/testmode.js).
+      if (msg.t === MSG.SET_OPTION && msg.key === 'testMode') {
+        game.options.testMode = !!msg.value;
+        if (!game.options.testMode) { game.options.god = false; game.removeBots(); }
+        broadcastLobby();
+      }
+      if (msg.t === MSG.TEST && runTestCommand(game, msg.cmd, msg.room)) {
+        broadcastLobby();
+        broadcastPadState(true);
+      }
       if (msg.t === MSG.PAUSE) {
         game.setPaused(!game.paused);
         broadcastPadState(true);
@@ -220,6 +231,8 @@ setInterval(() => {
   for (const p of game.players.values()) {
     if (!p.dirty) continue;
     p.dirty = false;
+    // Los bots no se guardan, y en modo prueba tampoco (los puntos regalados no cuentan).
+    if (p.bot || game.options.testMode) continue;
     saveProfile(p.token, game.progressOf(p));
   }
   // Si alguien caducó tras desconectarse, actualizamos el lobby.
