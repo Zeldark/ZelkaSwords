@@ -37,6 +37,7 @@ test('libera el hueco tras RECONNECT_GRACE_S desconectado', () => {
 test('el joystick mueve al jugador y no sale de la sala', () => {
   const g = new Game();
   const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.breakables = [];   // las cajas salen al azar y a veces cortan el paso
   g.applyInput('tok', { mx: 1, my: 0 });
   for (let i = 0; i < 300; i++) g.tick(1 / 30);
   assert.ok(Math.abs(p.x) <= ARENA.width / 2 - PLAYER.radius + 1e-9);
