@@ -1,5 +1,7 @@
 # Conseguir los modelos de KayKit desde cero
 
+> **Ya hecho (18 dic):** la selección de packs está en `assets/kaykit/` y los personajes ya se ven en el juego. Catálogo en [assets.md](assets.md). Esta guía queda por si quieres añadir más.
+
 KayKit es de Kay Lousberg y se descarga gratis en itch.io, sin cuenta. Sus packs suelen ser CC0 (uso libre); **confírmalo en la página de cada pack** al descargar y apunta la fuente en [CREDITS.md](../CREDITS.md).
 
 1. Entra en <https://kaylousberg.itch.io> en el navegador del PC.

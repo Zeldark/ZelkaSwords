@@ -2,17 +2,17 @@
 
 Reparto de trabajo: **Claude Code** escribe y prueba el código. **ChatGPT** hace imágenes 2D (logo, iconos, fondos) e ideas y textos. Para **personajes 3D animados, KayKit** es mucho más fiable que cualquier generador de IA.
 
-| Necesitas | Herramienta | Nota |
+| Necesitas | Herramienta | Estado |
 | --- | --- | --- |
-| Logo, título e iconos de elementos | ChatGPT (imágenes) | Pide PNG con fondo transparente |
-| Fondos de menú y del mando | ChatGPT (imágenes) | Formato horizontal, sin texto |
-| Ideas: nombres, jefes, oleadas, frases | ChatGPT (texto) | Pide la respuesta en el formato de nuestros archivos |
-| Props sueltos (cofre, antorcha, estandarte) | Meshy, Tripo u otro texto a 3D | Revísalos: suelen salir con la malla sucia |
-| Personajes con animación | KayKit + Mixamo | No los generes con IA: saldrían sin esqueleto usable |
-| Efectos de sonido | Kenney (audio), freesound.org, Pixabay | ChatGPT no genera audio; mira la licencia de cada sonido |
-| Música | Pixabay Music | Apunta el crédito en CREDITS.md |
+| Logo, título e iconos de elementos | ChatGPT (imágenes) | **Pendiente, te toca a ti.** Prompts abajo; guárdalos en `assets/ui/` |
+| Fondos de menú y del mando | ChatGPT (imágenes) | **Pendiente, te toca a ti** (opcional) |
+| Ideas: nombres, jefes, oleadas, frases | ChatGPT (texto) | ✅ Hecho en `shared/content.js` (3 jefes, 15 oleadas, frases y premios). Usa los prompts de abajo si quieres más |
+| Props sueltos (cofre, antorcha, estandarte) | ~~Meshy, Tripo~~ | ✅ No hace falta: los traen Dungeon, Halloween y Holiday de KayKit |
+| Personajes con animación | KayKit | ✅ Hecho: Adventurers + Skeletons + Character Animations (sin Mixamo) |
+| Efectos de sonido | Sintetizados en el navegador | ✅ Hechos (`client-host/sfx.js`). Si quieres otros, pon `assets/audio/sfx-<nombre>.mp3` |
+| Música | Pixabay Music | **Pendiente, te toca a ti** (opcional): `assets/audio/music-lobby.mp3` y `music-battle.mp3`. Apunta el crédito en CREDITS.md |
 
-Guarda las imágenes en `assets/ui/`, los props en `assets/props/` y los sonidos en `assets/audio/`. Apunta cada uno en [CREDITS.md](../CREDITS.md) y luego pide a Claude Code que los use.
+Guarda las imágenes en `assets/ui/` y el audio en `assets/audio/` (nombres en [assets/audio/README.md](../assets/audio/README.md)). Apunta cada uno en [CREDITS.md](../CREDITS.md) y luego pide a Claude Code que los use.
 
 ## Contexto para pegar al empezar una conversación
 

@@ -1,33 +1,131 @@
-// Carga de modelos. Hasta tener KayKit en assets/kaykit/, se usan cápsulas de colores.
-// Para pasar a modelos reales solo hay que cambiar loadCharacterModel(): el resto del juego
-// trabaja con el Group que devuelve.
+// Carga de modelos KayKit (personajes, armas y animaciones).
+// El resto del juego solo usa loadCharacterModel(id): recibe un THREE.Group con
+// userData.mixer y userData.play(accion). Si un modelo no carga, se usa una cápsula.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CLASSES, PLAYER } from '/shared/config.js';
 
-// Devuelve un THREE.Group con el personaje de esa clase. `group.userData.mixer` quedará
-// disponible cuando haya animaciones (Fase 5).
-export async function loadCharacterModel(cls) {
-  const group = new THREE.Group();
-  const tint = new THREE.Color(CLASSES[cls]?.tint ?? '#cccccc');
+const BASE = '/assets/kaykit/';
+const loader = new GLTFLoader();
+const cache = new Map();          // ruta -> Promise<gltf>
+let defs = null;                  // shared/models.json
+let animMap = null;               // shared/animations.json
+let clipsPromise = null;          // Promise<Map(nombre -> AnimationClip)>
 
+function load(path) {
+  if (!cache.has(path)) cache.set(path, loader.loadAsync(BASE + path));
+  return cache.get(path);
+}
+
+async function loadDefs() {
+  if (!defs) {
+    [defs, animMap] = await Promise.all([
+      fetch('/shared/models.json').then((r) => r.json()),
+      fetch('/shared/animations.json').then((r) => r.json()),
+    ]);
+  }
+  return defs;
+}
+
+// Todas las animaciones de los archivos Rig_Medium, por nombre. Sirven para todos los
+// personajes KayKit porque comparten esqueleto.
+function loadClips() {
+  clipsPromise ??= loadDefs().then(async (d) => {
+    const clips = new Map();
+    for (const gltf of await Promise.all(d.animationFiles.map(load))) {
+      for (const clip of gltf.animations) if (!clips.has(clip.name)) clips.set(clip.name, clip);
+    }
+    return clips;
+  });
+  return clipsPromise;
+}
+
+// Empieza a descargar todo lo de los jugadores mientras se ve el lobby.
+export function preloadModels() {
+  return loadDefs().then((d) => Promise.all([
+    loadClips(),
+    ...Object.values(d.characters).flatMap((c) => [c.file, c.right, c.left].filter(Boolean).map(load)),
+  ])).catch((e) => console.warn('No se pudieron precargar los modelos', e));
+}
+
+function enableShadows(root) {
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+}
+
+// Devuelve un THREE.Group con el personaje (clase de jugador o tipo de enemigo).
+export async function loadCharacterModel(id) {
+  try {
+    const d = await loadDefs();
+    const def = d.characters[id];
+    if (!def) throw new Error(`Sin modelo para ${id}`);
+    const [gltf, clips] = await Promise.all([load(def.file), loadClips()]);
+    const model = cloneSkinned(gltf.scene);
+    enableShadows(model);
+
+    // Armas en las manos.
+    for (const [side, bone] of [['right', 'handslot.r'], ['left', 'handslot.l']]) {
+      if (!def[side]) continue;
+      const slot = model.getObjectByName(bone);
+      if (!slot) continue;
+      const weapon = (await load(def[side])).scene.clone();
+      enableShadows(weapon);
+      slot.add(weapon);
+    }
+
+    const group = new THREE.Group();
+    group.scale.setScalar(d.scale.character * (def.scale ?? 1));
+    group.add(model);
+
+    // Animaciones: el conjunto del personaje hereda de 'default'.
+    const names = { ...animMap.default, ...(animMap[def.animSet] ?? {}) };
+    const mixer = new THREE.AnimationMixer(model);
+    let current = null;
+    group.userData.mixer = mixer;
+    group.userData.play = (action, { once = false, fade = 0.15 } = {}) => {
+      const clip = clips.get(names[action]);
+      if (!clip) return;
+      const next = mixer.clipAction(clip);
+      if (current === next && !once) return;
+      next.reset();
+      next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat);
+      next.clampWhenFinished = once;
+      next.play();
+      if (current && current !== next) current.crossFadeTo(next, fade, false);
+      current = next;
+    };
+    group.userData.play('idle');
+    return group;
+  } catch (e) {
+    console.warn(`Usando cápsula para ${id}:`, e.message);
+    return capsule(id);
+  }
+}
+
+// Cápsula de color: plan B si falta un modelo.
+function capsule(id) {
+  const group = new THREE.Group();
   const body = new THREE.Mesh(
     new THREE.CapsuleGeometry(PLAYER.radius * 0.8, 0.9, 6, 12),
-    new THREE.MeshStandardMaterial({ color: tint, roughness: 0.6 }),
+    new THREE.MeshStandardMaterial({ color: CLASSES[id]?.tint ?? '#cccccc', roughness: 0.6 }),
   );
   body.position.y = 0.85;
   body.castShadow = true;
   group.add(body);
-
-  // "Nariz" para ver hacia dónde mira.
-  const nose = new THREE.Mesh(
-    new THREE.BoxGeometry(0.2, 0.2, 0.3),
-    new THREE.MeshStandardMaterial({ color: 0x222222 }),
-  );
-  nose.position.set(0, 1.2, PLAYER.radius * 0.8);
-  group.add(nose);
-
   group.userData.mixer = null;
+  group.userData.play = () => {};
   return group;
+}
+
+// Carga un objeto estático del escenario (sin animaciones). Devuelve null si falla.
+export async function loadProp(path) {
+  try {
+    const obj = (await load(path)).scene.clone();
+    enableShadows(obj);
+    return obj;
+  } catch {
+    return null;
+  }
 }
 
 // Anillo de color bajo los pies de cada jugador.
@@ -37,7 +135,7 @@ export function makeColorRing(hex) {
     new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide }),
   );
   ring.rotation.x = -Math.PI / 2;
-  ring.position.y = 0.02;
+  ring.position.y = 0.03;
   return ring;
 }
 
@@ -58,7 +156,7 @@ export function makeNameTag(text, hex) {
     map: new THREE.CanvasTexture(canvas), depthTest: false,
   }));
   sprite.scale.set(3, 0.75, 1);
-  sprite.position.y = 2.2;
+  sprite.position.y = 2.5;
   sprite.renderOrder = 10;
   return sprite;
 }

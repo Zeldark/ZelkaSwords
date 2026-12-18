@@ -2,9 +2,12 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { createScene } from './scene.js';
+import { unlockAudio, playSfx, playMusic } from './sfx.js';
+import { createScene, updateTorches } from './scene.js';
 import { connectHost } from './net.js';
-import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
+import { loadCharacterModel, makeColorRing, makeNameTag, preloadModels } from './models.js';
+
+preloadModels();
 
 const { renderer, scene, camera } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
@@ -24,7 +27,12 @@ const net = connectHost({
 
 // ---------- Lobby ----------
 let gameState = 'lobby';
+let knownPlayers = new Set();
 function renderLobby(msg) {
+  // Sonidos: alguien entra o empieza la partida.
+  for (const p of msg.players) if (!knownPlayers.has(p.id)) playSfx('join');
+  knownPlayers = new Set(msg.players.map((p) => p.id));
+  if (gameState === 'lobby' && msg.state === 'playing') { playSfx('start'); playMusic('battle'); }
   gameState = msg.state;
   $('qr').src = msg.qr;
   $('qr-small').src = msg.qr;
@@ -49,6 +57,14 @@ function renderLobby(msg) {
   $('lobby').classList.toggle('hidden', gameState !== 'lobby');
   $('corner-join').classList.toggle('hidden', gameState === 'lobby');
 }
+
+// El audio solo puede empezar tras una tecla o un clic del anfitrión.
+function onFirstGesture() {
+  unlockAudio();
+  if (gameState === 'lobby') playMusic('lobby');
+}
+window.addEventListener('pointerdown', onFirstGesture, { once: true });
+window.addEventListener('keydown', onFirstGesture, { once: true });
 
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && gameState === 'lobby') net.send(MSG.START);
@@ -107,7 +123,12 @@ function interpolate() {
   for (const [id, pb] of b.players) {
     const pa = a.players.get(id) ?? pb;
     const av = ensureAvatar(pb);
-    av.root.position.set(pa.x + (pb.x - pa.x) * t, 0, pa.z + (pb.z - pa.z) * t);
+    const nx = pa.x + (pb.x - pa.x) * t, nz = pa.z + (pb.z - pa.z) * t;
+    // Corre o está quieto según lo que se ha movido desde el último fotograma.
+    const moved = Math.hypot(nx - av.root.position.x, nz - av.root.position.z);
+    av.speed = (av.speed ?? 0) * 0.8 + (moved / Math.max(frameDt, 1e-3)) * 0.2;
+    av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
+    av.root.position.set(nx, 0, nz);
     if (av.model) av.model.rotation.y = lerpAngle(pa.r, pb.r, t);
     if (av.connected !== pb.connected && av.model) setFaded(av, !pb.connected);
   }
@@ -119,10 +140,13 @@ function interpolate() {
 
 // ---------- Bucle ----------
 const timer = new THREE.Timer();
+let frameDt = 1 / 60;
 renderer.setAnimationLoop((time) => {
   timer.update(time);
   const dt = timer.getDelta();
+  frameDt = dt;
   interpolate();
+  updateTorches(timer.getElapsed());
   for (const av of avatars.values()) av.model?.userData.mixer?.update(dt);
   renderer.render(scene, camera);
 });

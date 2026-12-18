@@ -1,0 +1,23 @@
+{
+  "_comment": "Qué modelo KayKit usa cada clase y cada enemigo, con sus armas. Rutas relativas a /assets/kaykit/. 'right'/'left' se enganchan a los huesos handslot.r / handslot.l.",
+  "scale": { "character": 0.75, "dungeon": 0.5 },
+  "animationFiles": [
+    "animations/Rig_Medium_General.glb",
+    "animations/Rig_Medium_MovementBasic.glb",
+    "animations/Rig_Medium_MovementAdvanced.glb",
+    "animations/Rig_Medium_CombatMelee.glb",
+    "animations/Rig_Medium_CombatRanged.glb",
+    "animations/Rig_Medium_Special.glb"
+  ],
+  "characters": {
+    "knight":    { "file": "adventurers/Knight.glb",    "right": "adventurers/sword_1handed.gltf", "left": "adventurers/shield_round.gltf" },
+    "barbarian": { "file": "adventurers/Barbarian.glb", "right": "adventurers/axe_1handed.gltf",   "left": "adventurers/shield_round_barbarian.gltf" },
+    "mage":      { "file": "adventurers/Mage.glb",      "right": "adventurers/staff.gltf",         "left": "adventurers/spellbook_open.gltf", "animSet": "mage" },
+    "rogue":     { "file": "adventurers/Rogue_Hooded.glb", "right": "adventurers/dagger.gltf",     "left": "adventurers/dagger.gltf", "animSet": "rogue" },
+
+    "skeleton_minion":  { "file": "skeletons/Skeleton_Minion.glb",  "right": "skeletons/Skeleton_Blade.gltf", "animSet": "skeleton" },
+    "skeleton_warrior": { "file": "skeletons/Skeleton_Warrior.glb", "right": "skeletons/Skeleton_Axe.gltf", "left": "skeletons/Skeleton_Shield_Small_A.gltf", "animSet": "skeleton" },
+    "skeleton_mage":    { "file": "skeletons/Skeleton_Mage.glb",    "right": "skeletons/Skeleton_Staff.gltf", "animSet": "skeleton" },
+    "skeleton_boss":    { "file": "skeletons/Skeleton_Warrior.glb", "right": "weapons/sword_E.gltf", "left": "skeletons/Skeleton_Shield_Large_A.gltf", "animSet": "skeleton", "scale": 1.1 }
+  }
+}

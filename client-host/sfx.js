@@ -1,0 +1,108 @@
+// Efectos de sonido sintetizados con Web Audio: no hacen falta archivos ni licencias.
+// Si más adelante metes sonidos de Kenney o freesound en assets/audio/sfx-<nombre>.mp3
+// (por ejemplo sfx-hit.mp3), se usan esos en lugar del sintetizado.
+// Y la música: assets/audio/music-lobby.mp3 y music-battle.mp3 (Pixabay Music).
+
+let ctx = null;
+const files = new Map(); // nombre -> AudioBuffer | null
+// Archivos de assets/audio que existen de verdad (lo dice el servidor).
+const available = fetch('/api/audio').then((r) => r.json()).then((l) => new Set(l)).catch(() => new Set());
+
+// Los navegadores solo dejan sonar audio tras un clic o una tecla: llama a esto entonces.
+export function unlockAudio() {
+  ctx ??= new AudioContext();
+  if (ctx.state === 'suspended') ctx.resume();
+  for (const name of Object.keys(SYNTH)) tryLoad(name);
+}
+
+async function tryLoad(name) {
+  if (files.has(name)) return;
+  files.set(name, null);
+  if (!(await available).has(`sfx-${name}.mp3`)) return;
+  try {
+    const res = await fetch(`/assets/audio/sfx-${name}.mp3`);
+    if (res.ok) files.set(name, await ctx.decodeAudioData(await res.arrayBuffer()));
+  } catch { /* sin archivo: se usa el sintetizado */ }
+}
+
+export function playSfx(name, volume = 0.5) {
+  if (!ctx) return;
+  const buf = files.get(name);
+  if (buf) {
+    const src = ctx.createBufferSource();
+    const g = ctx.createGain();
+    g.gain.value = volume;
+    src.buffer = buf;
+    src.connect(g).connect(ctx.destination);
+    src.start();
+    return;
+  }
+  SYNTH[name]?.(volume);
+}
+
+// ---------- Piezas del sintetizador ----------
+function tone(type, f0, f1, dur, vol, delay = 0) {
+  const t = ctx.currentTime + delay;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(f0, t);
+  o.frequency.exponentialRampToValueAtTime(Math.max(f1, 1), t + dur);
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + dur + 0.02);
+}
+
+function noise(dur, vol, { freq = 1000, q = 1, type = 'bandpass', sweepTo = null, delay = 0 } = {}) {
+  const t = ctx.currentTime + delay;
+  const len = Math.ceil(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const f = ctx.createBiquadFilter();
+  f.type = type;
+  f.Q.value = q;
+  f.frequency.setValueAtTime(freq, t);
+  if (sweepTo) f.frequency.exponentialRampToValueAtTime(sweepTo, t + dur);
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t);
+}
+
+const SYNTH = {
+  join: (v) => { tone('triangle', 523, 523, 0.12, v * 0.5); tone('triangle', 784, 784, 0.18, v * 0.5, 0.1); },
+  start: (v) => { [392, 523, 659, 784].forEach((f, i) => tone('square', f, f, 0.15, v * 0.25, i * 0.09)); },
+  swing: (v) => noise(0.18, v * 0.6, { freq: 600, sweepTo: 3000, q: 2 }),
+  hit: (v) => { noise(0.08, v * 0.8, { freq: 2500, q: 0.8 }); tone('sine', 180, 60, 0.12, v * 0.7); },
+  block: (v) => { tone('square', 900, 700, 0.12, v * 0.25); tone('triangle', 1400, 1100, 0.2, v * 0.2); },
+  dodge: (v) => noise(0.22, v * 0.5, { freq: 300, sweepTo: 1500, q: 1.5 }),
+  fire: (v) => noise(0.5, v * 0.6, { freq: 400, sweepTo: 150, type: 'lowpass' }),
+  ice: (v) => { [1800, 2400, 3100].forEach((f, i) => tone('sine', f, f * 0.98, 0.25, v * 0.2, i * 0.04)); },
+  lightning: (v) => { noise(0.25, v * 0.7, { freq: 5000, sweepTo: 800, q: 0.5, type: 'highpass' }); tone('sawtooth', 120, 40, 0.3, v * 0.3); },
+  earth: (v) => { tone('sine', 90, 35, 0.45, v * 0.9); noise(0.3, v * 0.4, { freq: 200, type: 'lowpass' }); },
+  enemyDeath: (v) => { [600, 450, 300].forEach((f, i) => tone('square', f, f * 0.9, 0.06, v * 0.2, i * 0.05)); },
+  playerDown: (v) => tone('triangle', 440, 110, 0.6, v * 0.4),
+  revive: (v) => { [330, 440, 554, 659].forEach((f, i) => tone('triangle', f, f, 0.12, v * 0.35, i * 0.07)); },
+  levelUp: (v) => { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, 0.12, v * 0.2, i * 0.08)); },
+  bossRoar: (v) => { tone('sawtooth', 110, 55, 1.0, v * 0.4); noise(1.0, v * 0.3, { freq: 300, type: 'lowpass' }); },
+};
+
+// ---------- Música (opcional) ----------
+const music = {};
+export async function playMusic(which) {
+  if (!ctx || !(await available).has(`music-${which}.mp3`)) return;
+  for (const [name, el] of Object.entries(music)) if (name !== which) el.pause();
+  if (!music[which]) {
+    const el = new Audio(`/assets/audio/music-${which}.mp3`);
+    el.loop = true;
+    el.volume = 0.35;
+    music[which] = el;
+  }
+  music[which]?.play().catch(() => {});
+}

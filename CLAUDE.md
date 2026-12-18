@@ -9,7 +9,7 @@ Juego cooperativo local: el PC (navegador, Three.js) es la pantalla y los móvil
 - Servidor autoritativo: el móvil solo envía inputs, nunca posiciones. Cualquier mensaje nuevo se añade a `shared/protocol.js` y a la tabla del README.
 - En los datos de un mensaje no uses un campo llamado `t`: está reservado para el tipo.
 - Los personajes se crean solo con `loadCharacterModel(clase)` (client-host/models.js); el resto del código no sabe si es cápsula o modelo KayKit.
-- Combos en `shared/combos.js`, animaciones en `shared/animations.json`. Ajustes de juego ahí, no repartidos por el código.
+- Combos en `shared/combos.js`, modelos por clase/enemigo en `shared/models.json`, animaciones en `shared/animations.json`, jefes/oleadas/frases en `shared/content.js`. Catálogo de assets en `docs/assets.md`. Ajustes de juego ahí, no repartidos por el código.
 - Sin dependencias nuevas salvo que simplifiquen de verdad. Código sencillo y comentado en español.
 - No toques la conexión por QR para recortar tiempo: si una fase se alarga, recorta jefes o efectos.
 - Antes de dar una fase por buena: `npm test` en verde. Añade tests de la lógica nueva en `test/`.

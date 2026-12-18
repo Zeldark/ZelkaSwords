@@ -1,18 +1,28 @@
 {
-  "_comment": "Mapa de acciones del juego a nombres de animación de cada .glb. Rellénalo con la salida de `npm run inspect-glb`.",
+  "_comment": "Acción del juego -> nombre de animación de los archivos Rig_Medium (salen de `npm run inspect-glb -- assets/kaykit/animations`). Cada conjunto hereda de 'default' lo que no defina.",
   "default": {
-    "idle": "Idle",
+    "idle": "Idle_A",
     "run": "Running_A",
-    "attack": "1H_Melee_Attack_Slice_Diagonal",
-    "block": "Blocking",
+    "attack": "Melee_1H_Attack_Chop",
+    "block": "Melee_Blocking",
+    "dodge": "Dodge_Forward",
     "hit": "Hit_A",
-    "death": "Death_A"
+    "death": "Death_A",
+    "cast": "Ranged_Magic_Shoot",
+    "spawn": "Spawn_Ground"
   },
-  "knight": {},
-  "barbarian": {},
-  "mage": {},
-  "rogue": {},
-  "skeleton_minion": {},
-  "skeleton_warrior": {},
-  "skeleton_mage": {}
+  "mage": {
+    "attack": "Ranged_Magic_Spellcasting",
+    "cast": "Ranged_Magic_Summon"
+  },
+  "rogue": {
+    "attack": "Melee_Dualwield_Attack_Slice"
+  },
+  "skeleton": {
+    "idle": "Skeletons_Idle",
+    "run": "Skeletons_Walking",
+    "spawn": "Skeletons_Spawn_Ground",
+    "death": "Skeletons_Death",
+    "taunt": "Skeletons_Taunt"
+  }
 }
