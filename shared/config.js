@@ -49,12 +49,17 @@ export const PLAYER_COLORS = [
 // Clases jugables. Se pueden repetir entre jugadores.
 // `tint` es el color de la cápsula provisional hasta tener los modelos KayKit.
 // hp: vida; damage: daño por golpe; range: alcance del arma; attackCd: segundos entre golpes.
+// Cada clase ataca a su manera (attack):
+//  - melee: golpe delante en un arco de arcDeg grados y alcance `range`.
+//  - fireball: bola que vuela (shotSpeed) y explota al chocar, dañando en un radio `blastR`.
+//  - arrow: flecha rápida que da al primero que toca (atraviesa a `pierce` más).
+// `range` en los de distancia es lo lejos que llega el disparo (y hasta dónde apunta solo).
+// attackCd bajito a propósito: la gracia es machacar el botón.
 export const CLASSES = {
-  // attackCd bajito a propósito: la gracia es machacar el botón y soltar muchos espadazos.
-  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22 },
-  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 110, damage: 19, range: 1.8, attackCd: 0.3 },
-  mage:      { label: 'Mago',      tint: '#6a5acd', hp: 85,  damage: 12, range: 2.4, attackCd: 0.26 },
-  rogue:     { label: 'Pícaro',    tint: '#2f4f4f', hp: 95,  damage: 10, range: 1.5, attackCd: 0.16 },
+  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22, attack: 'melee', arcDeg: 120 },
+  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 115, damage: 24, range: 2.2, attackCd: 0.42, attack: 'melee', arcDeg: 200 },
+  mage:      { label: 'Maga',      tint: '#6a5acd', hp: 85,  damage: 15, range: 11,  attackCd: 0.36, attack: 'fireball', shotSpeed: 13, blastR: 1.7 },
+  rogue:     { label: 'Arquero',   tint: '#2f6f3f', hp: 95,  damage: 10, range: 13,  attackCd: 0.2,  attack: 'arrow', shotSpeed: 22, pierce: 1 },
 };
 
 // Combate de los jugadores (Fase 2).

@@ -55,16 +55,8 @@
       <span class="stick-hint">Mover</span>
     </div>
 
-    <!-- Elementos: hasta 2 en cola y luego Atacar lanza el combo -->
-    <div id="elements">
-      <div id="queue"></div>
-      <div class="el-row">
-        <button data-el="fire" class="el fire" aria-label="Fuego"></button>
-        <button data-el="ice" class="el ice" aria-label="Hielo"></button>
-        <button data-el="lightning" class="el lightning" aria-label="Rayo"></button>
-        <button data-el="earth" class="el earth" aria-label="Tierra"></button>
-      </div>
-    </div>
+    <!-- Sin elementos: cada clase ataca a su manera (espada, hacha, bolas de fuego, flechas) -->
+    <div id="queue" hidden></div>
 
     <div id="actions">
       <button data-btn="special" class="act special"><i class="ico"></i><span id="special-name">Especial</span><i id="special-cd"></i></button>

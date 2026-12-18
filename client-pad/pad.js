@@ -2,7 +2,7 @@
 // Solo envía inputs al servidor; nunca posiciones.
 import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
-import { STATS, LOCKED_COMBOS } from '/shared/skills.js';
+import { STATS } from '/shared/skills.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
 
@@ -144,11 +144,6 @@ function renderSkills() {
     const rank = st.skills?.[key] ?? 0;
     rows.push(skillRow(`${s.label} +${Math.round(s.per * 100)} %`, '●'.repeat(rank) + '○'.repeat(s.max - rank),
       key, rank < s.max && st.points > 0 && st.canSpend, rank >= s.max));
-  }
-  for (const key of LOCKED_COMBOS) {
-    const owned = st.unlocks?.includes(key);
-    const label = key.split('+').map((el) => ELEMENTS[el].label).join(' + ');
-    rows.push(skillRow(`Combo: ${COMBOS[key].name}`, label, `combo:${key}`, !owned && st.points > 0 && st.canSpend, owned));
   }
   $('skills-list').replaceChildren(...rows);
 }

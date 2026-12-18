@@ -1,7 +1,7 @@
 // Jugadores, esqueletos y proyectiles en la escena: crea los modelos, interpola posiciones
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
-import { PLAYER_COLORS } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES } from '/shared/config.js';
 import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
@@ -292,7 +292,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     m.position.set(lerp(pa.x, pb.x, t), 1.1, lerp(pa.z, pb.z, t));
     if (pb.kind === 'arrow' && (pb.x !== pa.x || pb.z !== pa.z)) m.rotation.y = Math.atan2(pb.x - pa.x, pb.z - pa.z);
   }
-  for (const [id, m] of projectiles) if (!b.projectiles.has(id)) { scene.remove(m); m.traverse((o) => o.material?.dispose()); projectiles.delete(id); }
+  for (const [id, m] of projectiles) if (!b.projectiles.has(id)) { scene.remove(m); m.traverse((o) => { if (o.material && o.material !== arrowMat) o.material.dispose(); }); projectiles.delete(id); }
 
   // Números flotantes
   for (let i = floaters.length - 1; i >= 0; i--) {
@@ -316,8 +316,10 @@ export function handleActorEvent(scene, ev, now) {
   switch (ev.k) {
     case 'attack':
       if (p) {
-        playOnce(p, 'attack', now, false, 2.5);   // acelerada: se machaca el botón
-        swingArc(p.root.position.x, p.root.position.z, p.model?.rotation.y ?? 0, ev.combo);
+        // Los de distancia (maga, arquero) disparan: sin arco de espadazo y animación menos acelerada.
+        const ranged = CLASSES[p.key]?.attack === 'fireball' || CLASSES[p.key]?.attack === 'arrow';
+        playOnce(p, 'attack', now, false, ranged ? 1.8 : p.key === 'barbarian' ? 1.8 : 2.5);
+        if (!ranged) swingArc(p.root.position.x, p.root.position.z, p.model?.rotation.y ?? 0, ev.combo, p.key === 'barbarian');
       }
       break;
     case 'dodge': if (p) playOnce(p, 'dodge', now); break;

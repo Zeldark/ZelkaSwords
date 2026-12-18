@@ -5,7 +5,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
@@ -84,6 +84,7 @@ export class Game {
     this.spawnQueue = [];
     this.spawnTimer = 0;
     this.pickups = [];               // monedas, pociones y potenciadores en el suelo
+    this.shots = [];                 // disparos de los jugadores (bolas de fuego y flechas)
     spawnBreakables(this);           // cajas y barriles
   }
 
@@ -539,6 +540,7 @@ export class Game {
     this.updateWaves(dt);
     this.updateEnemies(dt);
     this.updateProjectiles(dt);
+    this.updateShots(dt);
     this.updateZones(dt);
     updateLoot(this, dt);
     this.updateRoomTransition();
@@ -670,8 +672,18 @@ export class Game {
       p.shadowStrike = false;
       p.shadow = 0;
     }
+    if (cls.attack === 'fireball' || cls.attack === 'arrow') {
+      // A distancia: sale un disparo hacia donde mira (el apuntado automático ya lo ha girado).
+      this.shots.push({
+        id: this.nextId++, owner: p, kind: cls.attack, x: p.x + Math.sin(p.r) * 0.6, z: p.z + Math.cos(p.r) * 0.6,
+        vx: Math.sin(p.r) * cls.shotSpeed, vz: Math.cos(p.r) * cls.shotSpeed, ttl: cls.range / cls.shotSpeed,
+        damage, pierce: cls.pierce ?? 0, hit: new Set(),
+      });
+      this.event('shoot', { id: p.id, kind: cls.attack });
+      return;
+    }
     for (const e of this.enemies) {
-      if (e.hp > 0 && inArc(p.x, p.z, p.r, e.x, e.z, cls.range + ENEMIES[e.type].radius, COMBAT.attackArcDeg)) {
+      if (e.hp > 0 && inArc(p.x, p.z, p.r, e.x, e.z, cls.range + ENEMIES[e.type].radius, cls.arcDeg ?? COMBAT.attackArcDeg)) {
         hits.push(e);
         this.damageEnemy(e, damage, p);
       }
@@ -1050,6 +1062,47 @@ export class Game {
     this.projectiles = this.projectiles.filter((b) => b.ttl > 0);
   }
 
+  // Disparos de los jugadores: la flecha da al primero que toca (y atraviesa `pierce` más);
+  // la bola de fuego explota al chocar (o al llegar al final) y daña en un radio.
+  updateShots(dt) {
+    for (const b of this.shots) {
+      b.x += b.vx * dt;
+      b.z += b.vz * dt;
+      b.ttl -= dt;
+      const cls = CLASSES[b.owner.cls];
+      // Los muros paran el disparo (la bola de fuego explota contra ellos).
+      if (Math.abs(b.x) > ARENA.width / 2 || Math.abs(b.z - this.roomZ) > ARENA.depth / 2) {
+        if (b.kind === 'arrow') { b.ttl = 0; continue; }
+        b.ttl = Math.min(b.ttl, 0.0001);
+      }
+      // Las cajas paran el disparo (y se rompen).
+      if (this.breakables.some((o) => Math.hypot(o.x - b.x, o.z - b.z) < LOOT.breakables.radius + 0.2)) {
+        breakInArc(this, { x: b.x - b.vx * 0.05, z: b.z - b.vz * 0.05, r: Math.atan2(b.vx, b.vz) }, 0.6, inArc);
+        if (b.kind === 'arrow') { b.ttl = 0; continue; }
+        b.ttl = Math.min(b.ttl, 0.0001);
+      }
+      for (const e of this.enemies) {
+        if (b.ttl <= 0 || e.hp <= 0 || b.hit.has(e) || e.state === 'spawn') continue;
+        if (Math.hypot(e.x - b.x, e.z - b.z) > ENEMIES[e.type].radius + 0.3) continue;
+        if (b.kind === 'arrow') {
+          b.hit.add(e);
+          this.damageEnemy(e, b.damage, b.owner);
+          if (b.hit.size > b.pierce) b.ttl = 0;
+        } else {
+          b.ttl = Math.min(b.ttl, 0.0001);   // la bola explota aquí
+        }
+      }
+      if (b.kind === 'fireball' && b.ttl <= 0.0001) {
+        for (const e of this.enemies) {
+          if (e.hp > 0 && Math.hypot(e.x - b.x, e.z - b.z) <= cls.blastR + ENEMIES[e.type].radius) this.damageEnemy(e, b.damage, b.owner);
+        }
+        this.event('explode', { x: +b.x.toFixed(2), z: +b.z.toFixed(2), r: cls.blastR });
+        b.ttl = 0;
+      }
+    }
+    this.shots = this.shots.filter((b) => b.ttl > 0);
+  }
+
   // ---------- Lo que se envía ----------
 
   snapshot() {
@@ -1093,7 +1146,11 @@ export class Game {
       })),
       pickups: this.pickups.map((it) => ({ id: it.id, kind: it.kind, x: n(it.x), z: n(it.z), blink: it.life < 3 || undefined })),
       breakables: this.breakables.map((b) => ({ id: b.id, kind: b.kind, x: n(b.x), z: n(b.z) })),
-      projectiles: this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
+      projectiles: [
+        ...this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
+        // Disparos de los jugadores: la bola de fuego se dibuja como un orbe de fuego.
+        ...this.shots.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind === 'arrow' ? 'arrow' : 'orb', el: b.kind === 'fireball' ? 'fire' : undefined, mine: true })),
+      ],
       events,
     };
   }

@@ -34,7 +34,7 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 ## Cómo se juega (para explicarlo en 1 minuto)
 
 - **Joystick** a la izquierda para moverte. **Atacar**, **Bloquear** (mantén), **Esquivar** y **Especial** a la derecha.
-- Arriba, 4 elementos. Pulsa 1 o 2 y luego **Atacar**: sale un combo. Fuego quema, hielo ralentiza, rayo salta entre enemigos y tierra empuja. Dos juntos hacen cosas más gordas.
+- Cada clase ataca a su manera con **Atacar**: el **Caballero** con espada y escudo, el **Bárbaro** con un hacha que barre todo lo de delante, la **Maga** lanza bolas de fuego que explotan y el **Arquero** dispara flechas. Los de distancia apuntan solos al esqueleto más cercano.
 - **Círculo rojo** bajo un esqueleto: va a pegar. **Suelo rojo** que se llena: ataque de jefe, sal de ahí o esquiva al final.
 - Si caes, un amigo se queda 3 segundos a tu lado y te levanta.
 - Entre oleadas, si tienes una **★** arriba en el móvil, gasta tus puntos en mejoras.

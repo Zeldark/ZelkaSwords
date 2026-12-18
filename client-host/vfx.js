@@ -146,11 +146,13 @@ export function comboColor(combo) {
 }
 
 // Arco del espadazo delante del jugador.
-export function swingArc(x, z, r, combo) {
+export function swingArc(x, z, r, combo, wide = false) {
   if (!scene) return;
   const color = comboColor(combo);
+  // El bárbaro barre mucho más ancho (y más lejos) con el hacha a dos manos.
+  const half = wide ? (Math.PI * 5) / 9 : Math.PI / 3;
   const m = new THREE.Mesh(
-    new THREE.RingGeometry(0.7, 1.7, 24, 1, -Math.PI / 3, (Math.PI * 2) / 3),
+    new THREE.RingGeometry(0.7, wide ? 2.2 : 1.7, 24, 1, -half, half * 2),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity: combo ? 0.85 : 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   m.rotation.x = -Math.PI / 2;
@@ -303,6 +305,15 @@ export function zoneHitFx(ev) {
       burst(ev.x + Math.sin(ev.ang) * d, 0.5, ev.z + Math.cos(ev.ang) * d, { count: 4, color: '#c77dff', speed: 1.5, up: 2, life: 0.45 });
     }
   }
+}
+
+// Explosión de la bola de fuego de la maga.
+export function fireballFx(ev) {
+  if (!scene) return;
+  flatRing(ev.x, ev.z, 0.2, '#ff8a3d', { grow: ev.r * 2.2, life: 0.35, width: 0.3 });
+  sphere(ev.x, 0.8, ev.z, 0.5, '#ff6a00', { life: 0.3, grow: ev.r * 2.4, opacity: 0.7 });
+  burst(ev.x, 0.8, ev.z, { count: 22, color: '#ffb347', speed: 4, up: 3, life: 0.45, size: 0.5 });
+  flash(ev.x, 1.2, ev.z, '#ff8a3d', 14, 0.2);
 }
 
 // Teletransporte de la Archimaga: humo donde estaba y donde aparece.
