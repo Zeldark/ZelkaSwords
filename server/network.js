@@ -1,6 +1,7 @@
 // Utilidades de red: IP de la red local y primer puerto libre.
 import os from 'node:os';
 import net from 'node:net';
+import { exec } from 'node:child_process';
 
 // Adaptadores que NO son la wifi/ethernet real (WSL, VirtualBox, Docker, VPN...).
 const VIRTUAL_IFACE = /(vethernet|wsl|virtualbox|vbox|vmware|vmnet|docker|br-|veth|virbr|hyper-?v|tailscale|zerotier|wireguard|wg\d|tun|tap|utun|vpn|hamachi|loopback|bluetooth)/i;
@@ -13,20 +14,36 @@ function ipScore(ip) {
   return 0;
 }
 
-// Devuelve la IPv4 de la red local más probable. Se puede forzar con la variable HOST_IP.
-export function getLanIp() {
-  if (process.env.HOST_IP) return process.env.HOST_IP;
+// Todas las IPv4 de red local, de más a menos probable: wifi/ethernet de casa primero
+// y los adaptadores virtuales (WSL, VirtualBox, Docker, VPN...) al final.
+// HOST_IP fuerza una IP concreta (va la primera).
+export function getLanIps() {
   const candidates = [];
   for (const [name, addrs] of Object.entries(os.networkInterfaces())) {
-    if (VIRTUAL_IFACE.test(name)) continue;
     for (const a of addrs ?? []) {
       if (a.family !== 'IPv4' && a.family !== 4) continue;
       if (a.internal || a.address.startsWith('169.254.')) continue;
-      candidates.push({ name, ip: a.address, score: ipScore(a.address) });
+      const score = ipScore(a.address) - (VIRTUAL_IFACE.test(name) ? 100 : 0);
+      candidates.push({ name, ip: a.address, score });
     }
   }
   candidates.sort((x, y) => y.score - x.score);
-  return candidates[0]?.ip ?? '127.0.0.1';
+  const ips = candidates.map((c) => c.ip);
+  if (process.env.HOST_IP) ips.unshift(process.env.HOST_IP);
+  const unique = [...new Set(ips)];
+  return unique.length ? unique : ['127.0.0.1'];
+}
+
+// La IP más probable de la red local (la que sale en el QR al arrancar).
+export function getLanIp() {
+  return getLanIps()[0];
+}
+
+// Abre el navegador del sistema (lo usan Jugar.bat e iniciar-mac.command con ABRIR=1).
+export function openBrowser(url) {
+  const cmd = process.platform === 'win32' ? `start "" "${url}"`
+    : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => {});
 }
 
 // Intenta escuchar en `port`; si está ocupado, prueba el siguiente (hasta 20 intentos).

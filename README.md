@@ -6,29 +6,41 @@ Juego cooperativo local de acción isométrica 3D con espadas y magia elemental 
 - Servidor autoritativo en Node.js; el móvil solo envía inputs.
 - Personajes provisionales con cápsulas de colores; los modelos KayKit se añaden en la Fase 5 sin tocar la lógica.
 
-## Arrancar
+## Cómo jugar en la fiesta (Windows + wifi de casa)
 
-Necesitas [Node.js](https://nodejs.org) 20 o superior.
+El PC hace de servidor y de pantalla grande (conéctalo a la tele por HDMI). Los móviles se conectan por la wifi de casa; no hace falta internet durante la partida.
+
+1. Necesitas [Node.js](https://nodejs.org) instalado (botón **LTS**, *Siguiente* en todo). Una sola vez por PC.
+2. Descarga el juego: en GitHub, botón verde **Code → Download ZIP**, y descomprímelo (por ejemplo en el Escritorio).
+3. Haz doble clic en **`Jugar.bat`** (en Mac: clic derecho en `iniciar-mac.command` → **Abrir**). La primera vez instala lo necesario (hace falta internet solo esa vez, 1-2 min).
+4. Se abre el navegador con el QR. Si Windows pregunta por el Firewall, marca **Redes privadas** y pulsa **Permitir**. Pon el navegador en pantalla completa con F11.
+5. Cada jugador, conectado a la **misma wifi**, escanea el QR con el móvil, elige **Nuevo personaje** (o **Continuar** si ya jugó), nombre y clase.
+6. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina.
+
+No cierres la ventana negra mientras jugáis: es el servidor. Para terminar, ciérrala.
+
+**Para jugar a la última versión**, descarga otra vez el ZIP de GitHub y usa la carpeta nueva. Los personajes no se pierden: se guardan fuera de la carpeta del juego (en Windows en `%APPDATA%\ZelkaSwords`, en Mac en `~/.zelkaswords`).
+
+Si los móviles no cargan la página: comprueba que están en la misma wifi (no en datos móviles ni en la red de invitados) y, si el PC tiene varias redes, elige otra en el desplegable **«¿Los móviles no conectan? Prueba otra red»** que sale bajo el QR. Más soluciones en [Problemas de red](#problemas-de-red).
+
+Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se actualiza solo.
+
+## Desarrollo
 
 ```bash
 npm install
-npm start
+npm start          # servidor + pantalla + mandos
+npm test           # tests de la lógica del servidor
 ```
-
-1. Abre en el PC la dirección que aparece como **Pantalla** (`http://localhost:3000`) y ponla en pantalla completa (F11).
-2. Escanea el QR con el móvil (o escribe la URL que aparece debajo). El móvil y el PC tienen que estar en la **misma wifi**.
-3. Elige **Nuevo personaje** (o **Continuar** si ya jugaste), nombre y clase.
-4. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina.
-
-Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se actualiza solo. Puedes forzar la IP del QR con `HOST_IP=192.168.1.50 npm start` si detecta una interfaz equivocada.
-
-### Comandos
 
 | Comando | Qué hace |
 | --- | --- |
 | `npm start` | Arranca el servidor, la pantalla y los mandos |
+| `npm test` | Tests rápidos de la lógica (jugadores, reconexión, protocolo, combos) |
 | `npm run bots -- 7` | Conecta 7 móviles falsos que se mueven y atacan (prueba de carga) |
 | `npm run inspect-glb -- assets/kaykit` | Lista mallas y animaciones de cada `.glb` |
+
+Variables de entorno: `PORT` (puerto inicial, 3000 por defecto), `HOST_IP` (fuerza la IP del QR), `DATA_DIR` (carpeta de los personajes) y `ABRIR=1` (abre el navegador al arrancar; lo usan los lanzadores).
 
 ## Problemas de red
 
@@ -48,13 +60,16 @@ Después vuelve a arrancar `npm start` para que el QR muestre la IP nueva.
 ## Estructura
 
 ```
+Jugar.bat      Lanzador para Windows (doble clic)
+iniciar-mac.command  Lanzador para Mac
 server/        Servidor: Express, WebSocket, simulación a 30 Hz, persistencia
 client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR
 client-pad/    Mando del móvil: HTML/CSS/JS puro, joystick y botones táctiles
 shared/        Config, protocolo, combos y mapa de animaciones (lo usan servidor y clientes)
 assets/        kaykit/ (modelos 3D) y ui/ (logo, iconos)
-data/          players.json con los personajes guardados (no se sube a git)
+data/          Vacía. Los personajes se guardan fuera del juego (ver «Cómo jugar en la fiesta»)
 scripts/       bots.mjs e inspect-glb.mjs
+test/          Tests (npm test)
 docs/          Prompt para Claude Code, guía de modelos KayKit y guía para ChatGPT y otras IA
 ```
 
@@ -70,11 +85,12 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }` (Fase 3) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire', value }` |
+| PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |
 | servidor → móvil | `joined` | `{ id, colorIndex, name, cls }` |
 | servidor → móvil | `rejected` | `{ reason }` (partida llena, abierto en otra pestaña) |
 | servidor → móvil | `pad_state` | `{ state: 'lobby' \| 'playing', elements }` |
-| servidor → PC | `lobby` | `{ url, qr, state, maxPlayers, options, players }` |
+| servidor → PC | `lobby` | `{ url, qr, ip, ips, state, maxPlayers, options, players }` |
 | servidor → PC | `snapshot` | `{ time, players: [{ id, x, z, r, colorIndex, name, cls, connected }] }` a 20 Hz |
 | ambos | `ping` / `pong` | `{ c }` |
 

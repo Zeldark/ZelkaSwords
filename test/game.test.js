@@ -1,0 +1,70 @@
+// Tests rápidos de la lógica del servidor. Ejecuta: npm test
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Game } from '../server/game.js';
+import { MAX_PLAYERS, ARENA, PLAYER, RECONNECT_GRACE_S, stickToWorld } from '../shared/config.js';
+import { MSG, encode, decode } from '../shared/protocol.js';
+import { comboKey, getCombo } from '../shared/combos.js';
+
+test('admite hasta MAX_PLAYERS con colores distintos y rechaza el siguiente', () => {
+  const g = new Game();
+  const colors = new Set();
+  for (let i = 0; i < MAX_PLAYERS; i++) colors.add(g.addPlayer(`t${i}`, { name: `J${i}`, cls: 'mage' }).colorIndex);
+  assert.equal(colors.size, MAX_PLAYERS);
+  assert.equal(g.addPlayer('extra', { name: 'X', cls: 'mage' }), null);
+});
+
+test('al reconectar con el mismo token recupera id y color', () => {
+  const g = new Game();
+  const a = g.addPlayer('tok', { name: 'Ana', cls: 'rogue' });
+  g.setDisconnected('tok');
+  const b = g.addPlayer('tok', { name: 'Ana', cls: 'rogue' });
+  assert.equal(b.id, a.id);
+  assert.equal(b.colorIndex, a.colorIndex);
+  assert.equal(b.connected, true);
+});
+
+test('libera el hueco tras RECONNECT_GRACE_S desconectado', () => {
+  const g = new Game();
+  g.addPlayer('tok', { name: 'Ana', cls: 'rogue' });
+  g.setDisconnected('tok');
+  g.tick(0.1);
+  g.time += RECONNECT_GRACE_S;
+  g.tick(0.1);
+  assert.equal(g.players.size, 0);
+});
+
+test('el joystick mueve al jugador y no sale de la sala', () => {
+  const g = new Game();
+  const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.applyInput('tok', { mx: 1, my: 0 });
+  for (let i = 0; i < 300; i++) g.tick(1 / 30);
+  assert.ok(Math.abs(p.x) <= ARENA.width / 2 - PLAYER.radius + 1e-9);
+  assert.ok(Math.abs(p.z) <= ARENA.depth / 2 - PLAYER.radius + 1e-9);
+  assert.ok(p.x > 0, 'derecha en el joystick va hacia +x');
+});
+
+test('el input se normaliza y no acepta posiciones', () => {
+  const g = new Game();
+  const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.applyInput('tok', { mx: 5, my: 5, x: 100, z: 100 });
+  assert.ok(Math.hypot(p.input.mx, p.input.my) <= 1 + 1e-9);
+  assert.notEqual(p.x, 100);
+});
+
+test('stickToWorld conserva la longitud del vector', () => {
+  const d = stickToWorld(0.6, 0.8);
+  assert.ok(Math.abs(Math.hypot(d.x, d.z) - 1) < 1e-9);
+});
+
+test('el tipo del mensaje no se puede pisar con los datos', () => {
+  const msg = decode(encode(MSG.SNAPSHOT, { t: 123, time: 5 }));
+  assert.equal(msg.t, MSG.SNAPSHOT);
+  assert.equal(decode('no es json'), null);
+});
+
+test('los combos no dependen del orden de los elementos', () => {
+  assert.equal(comboKey(['ice', 'fire']), comboKey(['fire', 'ice']));
+  assert.ok(getCombo(['lightning', 'earth']));
+  assert.equal(getCombo([]), null);
+});
