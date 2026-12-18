@@ -265,6 +265,19 @@ function onEvent(ev, snap) {
       burst(ev.x, 0.8, ev.z, { count: ev.boss ? 40 : 18, color: '#e8dcc0', speed: ev.boss ? 6 : 4, up: 4, life: 0.9, size: 0.35, gravity: -12, spread: 0.6, additive: false });
       shake(ev.boss ? 0.5 : 0.08);
       break;
+    // Pelea por la última uva: tras el último jefe, todos contra todos.
+    case 'finale':
+      playMusic('boss');
+      playSfx('bossRoar');
+      shake(0.4);
+      banner('🍇 ¡Queda una uva!', 'Todos contra todos: el último en pie se la come', 3500);
+      narrate('¡Solo queda una uva! Todos contra todos: el último en pie se la come.');
+      break;
+    case 'grapeWin':
+      playSfx('levelUp');
+      banner(`🍇 ${ev.name} se come la última uva`, '¡Que empiece el año!', 3500);
+      speak(`${ev.name} se come la última uva`, { interrupt: true });
+      break;
     case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
     case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
   }
@@ -278,6 +291,7 @@ function updateHud(snap) {
   let text = `${snap.roomName} · Sala ${snap.room + 1}/${snap.roomCount}`;
   if (snap.wave) text += ` · Oleada ${snap.wave}`;
   if (snap.phase === 'fighting') text += ` · ☠ ${alive}`;
+  if (snap.phase === 'finale') text = `🍇 Última uva · Todos contra todos · ${Math.ceil(snap.phaseTimer)} s`;
   if (snap.phase === 'intermission') text += ` · Siguiente oleada en ${Math.ceil(snap.phaseTimer)}`;
   if (snap.doorOpen) text += ' · ¡Reja abierta!';
   $('hud-text').textContent = text;
@@ -371,7 +385,7 @@ function showSummary(msg) {
   playSfx(win ? 'levelUp' : 'playerDown');
   $('summary-title').textContent = win ? '¡Feliz año nuevo, héroes!' : '¡Habéis caído!';
   $('summary-sub').textContent = win
-    ? STORY.victory
+    ? (msg.grape ? `🍇 ${msg.grape} se come la última uva. ` : '') + STORY.victory
     : `${pick(STORY.gameover)} (llegasteis a ${ROOMS[msg.room].name}, sala ${msg.room + 1})`;
   // Premios: el que más tiene de cada cosa (si es más de 0), agrupados por jugador.
   const awardsOf = new Map();
@@ -389,6 +403,7 @@ function showSummary(msg) {
     card.style.setProperty('--pc', PLAYER_COLORS[p.colorIndex].hex);
     card.style.animationDelay = `${0.15 + i * 0.12}s`;
     if (mvp) card.append(el('div', 'crown', '👑'));
+    if (win && msg.grape === p.name) card.append(el('div', 'grape', '🍇'));
     card.append(el('div', 'card-name', p.name));
     card.append(el('div', 'card-class', `${CLASSES[p.cls]?.label ?? ''} · Nv ${p.level ?? 1}`));
     const stats = el('div', 'card-stats');
