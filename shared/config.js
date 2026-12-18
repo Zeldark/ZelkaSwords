@@ -147,3 +147,24 @@ export function stickToWorld(sx, sy) {
   const upX = -Math.sin(yaw), upZ = -Math.cos(yaw);
   return { x: sx * rightX + sy * upX, z: sx * rightZ + sy * upZ };
 }
+
+// ---------- Botín, cajas y racha de golpes ----------
+// Lo que sueltan los esqueletos y las cajas/barriles, y lo que hace cada cosa al cogerla.
+export const LOOT = {
+  pickupRadius: 1.0,     // distancia para coger un objeto al pasar
+  lifeS: 15,             // segundos antes de desaparecer del suelo
+  // Probabilidad de cada objeto al morir un esqueleto normal (se tira una vez por objeto).
+  enemyDrops: { coin: 0.35, potion: 0.08, rage: 0.03, haste: 0.03, shield: 0.025 },
+  bossDrops: { coin: 12, potion: 3, rage: 1 },   // cantidades fijas al morir un jefe
+  potionHeal: 0.35,      // fracción de la vida máxima
+  buffs: {
+    rage:   { label: 'Furia',      durationS: 8, damageMult: 2 },
+    haste:  { label: 'Prisa',      durationS: 8, speedMult: 1.45 },
+    shield: { label: 'Escudo',     durationS: 6 },
+  },
+  // Cajas y barriles que se rompen de un golpe y siempre llevan algo dentro.
+  breakables: { perRoom: 5, radius: 0.55, contents: { coin: 0.45, potion: 0.3, rage: 0.09, haste: 0.09, shield: 0.07 } },
+};
+
+// Racha: golpes seguidos sin parar más de `windowS`. Cada `xpEvery` golpes da `xp` al acabar.
+export const CHAIN = { windowS: 2.2, xpEvery: 5, xp: 3, announceEvery: 5 };

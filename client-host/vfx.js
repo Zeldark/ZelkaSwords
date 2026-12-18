@@ -353,6 +353,10 @@ export function statusFx(actor, fx, dt) {
       burst(p.x + Math.cos(a) * 2, 1, p.z + Math.sin(a) * 2, { count: 1, color: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'][i], speed: 2, up: 2, life: 0.5, size: 0.4 });
     }
     if (fx.includes('cast')) burst(p.x, 2.2, p.z, { count: 2, color: '#ff4d4d', speed: 1, up: 1, life: 0.4, size: 0.5, gravity: 0 });
+    // Potenciadores recogidos
+    if (fx.includes('rage')) burst(p.x, 1.2, p.z, { count: 2, color: '#ff3b3b', speed: 1, up: 2, life: 0.4, size: 0.45, gravity: 0, spread: 0.6 });
+    if (fx.includes('haste')) burst(p.x, 0.15, p.z, { count: 2, color: '#7fffd4', speed: 0.3, up: 0.1, life: 0.35, size: 0.4, gravity: 0, spread: 0.5 });
+    if (fx.includes('shield')) burst(p.x, 1, p.z, { count: 2, color: '#6fb7ff', speed: 1.6, up: 0.6, life: 0.35, size: 0.35, gravity: 0, spread: 0.2 });
     if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
   }
   const frozen = fx.includes('frozen');
