@@ -19,11 +19,23 @@ Todo de **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), [itch.
 
 ## Sonido y música
 
-Los efectos actuales están sintetizados en el navegador (`client-host/sfx.js`), sin archivos de terceros.
+Todo de [OpenGameArt](https://opengameart.org), licencia **CC0** (dominio público). Recortados y normalizados a mp3.
+Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en `client-host/sfx.js`.
 
-| Recurso | Autor | Enlace | Licencia |
-| --- | --- | --- | --- |
-| | | | |
+| Archivo en `assets/audio/` | Original | Autor | Enlace | Licencia |
+| --- | --- | --- | --- | --- |
+| `sfx-swing.mp3`, `sfx-dodge.mp3` | `swing.wav`, `swing3.wav` | artisticdude | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | CC0 |
+| `sfx-bossRoar.mp3` | `giant1.wav` | artisticdude | [RPG Sound Pack](https://opengameart.org/content/rpg-sound-pack) | CC0 |
+| `sfx-hit.mp3` | `sword.1.ogg` | StarNinjas | [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | CC0 |
+| `sfx-block.mp3` | `sword_clash.1.ogg` | StarNinjas | [20 Sword Sound Effects](https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes) | CC0 |
+| `sfx-fire.mp3` | `spell_fire_01.ogg` | rubberduck | [80 CC0 RPG SFX](https://opengameart.org/content/80-cc0-rpg-sfx) | CC0 |
+| `sfx-ice.mp3` | `ice.wav` | bart | [Ice spells](https://opengameart.org/content/ice-spells) | CC0 |
+| `sfx-lightning.mp3`, `sfx-earth.mp3` | `hit.wav`, `groundhit.wav` | faxcorp | [Electricity game sound pack](https://opengameart.org/content/electricity-game-sound-pack) | CC0 |
+| `sfx-enemyDeath.mp3` | `0.ogg` | congusbongus | [Bones rattle](https://opengameart.org/content/bones-rattle) | CC0 |
+| `sfx-levelUp.mp3`, `sfx-revive.mp3`, `sfx-join.mp3` | `Level Up.mp3`, `Ability Learn.mp3`, `Menu Confirm.mp3` | Joth | [7 Assorted Sound Effects](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | CC0 |
+| `music-lobby.mp3` | `dungeon002.ogg` | yd | [Dungeon Ambience](https://opengameart.org/content/dungeon-ambience) | CC0 |
+| `music-battle.mp3` | `determined_pursuit_loop.wav` | Emma_MA | [Determined Pursuit (Epic Orchestra Loop)](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop) | CC0 |
+| `music-boss.mp3` | `boss_battle_#2_metal_loop.wav` | nene | [Boss Battle #2 (Symphonic Metal)](https://opengameart.org/content/boss-battle-2-symphonic-metal) | CC0 |
 
 ## Imágenes (logo, iconos)
 

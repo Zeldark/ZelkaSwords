@@ -4,13 +4,13 @@ Reparto de trabajo: **Claude Code** escribe y prueba el código. **ChatGPT** hac
 
 | Necesitas | Herramienta | Estado |
 | --- | --- | --- |
-| Logo, título e iconos de elementos | ChatGPT (imágenes) | **Pendiente, te toca a ti.** Prompts abajo; guárdalos en `assets/ui/` |
-| Fondos de menú y del mando | ChatGPT (imágenes) | **Pendiente, te toca a ti** (opcional) |
+| Logo, título e iconos de elementos | ChatGPT (imágenes) | ✅ Hecho (`assets/ui/`) |
+| Fondos de menú y del mando | ChatGPT (imágenes) | ✅ Hecho (`lobby-bg.jpg`, `summary-bg.jpg`) |
 | Ideas: nombres, jefes, oleadas, frases | ChatGPT (texto) | ✅ Hecho en `shared/content.js` (3 jefes, 15 oleadas, frases y premios). Usa los prompts de abajo si quieres más |
 | Props sueltos (cofre, antorcha, estandarte) | ~~Meshy, Tripo~~ | ✅ No hace falta: los traen Dungeon, Halloween y Holiday de KayKit |
 | Personajes con animación | KayKit | ✅ Hecho: Adventurers + Skeletons + Character Animations (sin Mixamo) |
-| Efectos de sonido | Sintetizados en el navegador | ✅ Hechos (`client-host/sfx.js`). Si quieres otros, pon `assets/audio/sfx-<nombre>.mp3` |
-| Música | Pixabay Music | **Pendiente, te toca a ti** (opcional): `assets/audio/music-lobby.mp3` y `music-battle.mp3`. Apunta el crédito en CREDITS.md |
+| Efectos de sonido | OpenGameArt (CC0) | ✅ Hechos: 13 efectos en `assets/audio/` (créditos en CREDITS.md). Para cambiar uno, sustituye su `sfx-<nombre>.mp3` |
+| Música | OpenGameArt (CC0) | ✅ Hecha: lobby, batalla y jefes en `assets/audio/` |
 
 Guarda las imágenes en `assets/ui/` y el audio en `assets/audio/` (nombres en [assets/audio/README.md](../assets/audio/README.md)). Apunta cada uno en [CREDITS.md](../CREDITS.md) y luego pide a Claude Code que los use.
 
@@ -109,6 +109,8 @@ Low-poly stylized hanging war banner with simple sword emblem, cartoon medieval 
 Si la malla sale sucia o pesada, usa el equivalente de KayKit Dungeon o Kenney: es más rápido que arreglarla.
 
 ## Sonido y música
+
+> Ya hay efectos y música CC0 de OpenGameArt en `assets/audio/`. Esto es por si quieres cambiar alguno.
 
 ChatGPT no genera audio. Busca en Kenney (audio), freesound.org y Pixabay con estas palabras clave, y apunta autor y licencia de cada archivo en CREDITS.md:
 

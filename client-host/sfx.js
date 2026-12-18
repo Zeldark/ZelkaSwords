@@ -97,6 +97,7 @@ const SYNTH = {
 const music = {};
 export async function playMusic(which) {
   if (!ctx || !(await available).has(`music-${which}.mp3`)) return;
+  if (music[which] && !music[which].paused) return;   // ya está sonando
   for (const [name, el] of Object.entries(music)) if (name !== which) el.pause();
   if (!music[which]) {
     const el = new Audio(`/assets/audio/music-${which}.mp3`);

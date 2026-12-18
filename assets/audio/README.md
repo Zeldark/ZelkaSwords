@@ -1,11 +1,13 @@
 # Audio
 
-Todo es opcional: si no hay archivos, el juego usa efectos sintetizados y va sin música.
+Todo es opcional: si falta un archivo, el juego usa el efecto sintetizado (o va sin música).
+Los que hay ahora son todos **CC0** de OpenGameArt; autores en [CREDITS.md](../../CREDITS.md).
 
 | Archivo | Qué es | Dónde buscarlo |
 | --- | --- | --- |
 | `music-lobby.mp3` | Música de la pantalla del QR (tranquila, en bucle) | Pixabay Music: `medieval tavern`, `dungeon ambient` |
 | `music-battle.mp3` | Música de la partida (en bucle) | Pixabay Music: `medieval battle loop`, `epic fantasy loop` |
+| `music-boss.mp3` | Música de los jefes (en bucle; al limpiar la sala vuelve la de batalla) | `boss battle` |
 | `sfx-<nombre>.mp3` | Sustituye un efecto sintetizado | Kenney (audio), freesound.org, Pixabay |
 
 Nombres de efectos: `join`, `start`, `swing`, `hit`, `block`, `dodge`, `fire`, `ice`, `lightning`, `earth`, `enemyDeath`, `playerDown`, `revive`, `levelUp`, `bossRoar`.
