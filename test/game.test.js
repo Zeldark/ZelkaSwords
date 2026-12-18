@@ -68,3 +68,15 @@ test('los combos no dependen del orden de los elementos', () => {
   assert.ok(getCombo(['lightning', 'earth']));
   assert.equal(getCombo([]), null);
 });
+
+test('la primera oleada espera a que la tele acabe la intro (o se salte)', async () => {
+  const { WAVE } = await import('../shared/config.js');
+  const g = new Game();
+  g.addPlayer('a', { name: 'Ana', cls: 'knight' });
+  g.start();
+  g.tick(WAVE.firstDelayS + 1);
+  assert.equal(g.enemies.length, 0, 'durante la intro no sale nadie');
+  g.introDone();
+  for (let i = 0; i < (WAVE.firstDelayS + 1) * 30; i++) g.tick(1 / 30);
+  assert.ok(g.enemies.length > 0, 'tras la intro llega la primera oleada');
+});

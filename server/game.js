@@ -346,9 +346,17 @@ export class Game {
     this.paused = false;
     this.resetRun(0);
     // La primera vez, unos segundos de historia antes de la primera oleada.
-    this.phaseTimer += STORY.introS;
+    this.phaseTimer += STORY.introMaxS;
+    this.inIntro = true;
     this.event('start', {});
     this.event('intro', {});
+  }
+
+  // La tele ha terminado de contar la intro (o se ha saltado): la primera oleada llega enseguida.
+  introDone() {
+    if (!this.inIntro) return;
+    this.inIntro = false;
+    this.phaseTimer = Math.min(this.phaseTimer, WAVE.firstDelayS);
   }
 
   // Tras perder: se repite la sala actual con todos a tope de vida.

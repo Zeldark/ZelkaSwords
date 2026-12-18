@@ -88,7 +88,8 @@ test('si caen todos, fin de partida; Enter repite la sala con vida llena', () =>
 
 test('las oleadas sacan esqueletos y al limpiar la sala se abre la reja', () => {
   const { g } = setup();
-  g.tick(WAVE.firstDelayS + STORY.introS + 0.1);   // historia + primer descanso
+  g.introDone();   // la tele ha terminado la historia
+  g.tick(WAVE.firstDelayS + 0.1);
   assert.equal(g.phase, 'fighting');
   for (let i = 0; i < 30 * 10; i++) g.tick(1 / 30);
   assert.ok(g.enemies.length > 0, 'deberían haber salido esqueletos');

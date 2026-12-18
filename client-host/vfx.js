@@ -14,6 +14,55 @@ export function initVfx(s) {
     scene.add(l);
     flashLights.push(l);
   }
+  pools.add = makePool(true);
+  pools.normal = makePool(false);
+}
+
+// Partículas: dos "nubes de puntos" fijas (aditiva y normal), cada una se dibuja de una vez.
+// Antes era un sprite con su propio material por partícula: cientos de llamadas de dibujo.
+const MAX_PER_POOL = 600;
+const pools = {};
+function makePool(additive) {
+  const geo = new THREE.BufferGeometry();
+  const P = { n: 0, items: [],
+    pos: new Float32Array(MAX_PER_POOL * 3), col: new Float32Array(MAX_PER_POOL * 3),
+    alpha: new Float32Array(MAX_PER_POOL), size: new Float32Array(MAX_PER_POOL) };
+  geo.setAttribute('position', new THREE.BufferAttribute(P.pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('color', new THREE.BufferAttribute(P.col, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('alpha', new THREE.BufferAttribute(P.alpha, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('size', new THREE.BufferAttribute(P.size, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setDrawRange(0, 0);
+  const mat = new THREE.ShaderMaterial({
+    uniforms: { map: { value: dot }, uScale: { value: 30 } },
+    vertexShader: `
+      attribute float alpha; attribute float size; attribute vec3 color;
+      varying float vAlpha; varying vec3 vColor; uniform float uScale;
+      void main() {
+        vAlpha = alpha; vColor = color;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = size * uScale;
+      }`,
+    fragmentShader: `
+      uniform sampler2D map; varying float vAlpha; varying vec3 vColor;
+      void main() {
+        float a = texture2D(map, gl_PointCoord).a * vAlpha;
+        if (a < 0.01) discard;
+        gl_FragColor = vec4(vColor, a);
+        #include <colorspace_fragment>
+      }`,
+    transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+  });
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 6;
+  // Tamaño en unidades del mundo -> píxeles (cámara ortográfica).
+  const v = new THREE.Vector2();
+  pts.onBeforeRender = (renderer, _s, camera) => {
+    mat.uniforms.uScale.value = renderer.getDrawingBufferSize(v).y / (camera.top - camera.bottom);
+  };
+  scene.add(pts);
+  P.geo = geo;
+  return P;
 }
 
 // Textura de punto suave para todas las partículas.
@@ -30,26 +79,22 @@ const dot = (() => {
   return new THREE.CanvasTexture(c);
 })();
 
-const MAX_PARTICLES = 700;
-const particles = [];
 const shapes = [];   // mallas temporales: { mesh, life, max, grow, fade }
 
+const tmpCol = new THREE.Color();
 // Lanza `count` partículas desde (x, y, z).
 export function burst(x, y, z, { count = 12, color = '#ffffff', speed = 3, up = 2, life = 0.6, size = 0.5, gravity = -2, spread = 0.3, additive = true } = {}) {
   if (!scene) return;
-  for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
-    const mat = new THREE.SpriteMaterial({
-      map: dot, color, transparent: true, depthWrite: false,
-      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    });
-    const s = new THREE.Sprite(mat);
-    s.position.set(x + (Math.random() - 0.5) * spread, y + Math.random() * spread, z + (Math.random() - 0.5) * spread);
+  const P = additive ? pools.add : pools.normal;
+  const c = tmpCol.set(color);
+  for (let i = 0; i < count && P.items.length < MAX_PER_POOL; i++) {
     const a = Math.random() * Math.PI * 2;
     const v = speed * (0.4 + Math.random() * 0.6);
-    const sz = size * (0.6 + Math.random() * 0.6);
-    s.scale.setScalar(sz);
-    scene.add(s);
-    particles.push({ s, vx: Math.cos(a) * v, vy: up * (0.5 + Math.random()), vz: Math.sin(a) * v, life, max: life, size: sz, gravity });
+    P.items.push({
+      x: x + (Math.random() - 0.5) * spread, y: y + Math.random() * spread, z: z + (Math.random() - 0.5) * spread,
+      vx: Math.cos(a) * v, vy: up * (0.5 + Math.random()), vz: Math.sin(a) * v,
+      life, max: life, size: size * (0.6 + Math.random() * 0.6), gravity, r: c.r, g: c.g, b: c.b,
+    });
   }
 }
 
@@ -322,22 +367,26 @@ export function statusFx(actor, fx, dt) {
 }
 
 export function updateVfx(dt) {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    const p = particles[i];
-    p.life -= dt;
-    if (p.life <= 0) {
-      scene.remove(p.s);
-      p.s.material.dispose();
-      particles.splice(i, 1);
-      continue;
+  for (const P of Object.values(pools)) {
+    let n = 0;
+    for (const p of P.items) {
+      p.life -= dt;
+      if (p.life <= 0) continue;
+      p.vy += p.gravity * dt;
+      p.x += p.vx * dt;
+      p.y = Math.max(0.05, p.y + p.vy * dt);
+      p.z += p.vz * dt;
+      const k = p.life / p.max;
+      P.items[n] = p;
+      P.pos[n * 3] = p.x; P.pos[n * 3 + 1] = p.y; P.pos[n * 3 + 2] = p.z;
+      P.col[n * 3] = p.r; P.col[n * 3 + 1] = p.g; P.col[n * 3 + 2] = p.b;
+      P.alpha[n] = k;
+      P.size[n] = p.size * (0.5 + k * 0.5);
+      n++;
     }
-    p.vy += p.gravity * dt;
-    p.s.position.x += p.vx * dt;
-    p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt);
-    p.s.position.z += p.vz * dt;
-    const k = p.life / p.max;
-    p.s.material.opacity = k;
-    p.s.scale.setScalar(p.size * (0.5 + k * 0.5));
+    P.items.length = n;
+    P.geo.setDrawRange(0, n);
+    for (const name of ['position', 'color', 'alpha', 'size']) P.geo.attributes[name].needsUpdate = true;
   }
   for (let i = shapes.length - 1; i >= 0; i--) {
     const s = shapes[i];

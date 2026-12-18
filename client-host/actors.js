@@ -69,12 +69,34 @@ const enemies = new Map();
 const dying = [];            // esqueletos muertos que aún se ven caer
 const projectiles = new Map();
 
+const blobGeo = new THREE.CircleGeometry(1, 24);
+const blobMat = new THREE.MeshBasicMaterial({
+  color: '#000000', transparent: true, opacity: 0.35, depthWrite: false,
+  alphaMap: (() => {
+    const c = document.createElement('canvas');
+    c.width = c.height = 64;
+    const g = c.getContext('2d');
+    const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, '#fff'); grad.addColorStop(0.6, '#999'); grad.addColorStop(1, '#000');
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    return new THREE.CanvasTexture(c);
+  })(),
+});
+
 function makeActor(scene, key, extras) {
   const root = new THREE.Group();
   const actor = { root, key, model: null, lockUntil: 0, speed: 0, ...extras };
   loadCharacterModel(key).then((model) => {
     actor.model = model;
     root.add(model);
+    // Sombra redonda bajo los pies, del tamaño del personaje.
+    const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+    const blob = new THREE.Mesh(blobGeo, blobMat);
+    blob.rotation.x = -Math.PI / 2;
+    blob.position.y = 0.04;
+    blob.scale.setScalar(Math.max(0.5, Math.min(2.5, Math.max(size.x, size.z) * 0.45)));
+    blob.renderOrder = 1;
+    root.add(blob);
     model.userData.play(actor.initialAnim ?? 'idle', { once: !!actor.initialAnim });
   });
   scene.add(root);
@@ -140,6 +162,18 @@ function lerpAngle(a, b, t) {
 }
 
 const ORB_COLORS = { fire: '#ff6a00', ice: '#7fdbff' };
+const orbGeo = new THREE.SphereGeometry(0.24, 12, 8);
+const glowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
 const arrowGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.8, 6).rotateX(Math.PI / 2);
 const arrowMat = new THREE.MeshBasicMaterial({ color: '#d9c7a0' });
 
@@ -150,8 +184,11 @@ function makeProjectile(pb) {
     return g;
   }
   const color = ORB_COLORS[pb.el] ?? '#b26bff';
-  const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshBasicMaterial({ color }));
-  m.add(new THREE.PointLight(color, 2, 3));
+  const m = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color }));
+  // Brillo con un sprite, no con una luz: añadir o quitar luces recompila todos los materiales (tirón).
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.scale.setScalar(1.4);
+  m.add(glow);
   return m;
 }
 
@@ -243,7 +280,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     m.position.set(lerp(pa.x, pb.x, t), 1.1, lerp(pa.z, pb.z, t));
     if (pb.kind === 'arrow' && (pb.x !== pa.x || pb.z !== pa.z)) m.rotation.y = Math.atan2(pb.x - pa.x, pb.z - pa.z);
   }
-  for (const [id, m] of projectiles) if (!b.projectiles.has(id)) { scene.remove(m); projectiles.delete(id); }
+  for (const [id, m] of projectiles) if (!b.projectiles.has(id)) { scene.remove(m); m.traverse((o) => o.material?.dispose()); projectiles.delete(id); }
 
   // Números flotantes
   for (let i = floaters.length - 1; i >= 0; i--) {

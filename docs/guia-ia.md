@@ -125,3 +125,12 @@ ChatGPT no genera audio. Busca en Kenney (audio), freesound.org y Pixabay con es
 | Música | `medieval battle loop`, `dungeon ambient` (Pixabay Music) |
 
 Puedes pedir a ChatGPT: «Dame 10 términos de búsqueda en inglés para encontrar sonidos de [X] en freesound.org» si no encuentras algo.
+
+## Imágenes de la intro (4)
+
+Guárdalas en `assets/ui/` como `intro-1.jpg` … `intro-4.jpg` (horizontal 16:9, sin texto). Mientras no estén, la intro usa el fondo del menú con emojis. Mismo estilo que el logo y los fondos (cartoon, colores vivos, mazmorra medieval).
+
+1. `intro-1.jpg`: «Ilustración cartoon 16:9, sin texto: un castillo medieval de noche en Nochevieja, un gran reloj en la torre marcando casi las 12, fuegos artificiales lejanos, nieve. Estilo juego de dibujos, colores vivos.»
+2. `intro-2.jpg`: «Ilustración cartoon 16:9, sin texto: un grupo de esqueletos simpáticos y torpes huyendo de noche con sacos llenos de uvas, uvas cayendo por el suelo y por sus costillas. Tono gracioso.»
+3. `intro-3.jpg`: «Ilustración cartoon 16:9, sin texto: un calendario gigante atascado en el 31 de diciembre, con una cara de agobio, y un caballero mirándolo con horror. Tono gracioso.»
+4. `intro-4.jpg`: «Ilustración cartoon 16:9, sin texto: cuatro héroes (caballero, bárbaro, maga y pícaro) en pose heroica a la entrada de una mazmorra, uno lleva una botella de cava en lugar de escudo. Colores vivos.»

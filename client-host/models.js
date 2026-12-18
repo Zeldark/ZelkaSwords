@@ -49,8 +49,8 @@ export function preloadModels() {
   ])).catch((e) => console.warn('No se pudieron precargar los modelos', e));
 }
 
-function enableShadows(root) {
-  root.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+function enableShadows(root, cast = true) {
+  root.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
 }
 
 // Devuelve un THREE.Group con el personaje (clase de jugador o tipo de enemigo).
@@ -61,7 +61,8 @@ export async function loadCharacterModel(id) {
     if (!def) throw new Error(`Sin modelo para ${id}`);
     const [gltf, clips] = await Promise.all([load(def.file), loadClips()]);
     const model = cloneSkinned(gltf.scene);
-    enableShadows(model);
+    // Los personajes no proyectan sombra real (cara de calcular con tantos); llevan una sombra redonda.
+    enableShadows(model, false);
 
     // Armas en las manos.
     for (const [side, bone] of [['right', 'handslot.r'], ['left', 'handslot.l']]) {
@@ -69,7 +70,7 @@ export async function loadCharacterModel(id) {
       const slot = model.getObjectByName(bone);
       if (!slot) continue;
       const weapon = (await load(def[side])).scene.clone();
-      enableShadows(weapon);
+      enableShadows(weapon, false);
       slot.add(weapon);
     }
 

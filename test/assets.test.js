@@ -60,7 +60,7 @@ test('la historia tiene una frase por sala y los jefes de la historia existen', 
   const { ROOMS, STORY, BOSSES } = await import('../shared/content.js');
   assert.equal(STORY.rooms.length, ROOMS.length);
   for (const name of Object.keys(STORY.bossIntro)) assert.ok(BOSSES.some((b) => b.name === name), name);
-  assert.ok(STORY.intro.length > 0 && STORY.introS > 0);
+  assert.ok(STORY.intro.length > 0 && STORY.introMaxS > 0 && STORY.introImages.length === STORY.intro.length);
 });
 
 test('las piezas de escenario que usa la tele existen en assets/kaykit', async () => {

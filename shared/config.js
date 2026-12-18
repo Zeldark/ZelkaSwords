@@ -10,9 +10,9 @@ export const DEFAULT_PORT = 3000;
 
 // Simulación autoritativa en el servidor y frecuencia de envío de snapshots.
 export const TICK_RATE = 30;      // Hz
-export const SNAPSHOT_RATE = 20;  // Hz
+export const SNAPSHOT_RATE = 30;  // Hz (en una wifi de casa sobra; más fluido que 20)
 // Retraso de interpolación en el PC (ms). Debe ser > 1000 / SNAPSHOT_RATE.
-export const INTERP_DELAY_MS = 100;
+export const INTERP_DELAY_MS = 70;
 
 // Frecuencia a la que el móvil envía inputs (Hz) y latido mínimo si no cambian.
 export const PAD_INPUT_RATE = 30;

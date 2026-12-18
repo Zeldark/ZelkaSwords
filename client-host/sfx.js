@@ -144,16 +144,20 @@ function duck(on) {
 }
 
 // who: 'narrator' (voz normal) o 'boss' (más grave y lenta). interrupt: corta lo que estuviera diciendo.
-export function speak(text, { who = 'narrator', interrupt = false } = {}) {
-  if (!text || muted || !window.speechSynthesis || !voice) return;
+// onend: se llama al terminar (o enseguida si no hay voz). Devuelve si va a hablar.
+export function speak(text, { who = 'narrator', interrupt = false, onend = null } = {}) {
+  if (!text || muted || !window.speechSynthesis || !voice) { return false; }
   if (interrupt) speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[★⭐⚔👑]/gu, ''));
+  // Símbolos que se ven en pantalla, dichos con palabras.
+  const said = text.replace(/★|⭐/gu, 'estrella').replace(/[⚔👑⚠]/gu, '').replace(/…/g, '...');
+  const u = new SpeechSynthesisUtterance(said);
   u.voice = voice;
   u.lang = voice.lang;
   u.rate = who === 'boss' ? 0.9 : 1.05;
   u.pitch = who === 'boss' ? 0.5 : 1;
   u.volume = 1;
   u.onstart = () => { speaking++; duck(true); };
-  u.onend = u.onerror = () => { speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); };
+  u.onend = u.onerror = () => { speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); onend?.(); };
   speechSynthesis.speak(u);
+  return true;
 }
