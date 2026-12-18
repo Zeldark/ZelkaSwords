@@ -1,0 +1,10 @@
+CHIBI SKELETONS - LICENSE
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+
+You may use, modify and share these 30 skeletons (meshes, textures and animations) in any game or project,
+commercial ones included. The only condition is credit. Add this line to your game's credits, store page or README:
+
+    Chibi Skeletons by Sneznyj 3D (sneznyj.com), CC BY 4.0
+
+Made by Sneznyj 3D - https://sneznyj.com - https://sneznyj.itch.io

@@ -26,6 +26,9 @@ function bossFight(bossIndex = 0) {
   return { g, p, b };
 }
 
+// El Último Hueso (el jefe del final), busque donde esté en la lista.
+const FINAL = BOSSES.findIndex((b) => b.model === 'boss_final');
+
 const ticks = (g, s) => { for (let i = 0; i < Math.round(s * 30); i++) g.tick(1 / 30); };
 
 test('todos los ataques de jefes y élites existen en ABILITIES', () => {
@@ -98,7 +101,7 @@ test('Lista de invitados invoca esbirros', () => {
 });
 
 test('Resaca eterna levanta esqueletos caídos', () => {
-  const { g, p, b } = bossFight(2);
+  const { g, p, b } = bossFight(FINAL);
   for (let i = 0; i < 3; i++) {
     g.spawnEnemy('skeleton_minion', { x: 3, z: g.roomZ });
     const m = g.enemies.at(-1);
@@ -129,7 +132,7 @@ test('Ahora me ves teletransporta a la Archimaga', () => {
 });
 
 test('el Remolino persigue y hace daño varias veces', () => {
-  const { g, p, b } = bossFight(2);
+  const { g, p, b } = bossFight(FINAL);
   b.abilityCd = 99;
   g.random = () => 0;   // spin
   startAbility(g, b, p);

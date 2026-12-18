@@ -113,8 +113,13 @@ export const ENEMIES = {
   // Fantasma: rápido, atraviesa las cajas y cada poco se vuelve etéreo (no se le puede dañar).
   skeleton_ghost:   { hp: 28,  speed: 3.4, damage: 9,  range: 1.3, windup: 0.4, cooldown: 1.0, radius: 0.42, xp: 9,
                       ghost: { solidS: 2.6, etherealS: 1.4 } },
+  // Limos (Cute Animated Monsters): saltan hacia ti y muerden. El grande se parte en `split.count` pequeños.
+  slime:            { hp: 45,  speed: 2.2, damage: 10, range: 1.2, windup: 0.45, cooldown: 1.3, radius: 0.55, xp: 6,
+                      split: { into: 'slime_small', count: 2 } },
+  slime_small:      { hp: 14,  speed: 3.3, damage: 5,  range: 1.0, windup: 0.35, cooldown: 1.0, radius: 0.35, xp: 2 },
   // Jefes: cuerpo y golpe normal. Sus ataques especiales y su vida están en BOSSES (shared/content.js).
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
+  boss_dragon:      { hp: 900, speed: 3.0, damage: 20, range: 2.6, windup: 0.8, cooldown: 1.6, radius: 1.1, xp: 90 },
   boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
   boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 0.8, xp: 100,
                       ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },

@@ -141,10 +141,11 @@ export class Game {
     const n = Math.max(1, this.activePlayers().length);
     const count = (k) => Math.max(k > 0 ? 1 : 0, Math.round(k * scaleCount(n) * this.difficulty().count));
     const queue = [];
-    // Cada clave de la oleada (minion, tank…) es un tipo skeleton_<clave> de ENEMIES.
+    // Cada clave de la oleada es un tipo de ENEMIES (slime…) o skeleton_<clave> (minion, tank…).
     for (const [key, k] of Object.entries(w)) {
-      if (!ENEMIES[`skeleton_${key}`]) continue;
-      for (let i = 0; i < count(k); i++) queue.push(`skeleton_${key}`);
+      const type = ENEMIES[key] ? key : `skeleton_${key}`;
+      if (!ENEMIES[type] || typeof k !== 'number') continue;
+      for (let i = 0; i < count(k); i++) queue.push(type);
     }
     // Barajado para que no salgan todos los del mismo tipo juntos.
     for (let i = queue.length - 1; i > 0; i--) {
@@ -553,6 +554,14 @@ export class Game {
       if (e.boss) this.zones = this.zones.filter((z) => z.owner !== e.id);
       this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss });
       dropFromEnemy(this, e);
+      // Limo grande: se parte en limos pequeños (no en la pelea final).
+      const split = ENEMIES[e.type].split;
+      if (split && this.phase !== 'finale') {
+        for (let i = 0; i < split.count; i++) {
+          const ang = (i / split.count) * Math.PI * 2 + this.random();
+          this.spawnEnemy(split.into, { x: e.x + Math.sin(ang) * 0.7, z: e.z + Math.cos(ang) * 0.7 });
+        }
+      }
     }
   }
 

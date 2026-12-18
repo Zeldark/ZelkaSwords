@@ -1,5 +1,5 @@
 {
-  "_comment": "Acción del juego -> nombre de animación de los archivos Rig_Medium (salen de `npm run inspect-glb -- assets/kaykit/animations`). Cada conjunto hereda de 'default' lo que no defina.",
+  "_comment": "Acción del juego -> nombre de animación de los archivos Rig_Medium (salen de `npm run inspect-glb -- assets/kaykit/animations`). Cada conjunto hereda de 'default' lo que no defina. Los conjuntos chibi, slime y dragon usan las animaciones que trae el propio modelo (ownAnims en models.json).",
   "default": {
     "idle": "Idle_A",
     "run": "Running_A",
@@ -33,5 +33,65 @@
   },
   "rogue": {
     "attack": "Melee_Dualwield_Attack_Stab"
+  },
+  "chibi": {
+    "idle": "Idle",
+    "run": "Run",
+    "attack": "Attack_Slash",
+    "cast": "Attack_Cast",
+    "block": "Block",
+    "dodge": "Jump",
+    "hit": "Hit",
+    "death": "Death",
+    "spawn": "Spawn",
+    "taunt": "Taunt"
+  },
+  "chibiCaster": {
+    "idle": "Idle",
+    "run": "Run",
+    "attack": "Attack_Cast",
+    "cast": "Attack_Cast",
+    "block": "Block",
+    "dodge": "Jump",
+    "hit": "Hit",
+    "death": "Death",
+    "spawn": "Spawn",
+    "taunt": "Taunt"
+  },
+  "slime": {
+    "idle": "Idle",
+    "run": "Walk",
+    "attack": "Bite_Front",
+    "cast": "Bite_Front",
+    "block": "Idle",
+    "dodge": "Jump",
+    "hit": "HitRecieve",
+    "death": "Death",
+    "spawn": "Jump",
+    "taunt": "Dance"
+  },
+  "dragon": {
+    "idle": "Flying_Idle",
+    "run": "Fast_Flying",
+    "attack": "Headbutt",
+    "cast": "Punch",
+    "block": "Flying_Idle",
+    "dodge": "Fast_Flying",
+    "hit": "HitReact",
+    "death": "Death",
+    "spawn": "Flying_Idle",
+    "taunt": "Yes"
+  },
+  "slimeFlying": {
+    "idle": "Flying",
+    "run": "Flying",
+    "attack": "Bite_Front",
+    "cast": "Bite_Front",
+    "block": "Flying",
+    "dodge": "Flying",
+    "hit": "HitRecieve",
+    "death": "Death",
+    "spawn": "Flying",
+    "taunt": "Flying"
   }
 }
