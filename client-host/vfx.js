@@ -3,7 +3,18 @@ import * as THREE from 'three';
 import { ELEMENTS } from '/shared/config.js';
 
 let scene = null;
-export function initVfx(s) { scene = s; }
+// Luces de destello: siempre las mismas 4 en la escena (apagadas cuando no se usan).
+// Añadir o quitar luces obliga a three.js a recompilar todos los materiales: eso daba tirones.
+const flashLights = [];
+export function initVfx(s) {
+  scene = s;
+  for (let i = 0; i < 4; i++) {
+    const l = new THREE.PointLight('#ffffff', 0, 8);
+    l.userData.life = 0;
+    scene.add(l);
+    flashLights.push(l);
+  }
+}
 
 // Textura de punto suave para todas las partículas.
 const dot = (() => {
@@ -69,9 +80,14 @@ function sphere(x, y, z, r, color, { life = 0.5, grow = 1.5, opacity = 0.6, addi
 }
 
 function flash(x, y, z, color, intensity = 20, life = 0.25) {
-  const l = new THREE.PointLight(color, intensity, 8);
+  // La que antes se apague (o una libre).
+  const l = flashLights.reduce((a, b) => (b.userData.life < a.userData.life ? b : a), flashLights[0]);
+  if (!l) return;
+  for (let i = shapes.length - 1; i >= 0; i--) if (shapes[i].mesh === l) shapes.splice(i, 1);
   l.position.set(x, y, z);
-  scene.add(l);
+  l.color.set(color);
+  l.intensity = intensity;
+  l.userData.life = life;
   shapes.push({ mesh: l, life, max: life, light: intensity });
 }
 
@@ -327,13 +343,14 @@ export function updateVfx(dt) {
     const s = shapes[i];
     s.life -= dt;
     const k = Math.max(0, s.life / s.max);
-    if (s.light) s.mesh.intensity = s.light * k;
+    if (s.light) { s.mesh.intensity = s.light * k; s.mesh.userData.life = s.life; }
     else {
       if (s.grow) s.mesh.scale.multiplyScalar(1 + s.grow * dt);
       if (s.fade && s.mesh.material) s.mesh.material.opacity = s.baseOpacity * k;
     }
     if (s.life <= 0) {
-      scene.remove(s.mesh);
+      if (s.light) s.mesh.intensity = 0;   // las luces se quedan en la escena, apagadas
+      else scene.remove(s.mesh);
       shapes.splice(i, 1);
     }
   }

@@ -2,19 +2,53 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { ROOMS, BOSSES, LINES, AWARDS, STORY } from '/shared/content.js';
+import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
 import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
-import { preloadModels } from './models.js';
+import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
-import { initVfx, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx } from './vfx.js';
+import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx } from './vfx.js';
 
-preloadModels();
+const modelsReady = preloadModels();
 
 const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 initVfx(scene);
+
+// Calentamiento: al abrir la pantalla se compilan una vez los materiales de todos los personajes,
+// esqueletos y efectos. Si no, la primera vez que aparece cada uno el juego da un tirón.
+async function warmUp() {
+  await modelsReady;
+  const defs = await fetch('/shared/models.json').then((r) => r.json());
+  const group = new THREE.Group();
+  group.position.set(0, -3, 0);   // bajo el suelo de la primera sala: se dibuja (y compila) pero no se ve
+  const models = await Promise.all(Object.keys(defs.characters).map((id) => loadCharacterModel(id).catch(() => null)));
+  for (const m of models) if (m) group.add(m);
+  // Y una pieza de escenario de cada pack (las salas de otras zonas se montan durante la partida).
+  const props = await Promise.all(['dungeon/floor_dirt_large.gltf', 'dungeon/floor_wood_large.gltf', 'dungeon/wall_window_open.gltf',
+    'halloween/fence.gltf', 'halloween/pumpkin_orange.gltf', 'forest/Tree_1_A_Color1.gltf', 'medieval/building_tower_B_blue.gltf',
+    'restaurant/fridge_A_decorated.gltf', 'furniture/couch_pillows.gltf', 'holiday/christmas_tree_decorated.gltf',
+    'holiday/carpet_round_large.gltf'].map((f) => loadProp(f)));
+  for (const m of props) if (m) group.add(m);
+  scene.add(group);
+  // Una muestra de cada tipo de material de los efectos (anillos y esferas aditivas, transparentes).
+  group.add(new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.2, 0.2), new THREE.MeshBasicMaterial()));
+  for (const additive of [true, false]) {
+    group.add(new THREE.Mesh(new THREE.SphereGeometry(0.3), new THREE.MeshBasicMaterial({
+      transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    })));
+  }
+  burst(0, -3, 0, { count: 2 });
+  try {
+    if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
+    else renderer.compile(scene, camera);
+  } catch (e) { console.warn('Calentamiento', e); }
+  // Unos fotogramas de verdad (con sombras) antes de quitarlos.
+  for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+  scene.remove(group);
+}
+warmUp();
 
 // ---------- Red ----------
 const snapshots = [];   // { at: llegada local, ...snapshot con Maps por id }
@@ -32,6 +66,7 @@ const net = connectHost({
       latest = snap;
       for (const ev of msg.events) onEvent(ev, snap);
       updateHud(snap);
+      noticeConnections(msg.players);
     }
   },
 });
@@ -53,6 +88,7 @@ function renderLobby(msg) {
   $('ff').checked = msg.options.friendlyFire;
   $('extra').checked = msg.maxPlayers === msg.maxPlayersLimit;
   testMode = !!msg.options.testMode;
+  $('difficulty').value = msg.options.difficulty ?? 'normal';
   $('test').checked = testMode;
   $('test-hud').classList.toggle('hidden', !testMode);
   $('god').textContent = msg.options.god ? 'SÍ' : 'no';
@@ -105,6 +141,9 @@ window.addEventListener('keydown', (e) => {
     else document.documentElement.requestFullscreen?.().catch(() => {});
   }
 });
+// Selector de dificultad (las opciones salen de shared/content.js).
+$('difficulty').replaceChildren(...Object.entries(DIFFICULTIES).map(([k, d]) => new Option(d.label, k)));
+$('difficulty').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'difficulty', value: e.target.value }));
 $('test').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'testMode', value: e.target.checked }));
 $('extra').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'extraSeat', value: e.target.checked }));
 $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
@@ -125,6 +164,17 @@ function banner(title, sub = '', ms = 2500) {
 }
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)];
+
+// Avisa cuando un mando se desconecta (su muñeco desaparece y queda solo el anillo) o vuelve.
+const wasConnected = new Map();
+function noticeConnections(list) {
+  for (const p of list) {
+    const before = wasConnected.get(p.id);
+    if (before === true && !p.connected) toast(`📵 ${p.name} se ha desconectado: abre el mando otra vez para volver`);
+    if (before === false && p.connected) toast(`📱 ${p.name} ha vuelto`);
+    wasConnected.set(p.id, p.connected);
+  }
+}
 function toast(text) {
   const el = document.createElement('div');
   el.className = 'toast';
@@ -184,7 +234,12 @@ function onEvent(ev, snap) {
       break;
     case 'zoneHit': zoneHitFx(ev); playSfx('earth', 0.5); break;
     case 'blink': blinkFx(ev); playSfx('lightning', 0.4); break;
-    case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}: tiene un punto de mejora en el móvil`); break;
+    case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}`); break;
+    case 'unspent': {
+      const who = ev.names.length === 1 ? `${ev.names[0]}, tienes` : `${ev.names.slice(0, -1).join(', ')} y ${ev.names.at(-1)}, tenéis`;
+      narrate(`${who} puntos sin gastar: pulsa la ★ del mando para mejorar.`, '⭐ Mejoras');
+      break;
+    }
     case 'special':
       specialFx(ev);
       playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge' }[ev.kind] ?? 'hit', 0.7);

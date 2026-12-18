@@ -5,7 +5,7 @@ import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, scaleCount, scaleHp } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
@@ -55,7 +55,7 @@ export class Game {
   constructor({ random = Math.random } = {}) {
     this.random = random;
     this.state = 'lobby';            // 'lobby' | 'playing' | 'gameover' | 'victory'
-    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false };
+    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false, difficulty: 'normal' };
     this.paused = false;   // el anfitrión pulsa P
     this.players = new Map();        // token -> jugador
     this.enemies = [];
@@ -126,7 +126,7 @@ export class Game {
     this.fallen = [];
     const w = this.currentWave;
     const n = Math.max(1, this.activePlayers().length);
-    const count = (k) => Math.max(k > 0 ? 1 : 0, Math.round(k * scaleCount(n)));
+    const count = (k) => Math.max(k > 0 ? 1 : 0, Math.round(k * scaleCount(n) * this.difficulty().count));
     const queue = [];
     // Cada clave de la oleada (minion, tank…) es un tipo skeleton_<clave> de ENEMIES.
     for (const [key, k] of Object.entries(w)) {
@@ -157,7 +157,7 @@ export class Game {
     }
     const def = ENEMIES[type] ?? ENEMIES.skeleton_minion;
     const sp = WAVE.spawnPoints[Math.floor(this.random() * WAVE.spawnPoints.length)];
-    const maxHp = Math.round((hpBase ?? def.hp) * (kind === 'boss' ? scaleHp(n) : 1));
+    const maxHp = Math.round((hpBase ?? def.hp) * (kind === 'boss' ? scaleHp(n) : scaleEnemyHp(n)) * this.difficulty().hp);
     const hp = Math.max(1, Math.round(maxHp * (at?.hpFactor ?? 1)));
     const pos = at ? { x: at.x, z: at.z } : { x: sp.x + (this.random() - 0.5), z: this.roomZ + sp.z + (this.random() - 0.5) * 0.5 };
     const e = {
@@ -280,8 +280,15 @@ export class Game {
     return true;
   }
 
+  // Los puntos se pueden gastar siempre (las oleadas van rápidas y no daba tiempo entre ellas).
   canSpendNow() {
-    return !(this.state === 'playing' && this.phase === 'fighting');
+    return true;
+  }
+
+  // Avisa en la tele de quién tiene puntos sin gastar.
+  remindUnspent() {
+    const names = [...this.players.values()].filter((p) => !p.bot && p.connected && p.prog.skillPoints > 0).map((p) => p.name);
+    if (names.length) this.event('unspent', { names });
   }
 
   // Reparte la XP de la oleada: la base para todos los conectados y la de sus muertes a cada uno.
@@ -396,10 +403,13 @@ export class Game {
 
   event(k, data) { this.events.push({ k, ...data }); }
 
+  difficulty() { return DIFFICULTIES[this.options.difficulty] ?? DIFFICULTIES.normal; }
+
   // Daño a un jugador. `from` es el punto de donde viene el golpe (para el bloqueo).
   damagePlayer(p, amount, from) {
     if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
     if (this.options.god && !p.bot) return false;   // modo prueba: invencible
+    if (!from?.token) amount *= this.difficulty().dmg;   // golpes de esqueletos (no el fuego amigo)
     let blocked = false;
     if (p.act === 'block' && from) {
       const ang = Math.atan2(from.x - p.x, from.z - p.z);
@@ -864,6 +874,7 @@ export class Game {
         this.phaseTimer = WAVE.intermissionS;
         this.grantWaveXp();
         this.event('waveCleared', { wave: this.currentWave.wave });
+        this.remindUnspent();
       } else if (this.room + 1 < ROOMS.length) {
         this.phase = 'cleared';
         this.doorOpen = true;
@@ -873,6 +884,7 @@ export class Game {
         for (const p of this.players.values()) if (p.down) { p.down = false; p.hp = Math.round(p.maxHp * COMBAT.reviveHpFactor); }
         this.grantWaveXp();
         this.event('roomCleared', { room: this.room });
+        this.remindUnspent();
       } else {
         this.grantWaveXp();
         this.state = 'victory';

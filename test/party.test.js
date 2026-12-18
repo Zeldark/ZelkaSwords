@@ -55,3 +55,26 @@ test('con el máximo de jugadores y muchos esqueletos el tick cabe de sobra', ()
   // Presupuesto: 1000 / TICK_RATE ms. Exigimos menos de una décima parte de media.
   assert.ok(total / N < 1000 / TICK_RATE / 10, `media ${(total / N).toFixed(2)} ms`);
 });
+
+test('la dificultad del lobby multiplica cuántos salen, su vida y su daño', async () => {
+  const { DIFFICULTIES } = await import('../shared/content.js');
+  const make = (difficulty) => {
+    const g = new Game();
+    g.options.difficulty = difficulty;
+    g.addPlayer('t', { name: 'P', cls: 'knight' });
+    g.start();
+    g.resetRun(6);           // una sala con oleadas grandes
+    g.startNextWave();
+    return g;
+  };
+  const normal = make('normal'), locura = make('locura');
+  assert.ok(locura.spawnQueue.length > normal.spawnQueue.length);
+  normal.spawnEnemy('skeleton_warrior'); locura.spawnEnemy('skeleton_warrior');
+  assert.ok(locura.enemies.at(-1).maxHp > normal.enemies.at(-1).maxHp);
+  const p1 = [...normal.players.values()][0], p2 = [...locura.players.values()][0];
+  p1.invuln = p2.invuln = 0;
+  normal.damagePlayer(p1, 10, { x: 0, z: 0 });
+  locura.damagePlayer(p2, 10, { x: 0, z: 0 });
+  assert.ok(p2.maxHp - p2.hp > p1.maxHp - p1.hp);
+  assert.equal(p2.maxHp - p2.hp, Math.round(10 * DIFFICULTIES.locura.dmg));
+});

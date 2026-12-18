@@ -74,3 +74,8 @@ button.down { filter: brightness(1.4); transform: scale(0.96); }
 #queue { display: flex; gap: 0.3rem; min-width: 70px; height: 32px; }
 #queue img { width: 32px; height: 32px; }
 .el.queued { border-color: #ffd166; box-shadow: 0 0 12px #ffd166; }
+
+/* La estrella late mientras haya puntos sin gastar */
+#btn-skills.pulse { animation: starPulse 1s ease-in-out infinite; }
+@keyframes starPulse { 0%, 100% { transform: scale(1); box-shadow: 0 0 0 rgba(255, 209, 102, 0); }
+  50% { transform: scale(1.15); box-shadow: 0 0 14px rgba(255, 209, 102, 0.9); } }
