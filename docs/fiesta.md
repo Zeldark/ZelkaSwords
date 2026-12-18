@@ -35,6 +35,7 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 
 - **Joystick** a la izquierda para moverte. **Atacar**, **Bloquear** (mantén), **Esquivar** y **Especial** a la derecha.
 - Cada clase ataca a su manera con **Atacar**: el **Caballero** con espada y escudo, el **Bárbaro** con un hacha que barre todo lo de delante, la **Maga** lanza bolas de fuego que explotan y el **Arquero** dispara flechas. Los de distancia apuntan solos al esqueleto más cercano.
+- **Ataque cargado:** mantén **Atacar** 2 segundos (el botón se rodea de un anillo dorado y vibra) y suelta. Caballero: **Tajo circular**; Bárbaro: **Golpe sísmico** que aturde; Maga: **Bola de fuego gigante**; Arquero: **Multiflecha** en abanico. Cada nivel lo hace más fuerte (y más flechas).
 - **Círculo rojo** bajo un esqueleto: va a pegar. **Suelo rojo** que se llena: ataque de jefe, sal de ahí o esquiva al final.
 - Si caes, un amigo se queda 3 segundos a tu lado y te levanta.
 - Entre oleadas, si tienes una **★** arriba en el móvil, gasta tus puntos en mejoras.

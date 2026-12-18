@@ -201,6 +201,7 @@ function makeProjectile(pb) {
   const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
   glow.scale.setScalar(1.4);
   m.add(glow);
+  if (pb.big) m.scale.setScalar(2.6);   // bola de fuego cargada
   return m;
 }
 

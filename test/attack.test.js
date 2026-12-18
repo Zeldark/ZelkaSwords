@@ -2,13 +2,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
-import { ENEMIES } from '../shared/config.js';
+import { ENEMIES, CLASSES } from '../shared/config.js';
+import { CHARGED, chargedStats } from '../shared/skills.js';
 
 function setup() {
   const g = new Game();
   const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
   g.start();
   g.phaseTimer = 999;   // sin oleadas: solo los esqueletos que pongamos
+  g.breakables = [];    // ni cajas al azar en medio
   return { g, p };
 }
 function addEnemy(g, x, z) {
@@ -39,14 +41,60 @@ test('pulsar durante el enfriamiento ataca en cuanto se puede', () => {
   assert.ok(e.hp < afterFirst, 'el segundo golpe también entra');
 });
 
-test('mantener Atacar sigue golpeando', () => {
+// ---------- Ataque cargado ----------
+const hold = (g, s) => { g.applyInput('t', { attack: true }); run(g, Math.round(s * 30)); g.applyInput('t', {}); run(g, 2); };
+
+test('mantener Atacar 2 s y soltar: tajo circular que da también a los de detrás', () => {
+  const { g, p } = setup();
+  p.r = Math.PI;
+  const back = addEnemy(g, p.x, p.z + 1.5);   // detrás
+  const side = addEnemy(g, p.x + 2, p.z);     // de lado
+  g.events = [];
+  hold(g, CHARGED.holdS + 0.1);
+  assert.ok(back.hp < 999 && side.hp < 999, 'el giro alcanza todo alrededor');
+  assert.ok(g.snapshot().events.some((ev) => ev.t === 'charged' || ev.type === 'charged' || ev.kind === 'spin'));
+});
+
+test('soltar antes de tiempo no lanza el ataque cargado y mantener no repite golpes', () => {
   const { g, p } = setup();
   const e = addEnemy(g, p.x, p.z - 1.2);
   p.r = Math.PI;
-  g.applyInput('t', { attack: true });
-  // 2 segundos con el botón pulsado (devolvemos al esqueleto a su sitio tras cada empujón)
-  for (let i = 0; i < 60; i++) { g.tick(1 / 30); e.x = p.x; e.z = p.z - 1.2; }
-  assert.ok(p.stats.damage >= 3 * 20, `varios golpes (daño ${p.stats.damage})`);
+  hold(g, 1);
+  // Solo el primer toque golpea (1 golpe normal), nada de carga
+  assert.ok(p.stats.damage > 0 && p.stats.damage <= CLASSES.knight.damage + 1, `daño ${p.stats.damage}`);
+});
+
+test('el arquero lanza más flechas con nivel', () => {
+  for (const [level, want] of [[1, 5], [10, 9]]) {
+    const g = new Game();
+    const p = g.addPlayer('t', { name: 'A', cls: 'rogue' });
+    g.start(); g.phaseTimer = 999; g.breakables = [];
+    p.prog.level = level;
+    g.applyInput('t', { attack: true }); run(g, Math.round(CHARGED.holdS * 30) + 1);
+    const before = g.shots.length;
+    g.applyInput('t', {}); g.tick(1 / 30);
+    assert.equal(g.shots.length - before, want, `nivel ${level}`);
+  }
+});
+
+test('la bola de fuego gigante explota con un radio mayor y quema', () => {
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'M', cls: 'mage' });
+  g.start(); g.phaseTimer = 999; g.breakables = [];
+  p.r = Math.PI;   // hacia el norte
+  const target = addEnemy(g, p.x, p.z - 5);
+  const near = addEnemy(g, p.x + CLASSES.mage.blastR + 0.8, p.z - 5);   // fuera de la bola normal, dentro de la gigante
+  hold(g, CHARGED.holdS + 0.1);
+  run(g, 30);
+  assert.ok(target.hp < 999 && near.hp < 999, 'la explosión grande alcanza al de al lado');
+  assert.ok(near.burn > 0, 'queda ardiendo');
+});
+
+test('el ataque cargado mejora con el nivel', () => {
+  for (const c of ['knight', 'barbarian', 'mage', 'rogue']) {
+    assert.ok(chargedStats(c, 5).damage > chargedStats(c, 1).damage, c);
+  }
+  assert.ok(chargedStats('knight', 5).radius > chargedStats('knight', 1).radius);
 });
 
 test('sin joystick, el golpe se gira hacia el esqueleto que tienes al lado', () => {

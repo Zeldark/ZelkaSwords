@@ -316,6 +316,28 @@ export function fireballFx(ev) {
   flash(ev.x, 1.2, ev.z, '#ff8a3d', 14, 0.2);
 }
 
+// Ataques cargados (mantener Atacar). La bola gigante y las flechas van como disparos normales.
+export function chargedFx(ev) {
+  if (!scene) return;
+  switch (ev.kind) {
+    case 'spin':
+      flatRing(ev.x, ev.z, 0.6, '#ffffff', { grow: ev.radius * 1.6, life: 0.35, width: 0.5 });
+      flatRing(ev.x, ev.z, 0.4, '#ffd23f', { grow: ev.radius * 1.3, life: 0.45, width: 0.35 });
+      burst(ev.x, 1, ev.z, { count: 36, color: '#fff1b0', speed: 7, up: 0.5, life: 0.4, gravity: 0 });
+      break;
+    case 'slam':
+      sphere(ev.cx, 0.2, ev.cz, 0.4, '#c8955a', { life: 0.4, grow: ev.radius * 2, opacity: 0.6 });
+      flatRing(ev.cx, ev.cz, 0.4, '#ffd23f', { grow: ev.radius * 1.7, life: 0.5, width: 0.45 });
+      burst(ev.cx, 0.3, ev.cz, { count: 45, color: '#8a6a45', speed: 5, up: 6, life: 0.8, size: 0.7, gravity: -14, additive: false });
+      break;
+    case 'bigFireball':
+    case 'volley':
+      flatRing(ev.x, ev.z, 0.3, '#ffd23f', { grow: 2.5, life: 0.3, width: 0.3 });
+      burst(ev.x, 1.2, ev.z, { count: 18, color: '#ffe680', speed: 3, up: 1, life: 0.35, gravity: 0 });
+      break;
+  }
+}
+
 // Teletransporte de la Archimaga: humo donde estaba y donde aparece.
 export function blinkFx(ev) {
   burst(ev.x1, 1, ev.z1, { count: 30, color: '#9d4edd', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
@@ -368,6 +390,9 @@ export function statusFx(actor, fx, dt) {
     if (fx.includes('rage')) burst(p.x, 1.2, p.z, { count: 2, color: '#ff3b3b', speed: 1, up: 2, life: 0.4, size: 0.45, gravity: 0, spread: 0.6 });
     if (fx.includes('haste')) burst(p.x, 0.15, p.z, { count: 2, color: '#7fffd4', speed: 0.3, up: 0.1, life: 0.35, size: 0.4, gravity: 0, spread: 0.5 });
     if (fx.includes('shield')) burst(p.x, 1, p.z, { count: 2, color: '#6fb7ff', speed: 1.6, up: 0.6, life: 0.35, size: 0.35, gravity: 0, spread: 0.2 });
+    // Cargando el ataque fuerte: chispas doradas; listo: más y más grandes.
+    if (fx.includes('charging')) burst(p.x, 1, p.z, { count: 2, color: '#ffd23f', speed: 1.2, up: 1.2, life: 0.35, size: 0.3, gravity: 0, spread: 0.7 });
+    if (fx.includes('charged')) burst(p.x, 1, p.z, { count: 5, color: '#ffe680', speed: 2.2, up: 2, life: 0.4, size: 0.5, gravity: 0, spread: 0.5 });
     if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
   }
   const frozen = fx.includes('frozen');

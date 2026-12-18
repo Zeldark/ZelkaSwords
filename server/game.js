@@ -12,7 +12,7 @@ import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEn
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
-import { SPECIALS, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
+import { SPECIALS, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
 
 // Progreso de un personaje nuevo (o copia del guardado).
 function freshProgress(src = {}) {
@@ -256,7 +256,7 @@ export class Game {
       connected: true, disconnectedAt: null,
       // Progresión (Fase 4)
       prog: freshProgress(progress), mult: statMultipliers(), waveXp: 0, dirty: false,
-      specialCd: 0, shadow: 0, shadowStrike: false,
+      specialCd: 0, shadow: 0, shadowStrike: false, holdT: 0,   // holdT: segundos manteniendo Atacar (ataque cargado)
     };
     this.recompute(p, true);
     Object.assign(p, this.spawnPointFor(p));
@@ -580,7 +580,18 @@ export class Game {
       // Pulsaciones (también las de los bots, que no pasan por applyInput).
       for (const k of PRESS_KEYS) if (inp[k] && !prev[k]) p.buf[k] = COMBAT.inputBufferS;
 
-      // Acciones nuevas. En el lobby también, para practicar. Atacar se repite si mantienes el botón.
+      // Ataque cargado: mantener Atacar carga; al soltar con la carga completa sale el golpe fuerte.
+      if (inp.attack) p.holdT += dt;
+      else {
+        if (p.holdT >= CHARGED.holdS && fighting && p.act !== 'dodge') {
+          p.r = this.aimFor(p, cls, dir, moving);
+          this.castCharged(p);
+        }
+        p.holdT = 0;
+      }
+      const charging = p.holdT >= CHARGED.startS;
+
+      // Acciones nuevas. En el lobby también, para practicar. Cada toque de Atacar es un golpe.
       if (p.buf.dodge > 0 && p.dodgeCd <= 0 && p.act !== 'dodge') {
         p.buf.dodge = 0;
         p.act = 'dodge';
@@ -589,7 +600,7 @@ export class Game {
         if (moving) p.r = Math.atan2(dir.x, dir.z);
         p.stats.dodges++;
         this.event('dodge', { id: p.id });
-      } else if ((p.buf.attack > 0 || inp.attack) && p.attackCd <= 0 && p.act !== 'dodge') {
+      } else if (p.buf.attack > 0 && p.attackCd <= 0 && p.act !== 'dodge' && !charging) {
         p.buf.attack = 0;
         p.r = this.aimFor(p, cls, dir, moving);
         p.act = 'attack';
@@ -632,6 +643,7 @@ export class Game {
         mdx = Math.sin(p.r); mdz = Math.cos(p.r);
       } else if (p.act === 'attack') speed *= COMBAT.attackMoveFactor;
       else if (p.act === 'block') speed *= COMBAT.blockMoveFactor;
+      if (charging) speed *= CHARGED.moveFactor;
       if (mdx || mdz) {
         this.moveWithin(p, mdx * speed * dt, mdz * speed * dt, PLAYER.radius);
         if (p.act !== 'dodge' && moving) p.r = Math.atan2(dir.x, dir.z);
@@ -845,6 +857,72 @@ export class Game {
   }
 
   // Empuja a un esqueleto lejos de `from` (los jefes no se mueven).
+  // ---------- Ataque cargado (mantener Atacar) ----------
+  castCharged(p) {
+    const c = chargedStats(p.cls, p.prog.level);
+    if (!c) return;
+    const dmg = Math.round(c.damage * p.mult.damage * buffDamage(p));
+    const fx = Math.sin(p.r), fz = Math.cos(p.r);
+    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    const ev = { id: p.id, kind: c.kind, name: c.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2), radius: c.radius };
+    // Área redonda: esqueletos, cajas y (en la pelea por la uva o con fuego amigo) jugadores.
+    const circle = (cx, cz, radius, extra) => {
+      for (const e of alive) {
+        if (Math.hypot(e.x - cx, e.z - cz) > radius + ENEMIES[e.type].radius) continue;
+        this.damageEnemy(e, dmg, p, { pierce: true });
+        extra?.(e);
+      }
+      breakInArc(this, { x: cx, z: cz, r: 0 }, radius, (x, z, r, tx, tz, range) => Math.hypot(tx - x, tz - z) <= range);
+      this.hitPlayersInCircle(p, cx, cz, radius, dmg);
+    };
+    switch (c.kind) {
+      case 'spin':
+        circle(p.x, p.z, c.radius, (e) => this.push(e, p, c.force));
+        break;
+      case 'slam': {
+        const cx = p.x + fx * c.distance, cz = p.z + fz * c.distance;
+        circle(cx, cz, c.radius, (e) => { e.stun = Math.max(e.stun, e.boss ? c.stun / 3 : c.stun); });
+        Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2) });
+        break;
+      }
+      case 'bigFireball':
+        this.shots.push({
+          id: this.nextId++, owner: p, kind: 'fireball', big: true, x: p.x + fx * 0.6, z: p.z + fz * 0.6,
+          vx: fx * c.speed, vz: fz * c.speed, ttl: c.range / c.speed, damage: dmg, blastR: c.radius,
+          burn: c.burn, burnDps: c.burnDps, pierce: 0, hit: new Set(),
+        });
+        break;
+      case 'volley': {
+        // Abanico de flechas: cada una atraviesa a varios esqueletos.
+        const cls = CLASSES[p.cls];
+        for (let i = 0; i < c.arrows; i++) {
+          const a = p.r + ((i / (c.arrows - 1) - 0.5) * c.spreadDeg) * DEG;
+          this.shots.push({
+            id: this.nextId++, owner: p, kind: 'arrow', x: p.x + Math.sin(a) * 0.6, z: p.z + Math.cos(a) * 0.6,
+            vx: Math.sin(a) * cls.shotSpeed, vz: Math.cos(a) * cls.shotSpeed, ttl: cls.range / cls.shotSpeed,
+            damage: dmg, pierce: c.pierce, hit: new Set(),
+          });
+        }
+        break;
+      }
+    }
+    p.act = 'attack';
+    p.actTimer = CLASSES[p.cls].attackCd;
+    this.event('charged', ev);
+  }
+
+  // Daño en círculo a otros jugadores: solo en la pelea por la uva o con fuego amigo.
+  hitPlayersInCircle(p, cx, cz, radius, dmg) {
+    const finale = this.phase === 'finale';
+    if (!finale && !this.options.friendlyFire) return;
+    for (const o of this.players.values()) {
+      if (o === p || o.down || !o.connected || Math.hypot(o.x - cx, o.z - cz) > radius + PLAYER.radius) continue;
+      const amount = dmg * (finale ? FINALE.damageFactor : COMBAT.friendlyFireFactor);
+      p.stats.friendlyFire += amount;
+      this.damagePlayer(o, amount, p);
+    }
+  }
+
   push(e, from, force) {
     if (e.boss || e.hp <= 0) return;
     const dx = e.x - from.x, dz = e.z - from.z, d = Math.hypot(dx, dz) || 1;
@@ -1138,17 +1216,21 @@ export class Game {
         }
       }
       if (b.kind === 'fireball' && b.ttl <= 0.0001) {
+        const blastR = b.blastR ?? cls.blastR;   // la bola cargada es más grande
+        breakInArc(this, { x: b.x, z: b.z, r: 0 }, blastR, (x, z, r, tx, tz, range) => Math.hypot(tx - x, tz - z) <= range);
         for (const e of this.enemies) {
-          if (e.hp > 0 && Math.hypot(e.x - b.x, e.z - b.z) <= cls.blastR + ENEMIES[e.type].radius) this.damageEnemy(e, b.damage, b.owner);
+          if (e.hp <= 0 || Math.hypot(e.x - b.x, e.z - b.z) > blastR + ENEMIES[e.type].radius) continue;
+          this.damageEnemy(e, b.damage, b.owner);
+          if (b.burn) { e.burn = Math.max(e.burn ?? 0, b.burn); e.burnDps = Math.max(e.burnDps ?? 0, b.burnDps); e.burnBy = b.owner; }
         }
         if (this.phase === 'finale') {
           for (const o of this.players.values()) {
-            if (o !== b.owner && !o.down && o.connected && Math.hypot(o.x - b.x, o.z - b.z) <= cls.blastR + PLAYER.radius) {
+            if (o !== b.owner && !o.down && o.connected && Math.hypot(o.x - b.x, o.z - b.z) <= blastR + PLAYER.radius) {
               this.damagePlayer(o, b.damage * FINALE.damageFactor, b.owner);
             }
           }
         }
-        this.event('explode', { x: +b.x.toFixed(2), z: +b.z.toFixed(2), r: cls.blastR });
+        this.event('explode', { x: +b.x.toFixed(2), z: +b.z.toFixed(2), r: blastR, big: b.big || undefined });
         b.ttl = 0;
       }
     }
@@ -1180,7 +1262,8 @@ export class Game {
         revive: p.down ? n(p.reviveProgress / COMBAT.reviveTime) : 0,
         invuln: p.invuln > 0,
         elements: p.elements,
-        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow', ...Object.keys(p.buffs)].filter(Boolean),
+        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow', ...Object.keys(p.buffs),
+          p.holdT >= CHARGED.holdS ? 'charged' : p.holdT >= CHARGED.startS && 'charging'].filter(Boolean),
         level: p.prog.level,
         chain: p.chain || undefined,
       })),
@@ -1201,7 +1284,7 @@ export class Game {
       projectiles: [
         ...this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
         // Disparos de los jugadores: la bola de fuego se dibuja como un orbe de fuego.
-        ...this.shots.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind === 'arrow' ? 'arrow' : 'orb', el: b.kind === 'fireball' ? 'fire' : undefined, mine: true })),
+        ...this.shots.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind === 'arrow' ? 'arrow' : 'orb', el: b.kind === 'fireball' ? 'fire' : undefined, mine: true, big: b.big || undefined })),
       ],
       events,
     };
@@ -1229,6 +1312,7 @@ export class Game {
       points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
       canSpend: this.canSpendNow(),
       special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
+      charged: CHARGED[p.cls]?.name,
     };
   }
 }

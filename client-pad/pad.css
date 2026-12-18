@@ -132,3 +132,14 @@ body.hurt #pad { animation: hurt 0.25s; }
   border: 2px solid rgba(255,255,255,0.15); }
 .classes button.sel { background: #ffd166; color: #141018; border-color: #fff; box-shadow: 0 0 14px rgba(255, 209, 102, 0.7); }
 .combo-tip { font-weight: 800; font-size: 0.8rem; color: #ffd166; text-shadow: 0 1px 2px #000; white-space: nowrap; }
+
+/* Ataque cargado: anillo que se llena mientras mantienes Atacar y brilla cuando está listo */
+.attack::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: conic-gradient(#ffd23f calc(var(--charge, 0) * 360deg), rgba(255,255,255,0.12) 0);
+  -webkit-mask: radial-gradient(circle, transparent 62%, #000 63%); mask: radial-gradient(circle, transparent 62%, #000 63%);
+  transition: opacity 0.1s; }
+.attack.charging::before { opacity: 1; }
+.attack.ready { animation: chargeReady 0.35s ease-in-out infinite alternate; }
+.attack.ready::after { content: attr(data-charged); position: absolute; bottom: 104%; right: 0; white-space: nowrap;
+  font-size: 0.85rem; font-weight: 800; color: #ffd23f; text-shadow: 0 1px 3px #000; pointer-events: none; }
+@keyframes chargeReady { from { filter: brightness(1.1); box-shadow: 0 0 10px 2px #ffd23f; } to { filter: brightness(1.45); box-shadow: 0 0 26px 8px #ffd23f; } }
