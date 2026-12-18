@@ -28,21 +28,31 @@ Los modelos y las armas de cada clase se eligen en `shared/models.json`, y las a
 | Aparecer | `Spawn_Ground`, `Skeletons_Spawn_Ground`, `Skeletons_Awaken_Floor` |
 | Celebrar | `Skeletons_Taunt` |
 
+## Las tres zonas del viaje
+
+Cada sala tiene una zona (`biome` en `shared/content.js` ROOMS) que decide suelo, muros, reja y luz (`client-host/scene.js` BIOMES):
+
+| Zona | Salas | Piezas |
+| --- | --- | --- |
+| Mazmorra | 1-3 | Dungeon (suelo de piedra, muros, antorchas) + Halloween (tumbas) |
+| Cementerio del bosque | 4-6 | Dungeon (suelo de tierra), Halloween (valla, farolillos, calabazas, tumbas), Forest Nature (árboles, matojos), Medieval Hexagon (torre y capilla de la Maga) |
+| Castillo en fiesta | 7-9 | Dungeon (suelo de madera, ventanales, mesas largas), Restaurant (cocina y comida), Furniture (sofá, lámpara, cuadro), Holiday (árbol, regalos, alfombra) |
+
+Solo se copian las piezas que se usan (carpetas `forest/`, `medieval/`, `restaurant/`, `furniture/` en `assets/kaykit/`).
+
 ## Packs que no hemos metido (y por qué)
 
 Se quedan en tu PC por si hacen falta. Ninguno es necesario para este juego.
 
 | Pack | Motivo |
 | --- | --- |
-| Medieval Hexagon | Pueblos y castillos en hexágonos: bueno para un mapa exterior, no para la mazmorra |
-| Forest Nature | Árboles, rocas y hierba: solo si hacemos una sala de bosque |
 | Board Game Bits | Dados, fichas y monedas; la mazmorra ya trae monedas |
 | Resource Bits | Lingotes y pepitas: posible botín más adelante |
 | RPG Tools Bits | Herramientas (yunque, mapas, antorchas sueltas) |
 | Mixed Bag | Cosas variadas (cadenas, guitarras, ídolos) |
 | Platformer, Prototype, Block Bits | Piezas de plataformas y prototipado, otro estilo |
-| City Builder, Space Base, Restaurant, Furniture | Ciudad moderna, espacio, cocina y muebles: no pegan en una mazmorra |
+| City Builder, Space Base | Ciudad moderna y espacio: no pegan con la historia |
 
 ## ¿Falta algo?
 
-Para este juego no. Con Adventurers + Skeletons + Character Animations + Dungeon están cubiertos jugadores, enemigos, jefes, animaciones y escenario. Las clases se repiten entre jugadores y se distinguen por el anillo de color y el nombre. Lo único que no es KayKit es el audio (ver `assets/audio/README.md`) y las imágenes 2D (logo e iconos, ver `docs/guia-ia.md`).
+Para este juego no. Con los packs de arriba están cubiertos jugadores, enemigos, jefes, animaciones y escenario. Las clases se repiten entre jugadores y se distinguen por el anillo de color y el nombre. Lo único que no es KayKit es el audio (ver `assets/audio/README.md`) y las imágenes 2D (logo e iconos, ver `docs/guia-ia.md`).

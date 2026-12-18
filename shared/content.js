@@ -80,18 +80,58 @@ export const WAVES = [
 ];
 
 // Salas encadenadas: limpias sus oleadas, se abre la reja del norte y pasáis a la siguiente.
-// `waves` son números de WAVES. `theme` decide la decoración (client-host/scene.js).
+// `waves` son números de WAVES. `biome` es la zona (suelo, muros, luz) y `theme` la decoración
+// de la sala (client-host/scene.js).
 export const ROOMS = [
-  { name: 'La Entrada',            theme: 'entrance', waves: [1, 2] },
-  { name: 'La Cripta',             theme: 'crypt',    waves: [3, 4] },
-  { name: 'La Puerta del Portero', theme: 'boss',     waves: [5] },
-  { name: 'El Almacén del Tesoro', theme: 'treasure', waves: [6, 7] },
-  { name: 'El Salón de las Uvas',  theme: 'newyear',  waves: [8, 9] },
-  { name: 'La Torre de la Maga',   theme: 'boss',     waves: [10] },
-  { name: 'Las Catacumbas',        theme: 'crypt',    waves: [11, 12] },
-  { name: 'La Antesala',           theme: 'treasure', waves: [13, 14] },
-  { name: 'El Fin de Año',         theme: 'newyear',  waves: [15] },
+  // Zona 1: las mazmorras
+  { name: 'La Entrada',                biome: 'dungeon',   theme: 'entrance', waves: [1, 2] },
+  { name: 'La Cripta',                 biome: 'dungeon',   theme: 'crypt',    waves: [3, 4] },
+  { name: 'La Puerta del Portero',     biome: 'dungeon',   theme: 'boss',     waves: [5] },
+  // Zona 2: el cementerio del bosque (de noche)
+  { name: 'El Cementerio Olvidado',    biome: 'graveyard', theme: 'cemetery', waves: [6, 7] },
+  { name: 'El Huerto de las Calabazas', biome: 'graveyard', theme: 'pumpkins', waves: [8, 9] },
+  { name: 'La Torre de la Maga',       biome: 'graveyard', theme: 'tower',    waves: [10] },
+  // Zona 3: el castillo en fiesta
+  { name: 'Las Cocinas del Castillo',  biome: 'castle',    theme: 'kitchen',  waves: [11, 12] },
+  { name: 'El Salón del Banquete',     biome: 'castle',    theme: 'banquet',  waves: [13, 14] },
+  { name: 'El Fin de Año',             biome: 'castle',    theme: 'newyear',  waves: [15] },
 ];
+
+// Historia en tono de humor que enlaza las salas (sale en la tele).
+// intro: carteles al empezar desde la sala 1. rooms: lo que dice el narrador al entrar en cada sala
+// (mismo orden que ROOMS). bossIntro: lo que suelta cada jefe al aparecer (por nombre).
+export const STORY = {
+  title: 'La Noche de las Uvas Robadas',
+  introS: 14,   // segundos de carteles antes de la primera oleada
+  intro: [
+    '31 de diciembre. Faltan unas horas para las campanadas…',
+    '…y un ejército de esqueletos ha robado TODAS las uvas del reino.',
+    'Sin uvas no hay año nuevo: os quedaríais en este año para siempre. Y en lunes.',
+    'Coged la espada. El cava no se va a enfriar solo.',
+  ],
+  rooms: [
+    'Las mazmorras huelen a humedad y a calcetín de esqueleto.',
+    'Aquí descansaban los muertos. Descansaban, en pasado.',
+    'Para salir hay que pasar por la puerta. Y la puerta tiene portero.',
+    'Por fin aire libre. Lástima que sea un cementerio.',
+    'Alguien se ha equivocado de fiesta y ha montado Halloween. Ha sido un esqueleto.',
+    'En esa torre vive la Archimaga, la que convierte las uvas en pasas.',
+    'Huele a cordero asado. Los esqueletos no pueden comer, pero lo intentan.',
+    'Mesas puestas, cuñados esqueleto y ni una uva a la vista.',
+    'Quedan minutos para las doce. El Último Hueso tiene las uvas.',
+  ],
+  bossIntro: {
+    'Huesitos el Portero': 'Con esas zapatillas no entráis. Fiesta privada.',
+    'La Archimaga de las Campanadas': 'Doce uvas, doce pasas. ¡Ja, ja, ja!',
+    'El Último Hueso del Año': 'Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna!',
+  },
+  victory: 'Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo!',
+  gameover: [
+    'Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen.',
+    'Este año empezará sin vosotros. Y sin uvas.',
+    'Tranquilos: los esqueletos tampoco saben contar hasta doce.',
+  ],
+};
 
 // Escalado con los jugadores conectados (1 a MAX_PLAYERS). 4 jugadores = 1.
 export const scaleCount = (players) => 0.5 + players * 0.125;

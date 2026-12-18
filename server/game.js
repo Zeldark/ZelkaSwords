@@ -5,7 +5,7 @@ import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, scaleCount, scaleHp } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, scaleCount, scaleHp } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
@@ -334,7 +334,10 @@ export class Game {
     this.state = 'playing';
     this.paused = false;
     this.resetRun(0);
+    // La primera vez, unos segundos de historia antes de la primera oleada.
+    this.phaseTimer += STORY.introS;
     this.event('start', {});
+    this.event('intro', {});
   }
 
   // Tras perder: se repite la sala actual con todos a tope de vida.

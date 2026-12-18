@@ -2,8 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
-import { CLASSES, COMBAT, ENEMIES, ARENA, roomCenterZ } from '../shared/config.js';
-import { ROOMS } from '../shared/content.js';
+import { CLASSES, COMBAT, ENEMIES, ARENA, roomCenterZ, WAVE } from '../shared/config.js';
+import { ROOMS, STORY } from '../shared/content.js';
 
 // Aleatorio fijo para que los tests den siempre lo mismo.
 function seeded() { let s = 42; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -87,7 +87,7 @@ test('si caen todos, fin de partida; Enter repite la sala con vida llena', () =>
 
 test('las oleadas sacan esqueletos y al limpiar la sala se abre la reja', () => {
   const { g } = setup();
-  g.tick(3.1);                               // primer descanso
+  g.tick(WAVE.firstDelayS + STORY.introS + 0.1);   // historia + primer descanso
   assert.equal(g.phase, 'fighting');
   for (let i = 0; i < 30 * 10; i++) g.tick(1 / 30);
   assert.ok(g.enemies.length > 0, 'deberían haber salido esqueletos');
