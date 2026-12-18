@@ -3,7 +3,7 @@
 import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
 import { STATS, LOCKED_COMBOS } from '/shared/skills.js';
-import { COMBOS } from '/shared/combos.js';
+import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
 
 const $ = (id) => document.getElementById(id);
@@ -289,6 +289,13 @@ function renderQueue(elements = []) {
     img.alt = ELEMENTS[el].label;
     return img;
   }));
+  // Qué saldrá al pulsar Atacar, para que se entienda la mecánica.
+  if (elements.length) {
+    const tip = document.createElement('span');
+    tip.className = 'combo-tip';
+    tip.textContent = `${getCombo(elements)?.name ?? ''} → ⚔`;
+    $('queue').append(tip);
+  }
   for (const b of document.querySelectorAll('[data-el]')) b.classList.toggle('queued', elements.includes(b.dataset.el));
 }
 

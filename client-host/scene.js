@@ -123,6 +123,11 @@ const BIOMES = {
     terrain: '#4a4048',   // roca de la montaña donde está excavada la mazmorra
     outside: ['dungeon/rubble_half.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'forest/Rock_2_C_Color1.gltf'],
     outsideScale: 0.6,
+    floorAlt: ['dungeon/floor_tile_large_rocks.gltf'],
+    // Cosas pequeñas por el suelo (no estorban: el servidor no las conoce).
+    clutter: ['dungeon/coin_stack_small.gltf', 'dungeon/coin.gltf', 'halloween/bone_A.gltf', 'halloween/bone_C.gltf',
+      'dungeon/candle_melted.gltf', 'dungeon/bottle_A_brown.gltf', 'halloween/skull.gltf'],
+    ambient: 'dust',
   },
   // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
   graveyard: {
@@ -132,6 +137,11 @@ const BIOMES = {
     terrain: '#35553a',   // hierba de noche
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
       'forest/Rock_1_A_Color1.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/gravemarker_A.gltf'],
+    floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
+    floorTint: '#9cc08f',   // tierra con musgo, para que no parezca baldosa gris
+    clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'halloween/bone_B.gltf',
+      'halloween/candle_melted.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/skull.gltf'],
+    ambient: 'fireflies',
   },
   // Castillo en fiesta: suelo de madera, ventanales y estandartes de colores.
   castle: {
@@ -142,9 +152,14 @@ const BIOMES = {
     terrain: '#dfe6f0',   // patio del castillo nevado (es Nochevieja)
     outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_A.gltf', 'holiday/present_A_red.gltf',
       'forest/Rock_1_A_Color1.gltf', 'holiday/snowball_pile.gltf'],
+    floorChecker: 'dungeon/floor_wood_large_dark.gltf',   // tablero de madera clara y oscura
+    clutter: ['holiday/present_A_red.gltf', 'holiday/present_B_green.gltf', 'holiday/present_B_yellow.gltf',
+      'holiday/candycane_small.gltf', 'dungeon/plate_small.gltf', 'dungeon/coin_stack_small.gltf'],
+    ambient: 'snow',
   },
 };
 const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
+export const ambientOf = (k) => biomeOf(k).ambient;
 
 export function ensureRooms(scene, current, doorOpen) {
   for (const k of [current, current + 1]) {
@@ -182,9 +197,18 @@ function setAmbience(scene, b) {
 }
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
-async function place(room, file, x, z, { rot = 0, y = 0, scale = 1 } = {}) {
+// Material teñido compartido por color (se crea una vez por color y material original).
+const tinted = new Map();
+function tintMaterial(m, color) {
+  const key = m.uuid + color;
+  if (!tinted.has(key)) { const c = m.clone(); c.color.multiply(new THREE.Color(color)); tinted.set(key, c); }
+  return tinted.get(key);
+}
+
+async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null } = {}) {
   const obj = await loadProp(file);
   if (!obj) return null;
+  if (tint) obj.traverse((o) => { if (o.isMesh) o.material = tintMaterial(o.material, tint); });
   obj.scale.setScalar(DUNGEON_SCALE * scale);
   obj.position.set(x, y, z);
   obj.rotation.y = (rot * Math.PI) / 180;
@@ -243,7 +267,21 @@ async function buildRoom(room, k) {
   // Suelo
   for (let x = -halfW + tile / 2; x < halfW; x += tile) {
     for (let z = -halfD + tile / 2; z < halfD; z += tile) {
-      P(B.floor, x, z, { rot: Math.floor(rand() * 4) * 90 });
+      // Variedad: algunas baldosas de los bordes cambian (rocas, rejillas), y el castillo va en tablero.
+      const edge = Math.abs(x) > halfW - tile || Math.abs(z) > halfD - tile;
+      let file = B.floor;
+      if (B.floorChecker && (Math.round((x + halfW) / tile) + Math.round((z + halfD) / tile)) % 2) file = B.floorChecker;
+      else if (B.floorAlt && edge && rand() < 0.35) file = B.floorAlt[Math.floor(rand() * B.floorAlt.length)];
+      P(file, x, z, { rot: Math.floor(rand() * 4) * 90, tint: B.floorTint });
+    }
+  }
+  // Cachivaches por el suelo, lejos del centro para que no despisten en la pelea.
+  if (B.clutter) {
+    for (let n = 0; n < 12; n++) {
+      const x = (rand() * 2 - 1) * (halfW - 1), z = (rand() * 2 - 1) * (halfD - 1);
+      if (Math.abs(x) < 5 && Math.abs(z) < 4) continue;
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.5 && Math.abs(z) > halfD - 2) continue;   // ni en la reja ni en la entrada
+      P(B.clutter[Math.floor(rand() * B.clutter.length)], x, z, { rot: rand() * 360, scale: 0.8 });
     }
   }
   // Pasillo hacia la sala siguiente (al norte), con el suelo de la sala siguiente.

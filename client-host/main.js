@@ -4,7 +4,8 @@ import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/co
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
-import { createScene, updateTorches, ensureRooms } from './scene.js';
+import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
+import { initAmbient, updateAmbient } from './ambient.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
@@ -16,6 +17,7 @@ const modelsReady = preloadModels();
 const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 initVfx(scene);
+initAmbient(scene);
 
 // Calentamiento: al abrir la pantalla se compilan una vez los materiales de todos los personajes,
 // esqueletos y efectos. Si no, la primera vez que aparece cada uno el juego da un tirón.
@@ -369,6 +371,7 @@ renderer.setAnimationLoop((time) => {
     let fz = roomCenterZ(latest.room);
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     follow(0, fz, dt);
+    updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
   applyShake(camera, dt);
   if (latest) updateZones(latest.zones, (now - latest.at) / 1000);

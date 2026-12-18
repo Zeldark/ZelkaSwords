@@ -62,10 +62,11 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 .stick-hint { position: absolute; left: calc(max(22%, min(20vh, 95px) + 1.2rem) + env(safe-area-inset-left)); bottom: 4%; transform: translateX(-50%);
   font-size: 0.75rem; opacity: 0.4; letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none; }
 
-/* Elementos (arriba, centro-derecha) */
-#elements { position: absolute; left: 42%; top: 22%; display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
-.el-row { display: flex; gap: 2.2vh; }
-.el { width: 15vh; height: 15vh; max-width: 70px; max-height: 70px; border-radius: 50%;
+/* Elementos: cuadrícula 2x2 justo a la izquierda de los botones, al alcance del pulgar derecho */
+#elements { position: absolute; right: calc(max(1.2rem, env(safe-area-inset-right)) + min(64vh, 330px) + 0.8rem); bottom: 5vh;
+  display: flex; flex-direction: column; align-items: center; gap: 0.4rem; }
+.el-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1.8vh; }
+.el { width: 14vh; height: 14vh; max-width: 64px; max-height: 64px; border-radius: 50%;
   background: rgba(0,0,0,0.45) center / 78% no-repeat; border: 3px solid rgba(255,255,255,0.25);
   box-shadow: 0 4px 10px rgba(0,0,0,0.5); transition: transform 0.08s; }
 .fire { background-image: url('/assets/ui/icon-fire.png'); border-color: #ff8a3d; }
@@ -82,7 +83,10 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
   font-weight: 800; font-size: 0.8rem; text-shadow: 0 1px 2px rgba(0,0,0,0.7); color: #fff;
   border: 3px solid rgba(255,255,255,0.35); box-shadow: 0 6px 0 rgba(0,0,0,0.35), 0 8px 18px rgba(0,0,0,0.45), inset 0 3px 0 rgba(255,255,255,0.25);
   transition: transform 0.06s, box-shadow 0.06s, filter 0.06s; }
-.act .ico { width: 55%; height: 55%; background: center / contain no-repeat; }
+.act .ico { width: 66%; height: 66%; background: center / contain no-repeat; }
+/* Sin texto: solo icono (el nombre queda para lectores de pantalla) */
+.act > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.attack .ico { width: 60%; height: 60%; }
 .attack { width: 46%; height: 46%; right: 0; bottom: 0; font-size: 1rem;
   background: radial-gradient(circle at 35% 30%, #ff5a6e, #c41a30 70%); }
 .attack .ico { background-image: url('/assets/ui/btn-attack.png'); }
@@ -124,3 +128,4 @@ body.hurt #pad { animation: hurt 0.25s; }
 .classes button { padding: 0.7rem 1.2rem; border-radius: 12px; background: rgba(44, 38, 51, 0.9); font-weight: 700;
   border: 2px solid rgba(255,255,255,0.15); }
 .classes button.sel { background: #ffd166; color: #141018; border-color: #fff; box-shadow: 0 0 14px rgba(255, 209, 102, 0.7); }
+.combo-tip { font-weight: 800; font-size: 0.8rem; color: #ffd166; text-shadow: 0 1px 2px #000; white-space: nowrap; }
