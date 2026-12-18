@@ -70,6 +70,7 @@ test('un bot va a levantar a la persona caída', () => {
   const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
   const bot = g.addBot();
   g.start();
+  g.breakables = [];   // sin cajas en medio: el test mide al bot, no el azar del botín
   bot.x = p.x + 6; bot.z = p.z - 4;
   p.invuln = 0;
   g.damagePlayer(p, 9999, null);

@@ -56,15 +56,20 @@ export function botInput(game, p) {
     return !best || d < best.d ? { o, d } : best;
   }, null);
 
+  // Pelea por la última uva: nada de revivir, a por el jugador vivo más cercano.
+  const finale = game.phase === 'finale';
+
   // 1) Revivir a un compañero caído.
-  const fallen = near([...game.players.values()].filter((o) => o !== p && o.down && o.connected));
+  const fallen = finale ? null : near([...game.players.values()].filter((o) => o !== p && o.down && o.connected));
   if (fallen) {
     if (fallen.d <= COMBAT.reviveRange * 0.8) return IDLE;
     return { ...IDLE, ...worldToStick(fallen.o.x - p.x, fallen.o.z - p.z) };
   }
 
   // 2) Pelear.
-  const foe = near(game.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn'));
+  const foe = finale
+    ? near([...game.players.values()].filter((o) => o !== p && !o.down && o.connected))
+    : near(game.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn'));
   if (foe) {
     const stick = worldToStick(foe.o.x - p.x, foe.o.z - p.z);
     const reach = foe.o.boss ? 2.6 : 1.6;

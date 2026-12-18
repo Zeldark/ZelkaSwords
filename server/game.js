@@ -5,7 +5,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
@@ -84,6 +84,7 @@ export class Game {
     this.spawnQueue = [];
     this.spawnTimer = 0;
     this.pickups = [];               // monedas, pociones y potenciadores en el suelo
+    this.grapeWinner = null;         // quien gana la pelea por la última uva
     this.shots = [];                 // disparos de los jugadores (bolas de fuego y flechas)
     spawnBreakables(this);           // cajas y barriles
   }
@@ -544,6 +545,7 @@ export class Game {
     this.updateZones(dt);
     updateLoot(this, dt);
     this.updateRoomTransition();
+    if (this.phase === 'finale') { this.updateFinale(dt); return; }
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
     if (active.length && active.every((p) => p.down)) {
@@ -690,11 +692,12 @@ export class Game {
     }
     breakInArc(this, p, cls.range, inArc);
     if (combo) this.castCombo(p, combo, hits, comboKeyUsed);
-    if (this.options.friendlyFire) {
+    const finale = this.phase === 'finale';
+    if (this.options.friendlyFire || finale) {
       for (const o of this.players.values()) {
         if (o === p || o.down || !o.connected) continue;
-        if (inArc(p.x, p.z, p.r, o.x, o.z, cls.range + PLAYER.radius, COMBAT.attackArcDeg)) {
-          const amount = damage * COMBAT.friendlyFireFactor;
+        if (inArc(p.x, p.z, p.r, o.x, o.z, cls.range + PLAYER.radius, cls.arcDeg ?? COMBAT.attackArcDeg)) {
+          const amount = damage * (finale ? FINALE.damageFactor : COMBAT.friendlyFireFactor);
           p.stats.friendlyFire += amount;
           this.damagePlayer(o, amount, p);
         }
@@ -869,6 +872,7 @@ export class Game {
 
   // Un aliado vivo al lado de un caído lo va levantando.
   updateRevives(dt) {
+    if (this.phase === 'finale') return;   // en la pelea por la uva no se levanta a nadie
     const alive = this.alivePlayers();
     for (const p of this.players.values()) {
       if (!p.down || !p.connected) continue;
@@ -920,10 +924,41 @@ export class Game {
         this.remindUnspent();
       } else {
         this.grantWaveXp();
-        this.state = 'victory';
-        this.event('victory', {});
+        if (this.activePlayers().length >= FINALE.minPlayers) this.startFinale();
+        else { this.state = 'victory'; this.event('victory', {}); }
       }
     }
+  }
+
+  // ---------- La última uva: todos contra todos ----------
+  startFinale() {
+    this.phase = 'finale';
+    this.finaleTimer = FINALE.durationS;
+    this.pickups = [];
+    this.shots = [];
+    this.grapeWinner = null;
+    // Todos curados, en corro en el centro de la sala y con un instante para prepararse.
+    const ps = this.activePlayers();
+    ps.forEach((p, i) => {
+      const a = (i / ps.length) * Math.PI * 2;
+      Object.assign(p, { down: false, hp: p.maxHp, reviveProgress: 0, invuln: FINALE.startInvulnS, buffs: {},
+        x: Math.sin(a) * 3.5, z: this.roomZ + Math.cos(a) * 3.5, r: a + Math.PI });
+    });
+    this.event('finale', { s: FINALE.durationS });
+  }
+
+  updateFinale(dt) {
+    this.finaleTimer -= dt;
+    const alive = this.activePlayers().filter((p) => !p.down);
+    if (alive.length > 1 && this.finaleTimer > 0) return;
+    // Último en pie, o el que más vida conserve si se acaba el tiempo (o caen los últimos a la vez).
+    const pool = alive.length ? alive : this.activePlayers();
+    const winner = [...pool].sort((a, b) => b.hp / b.maxHp - a.hp / a.maxHp)[0];
+    this.grapeWinner = winner?.name ?? null;
+    if (winner) winner.stats.grape = 1;
+    this.state = 'victory';
+    this.event('grapeWin', { id: winner?.id, name: this.grapeWinner });
+    this.event('victory', {});
   }
 
   // Con la reja abierta, cuando todos los vivos han llegado a la sala siguiente, cambia de sala.
@@ -1081,6 +1116,16 @@ export class Game {
         if (b.kind === 'arrow') { b.ttl = 0; continue; }
         b.ttl = Math.min(b.ttl, 0.0001);
       }
+      // En la pelea por la uva, los disparos también dan a los demás jugadores.
+      if (this.phase === 'finale') {
+        for (const o of this.players.values()) {
+          if (b.ttl <= 0 || o === b.owner || o.down || !o.connected || b.hit.has(o)) continue;
+          if (Math.hypot(o.x - b.x, o.z - b.z) > PLAYER.radius + 0.3) continue;
+          b.hit.add(o);
+          if (b.kind === 'arrow') { this.damagePlayer(o, b.damage * FINALE.damageFactor, b.owner); b.ttl = 0; }
+          else b.ttl = Math.min(b.ttl, 0.0001);
+        }
+      }
       for (const e of this.enemies) {
         if (b.ttl <= 0 || e.hp <= 0 || b.hit.has(e) || e.state === 'spawn') continue;
         if (Math.hypot(e.x - b.x, e.z - b.z) > ENEMIES[e.type].radius + 0.3) continue;
@@ -1095,6 +1140,13 @@ export class Game {
       if (b.kind === 'fireball' && b.ttl <= 0.0001) {
         for (const e of this.enemies) {
           if (e.hp > 0 && Math.hypot(e.x - b.x, e.z - b.z) <= cls.blastR + ENEMIES[e.type].radius) this.damageEnemy(e, b.damage, b.owner);
+        }
+        if (this.phase === 'finale') {
+          for (const o of this.players.values()) {
+            if (o !== b.owner && !o.down && o.connected && Math.hypot(o.x - b.x, o.z - b.z) <= cls.blastR + PLAYER.radius) {
+              this.damagePlayer(o, b.damage * FINALE.damageFactor, b.owner);
+            }
+          }
         }
         this.event('explode', { x: +b.x.toFixed(2), z: +b.z.toFixed(2), r: cls.blastR });
         b.ttl = 0;
@@ -1119,7 +1171,7 @@ export class Game {
       roomCount: ROOMS.length,
       doorOpen: this.doorOpen,
       phase: this.phase,
-      phaseTimer: n(Math.max(0, this.phaseTimer)),
+      phaseTimer: n(Math.max(0, this.phase === 'finale' ? this.finaleTimer : this.phaseTimer)),
       wave: this.currentWave?.wave ?? null,
       players: [...this.players.values()].map((p) => ({
         id: p.id, x: n(p.x), z: n(p.z), r: n(p.r),

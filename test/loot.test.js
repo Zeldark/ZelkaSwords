@@ -85,3 +85,42 @@ test('la racha cuenta golpes seguidos y da experiencia al acabar', () => {
   assert.equal(p.waveXp - before, CHAIN.xp);
   assert.equal(p.stats.bestChain, CHAIN.xpEvery);
 });
+
+test('tras el último jefe, la pelea por la última uva: gana el último en pie', async () => {
+  const { ROOMS } = await import('../shared/content.js');
+  const { FINALE } = await import('../shared/config.js');
+  const g = new Game({ random: seeded() });
+  const a = g.addPlayer('a', { name: 'Ana', cls: 'knight' });
+  const b = g.addPlayer('b', { name: 'Bea', cls: 'knight' });
+  g.start(); g.introDone();
+  g.resetRun(ROOMS.length - 1);
+  g.waveIdx = ROOMS[g.room].waves.length - 1; g.phase = 'fighting'; g.spawnQueue = []; g.enemies = [];
+  g.tick(1 / 30);
+  assert.equal(g.phase, 'finale');
+  assert.equal(g.state, 'playing');
+  g.breakables = [];
+  a.invuln = 0; b.invuln = 0;
+  // Ana pega a Bea hasta tumbarla.
+  b.x = 0; b.z = g.roomZ; a.x = 0; a.z = g.roomZ + 1.2; a.r = Math.PI;
+  for (let i = 0; i < 300 && !b.down; i++) {
+    b.x = 0; b.z = g.roomZ; b.invuln = 0; a.x = 0; a.z = g.roomZ + 1.2; a.r = Math.PI;
+    g.applyInput('a', { attack: true }); g.tick(1 / 30); g.applyInput('a', {});
+    for (let k = 0; k < 10; k++) g.tick(1 / 30);
+  }
+  assert.ok(b.down, 'Bea cae');
+  g.tick(1 / 30);
+  assert.equal(g.state, 'victory');
+  assert.equal(g.grapeWinner, 'Ana');
+  assert.ok(FINALE.durationS > 0);
+});
+
+test('con un solo jugador no hay pelea: victoria directa', async () => {
+  const { ROOMS } = await import('../shared/content.js');
+  const g = new Game({ random: seeded() });
+  g.addPlayer('a', { name: 'Ana', cls: 'knight' });
+  g.start(); g.introDone();
+  g.resetRun(ROOMS.length - 1);
+  g.waveIdx = ROOMS[g.room].waves.length - 1; g.phase = 'fighting'; g.spawnQueue = []; g.enemies = [];
+  g.tick(1 / 30);
+  assert.equal(g.state, 'victory');
+});

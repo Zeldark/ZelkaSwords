@@ -173,3 +173,8 @@ export const LOOT = {
 
 // Racha: golpes seguidos sin parar más de `windowS`. Cada `xpEvery` golpes da `xp` al acabar.
 export const CHAIN = { windowS: 2.2, xpEvery: 5, xp: 3, announceEvery: 5 };
+
+// ---------- Pelea por la última uva ----------
+// Tras el último jefe, si hay 2 o más jugadores: todos contra todos. Gana el último en pie
+// o, si se acaba el tiempo, el que más vida (en %) conserve.
+export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 2.5, minPlayers: 2 };

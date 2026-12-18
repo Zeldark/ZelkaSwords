@@ -260,7 +260,7 @@ setInterval(() => {
   // Al perder o ganar: resumen para la pantalla y aviso al lobby.
   if (game.state !== lastState) {
     if (game.state === 'gameover' || game.state === 'victory') {
-      broadcastHosts(MSG.SUMMARY, { result: game.state, room: game.room, players: game.summary() });
+      broadcastHosts(MSG.SUMMARY, { result: game.state, room: game.room, players: game.summary(), grape: game.grapeWinner ?? undefined });
     }
     lastState = game.state;
     broadcastLobby();
