@@ -1,5 +1,11 @@
-// Tabla de combos elementales (se usa a partir de la Fase 3). Ajusta aquí los valores.
+// Tabla de combos elementales. Ajusta aquí los valores.
 // Clave: elementos ordenados alfabéticamente y unidos con '+'. Un solo elemento = su nombre.
+// `damage` se suma al golpe del arma. Efectos (los aplica server/game.js):
+//   burn: daño por segundo (dps) durante `duration` s      slow: velocidad x (1 - slow)
+//   chain: salta a `jumps` esqueletos a menos de `range`    knockback: empujón `force` y aturde `stun` s
+//   blind: nube de `radius` delante; no pueden atacar       explosion: área de `radius` delante
+//   lava_wave: franja delante (`length` x `width`) que quema  freeze: congela; los congelados reciben x`frozenBonus`
+//   ice_spikes: línea de pinchos que ralentiza              shockwave: onda alrededor de ti que empuja
 
 export const COMBOS = {
   // Un elemento
@@ -17,9 +23,9 @@ export const COMBOS = {
   // Mezclas
   'fire+ice':        { name: 'Nube de vapor',    effect: 'blind',      damage: 8,  radius: 3, duration: 3 },
   'fire+lightning':  { name: 'Explosión',        effect: 'explosion',  damage: 24, radius: 3 },
-  'earth+fire':      { name: 'Ola de lava',      effect: 'lava_wave',  damage: 20, length: 6, width: 2 },
-  'ice+lightning':   { name: 'Congelación',      effect: 'freeze',     damage: 10, duration: 2, frozenBonus: 1.5 },
-  'earth+ice':       { name: 'Pinchos de hielo', effect: 'ice_spikes', damage: 18, length: 7 },
+  'earth+fire':      { name: 'Ola de lava',      effect: 'lava_wave',  damage: 20, length: 6, width: 2, dps: 5, duration: 2 },
+  'ice+lightning':   { name: 'Congelación',      effect: 'freeze',     damage: 10, duration: 2.5, frozenBonus: 1.5 },
+  'earth+ice':       { name: 'Pinchos de hielo', effect: 'ice_spikes', damage: 18, length: 7, width: 1.4, slow: 0.5, duration: 2 },
   'earth+lightning': { name: 'Onda de choque',   effect: 'shockwave',  damage: 16, radius: 4, force: 5 },
 };
 

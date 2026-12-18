@@ -174,7 +174,7 @@ wss.on('connection', (ws) => {
 
     if (!ws.joined) return;
     if (msg.t === MSG.INPUT) game.applyInput(ws.token, msg);
-    // MSG.ELEMENT se procesa a partir de la Fase 3.
+    if (msg.t === MSG.ELEMENT) game.addElement(ws.token, msg.el);
   });
 
   ws.on('close', () => {

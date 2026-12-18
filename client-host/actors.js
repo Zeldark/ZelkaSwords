@@ -3,6 +3,18 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '/shared/config.js';
 import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
+import { statusFx, swingArc } from './vfx.js';
+
+// Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
+const iconLoader = new THREE.TextureLoader();
+const elementIcons = {};
+function elementSprite(el) {
+  elementIcons[el] ??= iconLoader.load(`/assets/ui/icon-${el}.png`);
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementIcons[el], depthTest: false }));
+  sp.scale.setScalar(0.7);
+  sp.renderOrder = 13;
+  return sp;
+}
 
 // ---------- Barras de vida y números de daño (sprites con canvas) ----------
 function makeBar(width, color) {
@@ -91,7 +103,10 @@ function ensurePlayer(scene, p) {
   a.reviveRing.rotation.x = -Math.PI / 2;
   a.reviveRing.position.y = 0.05;
   a.reviveRing.visible = false;
-  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing);
+  a.orbs = new THREE.Group();
+  a.orbs.position.y = 3.0;
+  a.orbKey = '';
+  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs);
   players.set(p.id, a);
   return a;
 }
@@ -123,6 +138,22 @@ function lerpAngle(a, b, t) {
   return a + d * t;
 }
 
+const ORB_COLORS = { fire: '#ff6a00', ice: '#7fdbff' };
+const arrowGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.8, 6).rotateX(Math.PI / 2);
+const arrowMat = new THREE.MeshBasicMaterial({ color: '#d9c7a0' });
+
+function makeProjectile(pb) {
+  if (pb.kind === 'arrow') {
+    const g = new THREE.Group();
+    g.add(new THREE.Mesh(arrowGeo, arrowMat));
+    return g;
+  }
+  const color = ORB_COLORS[pb.el] ?? '#b26bff';
+  const m = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 8), new THREE.MeshBasicMaterial({ color }));
+  m.add(new THREE.PointLight(color, 2, 3));
+  return m;
+}
+
 // Coloca un actor entre dos estados (a, b) y elige correr/quieto según cuánto se mueve.
 function moveActor(a, sa, sb, t, dt) {
   const nx = lerp(sa.x, sb.x, t), nz = lerp(sa.z, sb.z, t);
@@ -148,6 +179,18 @@ export function updateActors(scene, a, b, t, dt, now) {
     if (pb.down && !av.wasDown) playOnce(av, 'death', now, true);
     if (!pb.down && av.wasDown) { av.lockUntil = 0; playOnce(av, 'spawn', now); }
     av.wasDown = pb.down;
+    // Cola de elementos encima de la cabeza.
+    const key = (pb.elements ?? []).join('+');
+    if (key !== av.orbKey) {
+      av.orbKey = key;
+      av.orbs.clear();
+      (pb.elements ?? []).forEach((el, i, all) => {
+        const sp = elementSprite(el);
+        sp.position.x = (i - (all.length - 1) / 2) * 0.75;
+        av.orbs.add(sp);
+      });
+    }
+    statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
     else if (now >= av.lockUntil && !pb.down) av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
     // Desconectado: se oculta el modelo (los materiales se comparten entre clones, así que no
@@ -166,6 +209,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     if (av.warn.visible) av.warn.material.opacity = 0.25 + 0.2 * Math.sin(now / 60);
     if (eb.state === 'windup' && av.lastState !== 'windup') playOnce(av, 'attack', now);
     av.lastState = eb.state;
+    statusFx(av, eb.fx, dt);
     if (now >= av.lockUntil && eb.state !== 'spawn') av.model?.userData.play(av.speed > 0.5 ? 'run' : 'idle');
   }
   for (const [id, av] of enemies) {
@@ -174,6 +218,8 @@ export function updateActors(scene, a, b, t, dt, now) {
       enemies.delete(id);
       av.bar.visible = false;
       av.warn.visible = false;
+      if (av.ice) av.ice.visible = false;
+      if (av.model?.userData.mixer) av.model.userData.mixer.timeScale = 1;
       playOnce(av, 'death', now, true);
       dying.push({ av, until: now + 1800 });
     }
@@ -184,17 +230,17 @@ export function updateActors(scene, a, b, t, dt, now) {
     else if (now > d.until - 500) d.av.root.position.y -= dt * 0.8; // se hunde en el suelo
   }
 
-  // Proyectiles de los magos
+  // Proyectiles: virotes de los arqueros y bolas de los magos (color según el elemento)
   for (const [id, pb] of b.projectiles) {
     let m = projectiles.get(id);
     if (!m) {
-      m = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 8), new THREE.MeshBasicMaterial({ color: '#b26bff' }));
-      m.add(new THREE.PointLight('#b26bff', 2, 3));
+      m = makeProjectile(pb);
       scene.add(m);
       projectiles.set(id, m);
     }
     const pa = a.projectiles.get(id) ?? pb;
     m.position.set(lerp(pa.x, pb.x, t), 1.1, lerp(pa.z, pb.z, t));
+    if (pb.kind === 'arrow' && (pb.x !== pa.x || pb.z !== pa.z)) m.rotation.y = Math.atan2(pb.x - pa.x, pb.z - pa.z);
   }
   for (const [id, m] of projectiles) if (!b.projectiles.has(id)) { scene.remove(m); projectiles.delete(id); }
 
@@ -214,18 +260,27 @@ export function updateActors(scene, a, b, t, dt, now) {
 export function handleActorEvent(scene, ev, now) {
   const p = players.get(ev.id), e = enemies.get(ev.id);
   switch (ev.k) {
-    case 'attack': if (p) playOnce(p, 'attack', now); break;
+    case 'attack':
+      if (p) {
+        playOnce(p, 'attack', now);
+        swingArc(p.root.position.x, p.root.position.z, p.model?.rotation.y ?? 0, ev.combo);
+      }
+      break;
     case 'dodge': if (p) playOnce(p, 'dodge', now); break;
     case 'hurt':
       if (p) {
-        floatText(scene, `-${ev.amount}`, '#ff6b6b', p.root.position.x, 2.4, p.root.position.z, 0.7);
-        if (now >= p.lockUntil) playOnce(p, 'hit', now);
+        floatText(scene, `-${ev.amount}`, ev.dot ? '#ff9a3c' : '#ff6b6b', p.root.position.x, 2.4, p.root.position.z, ev.dot ? 0.5 : 0.7);
+        if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now);
       }
+      break;
+    case 'shieldBlock':
+      if (e) floatText(scene, '¡Escudo!', '#c9d6e3', e.root.position.x, 2.6, e.root.position.z, 0.7);
       break;
     case 'hit':
       if (e) {
-        floatText(scene, `${ev.amount}`, '#ffe066', e.root.position.x, e.boss ? 3.6 : 2.5, e.root.position.z);
-        if (!e.boss && now >= e.lockUntil) playOnce(e, 'hit', now);
+        // El daño de la quemadura sale en naranja y pequeño, sin animación de golpe.
+        floatText(scene, `${ev.amount}`, ev.dot ? '#ff9a3c' : '#ffe066', e.root.position.x, e.boss ? 3.6 : 2.5, e.root.position.z, ev.dot ? 0.6 : 0.9);
+        if (!ev.dot && !e.boss && now >= e.lockUntil) playOnce(e, 'hit', now);
       }
       break;
   }

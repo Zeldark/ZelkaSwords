@@ -5,6 +5,8 @@ import {
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, scaleCount, scaleHp } from '../shared/content.js';
+import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
+import { getCombo, comboKey } from '../shared/combos.js';
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const DEG = Math.PI / 180;
@@ -24,6 +26,15 @@ function inArc(ox, oz, facing, x, z, range, arcDeg) {
   if (dist > range) return false;
   if (dist < 0.3) return true;
   return Math.abs(angleDiff(Math.atan2(dx, dz), facing)) <= (arcDeg * DEG) / 2;
+}
+
+// ¿Está (x, z) dentro de una franja que sale de (ox, oz) hacia `facing`?
+function inLine(ox, oz, facing, x, z, length, width) {
+  const dx = x - ox, dz = z - oz;
+  const fx = Math.sin(facing), fz = Math.cos(facing);
+  const along = dx * fx + dz * fz;
+  const side = Math.abs(dx * fz - dz * fx);
+  return along >= -0.3 && along <= length && side <= width / 2;
 }
 
 const emptyInput = () => ({ mx: 0, my: 0, attack: false, dodge: false, block: false, special: false });
@@ -101,9 +112,11 @@ export class Game {
     const n = Math.max(1, this.activePlayers().length);
     const count = (k) => Math.max(k > 0 ? 1 : 0, Math.round(k * scaleCount(n)));
     const queue = [];
-    for (let i = 0; i < count(w.minion); i++) queue.push('skeleton_minion');
-    for (let i = 0; i < count(w.warrior); i++) queue.push('skeleton_warrior');
-    for (let i = 0; i < count(w.mage); i++) queue.push('skeleton_mage');
+    // Cada clave de la oleada (minion, tank…) es un tipo skeleton_<clave> de ENEMIES.
+    for (const [key, k] of Object.entries(w)) {
+      if (!ENEMIES[`skeleton_${key}`]) continue;
+      for (let i = 0; i < count(k); i++) queue.push(`skeleton_${key}`);
+    }
     // Barajado para que no salgan todos los del mismo tipo juntos.
     for (let i = queue.length - 1; i > 0; i--) {
       const j = Math.floor(this.random() * (i + 1));
@@ -133,7 +146,9 @@ export class Game {
       x: sp.x + (this.random() - 0.5), z: this.roomZ + sp.z + (this.random() - 0.5) * 0.5,
       r: 0, hp, maxHp: hp,
       state: 'spawn', timer: 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
-      cooldown: 0, targetId: null, stun: 0,
+      cooldown: 0, targetId: null,
+      // Estados de los elementos (segundos que quedan)
+      burn: 0, burnDps: 0, slow: 0, slowFactor: 0, stun: 0, frozen: 0, frozenBonus: 1, blind: 0,
     };
     this.enemies.push(e);
     this.event('spawn', { id: e.id });
@@ -170,7 +185,9 @@ export class Game {
       input: emptyInput(), prevInput: emptyInput(),
       act: null, actTimer: 0, attackCd: 0, dodgeCd: 0, pendingHit: -1,
       elements: [],
-      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0 },
+      burn: 0, burnDps: 0, burnTick: 0, slow: 0, slowFactor: 0,   // estados por los magos
+      stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0 },
+      pendingCombo: null,
       connected: true, disconnectedAt: null,
     };
     Object.assign(p, this.spawnPointFor(p));
@@ -199,6 +216,15 @@ export class Game {
     };
   }
 
+  // El jugador pulsa un elemento: se añade a su cola (máximo 2; si está llena, sale el más antiguo).
+  addElement(token, el) {
+    const p = this.players.get(token);
+    if (!p || p.down || !ELEMENTS[el]) return;
+    p.elements.push(el);
+    while (p.elements.length > MAX_QUEUED_ELEMENTS) p.elements.shift();
+    this.event('element', { id: p.id, el });
+  }
+
   start() {
     if (this.state !== 'lobby') return;
     this.state = 'playing';
@@ -222,6 +248,7 @@ export class Game {
     p.reviveProgress = 0;
     p.invuln = COMBAT.respawnInvulnS;
     p.act = null;
+    p.burn = 0; p.slow = 0;
     Object.assign(p, this.spawnPointFor(p));
   }
 
@@ -229,11 +256,13 @@ export class Game {
 
   // Daño a un jugador. `from` es el punto de donde viene el golpe (para el bloqueo).
   damagePlayer(p, amount, from) {
-    if (p.down || p.invuln > 0 || p.act === 'dodge') return;
+    if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
+    let blocked = false;
     if (p.act === 'block' && from) {
       const ang = Math.atan2(from.x - p.x, from.z - p.z);
       if (Math.abs(angleDiff(ang, p.r)) <= (COMBAT.blockArcDeg * DEG) / 2) {
         amount *= 1 - COMBAT.blockReduction;
+        blocked = true;
         p.stats.blocks++;
         this.event('block', { id: p.id });
       }
@@ -243,19 +272,56 @@ export class Game {
     if (p.hp <= 0) {
       p.down = true;
       p.act = null;
+      p.elements = [];
       p.reviveProgress = 0;
       p.stats.falls++;
+      p.burn = 0; p.slow = 0;
       this.event('down', { id: p.id, name: p.name });
+    }
+    return !blocked;   // true si el golpe entró de verdad (para los estados)
+  }
+
+  // Quemado o lento por las bolas del mago elemental.
+  applyPlayerStatus(p, element) {
+    const st = PLAYER_STATUS[element];
+    if (!st || p.down) return;
+    if (st.burn) { p.burn = Math.max(p.burn, st.burn); p.burnDps = st.burnDps; p.burnTick = p.burnTick || 0; }
+    if (st.slow) { p.slow = Math.max(p.slow, st.slow); p.slowFactor = st.slowFactor; }
+  }
+
+  // Cuenta atrás de los estados del jugador; el quemado hace daño cada medio segundo.
+  updatePlayerStatus(p, dt) {
+    if (p.slow > 0) p.slow = Math.max(0, p.slow - dt);
+    if (p.burn > 0) {
+      p.burn = Math.max(0, p.burn - dt);
+      p.burnTick += dt;
+      if (p.burnTick >= 0.5) {
+        p.burnTick -= 0.5;
+        // Daño directo: ni el bloqueo ni la invulnerabilidad apagan el fuego.
+        p.hp = Math.max(1, p.hp - Math.round(p.burnDps * 0.5));
+        this.event('hurt', { id: p.id, amount: Math.round(p.burnDps * 0.5), dot: true });
+      }
     }
   }
 
-  damageEnemy(e, amount, attacker) {
+  // `pierce`: los combos elementales atraviesan el escudo del tanque.
+  damageEnemy(e, amount, attacker, { silent = false, pierce = false } = {}) {
     if (e.hp <= 0 || e.state === 'spawn') return;
+    if (e.frozen > 0) amount = Math.round(amount * e.frozenBonus);   // congelado: recibe más
+    const shield = ENEMIES[e.type].shield;
+    // Escudo: si el golpe viene de frente y el tanque no está congelado ni aturdido, lo para.
+    if (shield && attacker && !pierce && !silent && e.frozen <= 0 && e.stun <= 0) {
+      const ang = Math.atan2(attacker.x - e.x, attacker.z - e.z);
+      if (Math.abs(angleDiff(ang, e.r)) <= (shield.arcDeg * DEG) / 2) {
+        amount = Math.max(1, Math.round(amount * (1 - shield.reduction)));
+        this.event('shieldBlock', { id: e.id });
+      }
+    }
     e.hp -= amount;
     if (attacker) attacker.stats.damage += amount;
-    this.event('hit', { id: e.id, amount });
+    this.event('hit', { id: e.id, amount, dot: silent || undefined });
     // Empujón (los jefes no se mueven).
-    if (attacker && !e.boss) {
+    if (attacker && !e.boss && !silent) {
       const dx = e.x - attacker.x, dz = e.z - attacker.z, d = Math.hypot(dx, dz) || 1;
       this.moveWithin(e, (dx / d) * COMBAT.knockback, (dz / d) * COMBAT.knockback, ENEMIES[e.type].radius);
       if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; } // golpear interrumpe
@@ -301,6 +367,7 @@ export class Game {
       const inp = p.input, prev = p.prevInput;
       p.prevInput = inp;
       if (p.down || !p.connected) continue;
+      if (fighting) this.updatePlayerStatus(p, dt);
       const cls = CLASSES[p.cls];
       const dir = stickToWorld(inp.mx, inp.my);
       const moving = dir.x || dir.z;
@@ -319,7 +386,10 @@ export class Game {
         p.actTimer = cls.attackCd;
         p.attackCd = cls.attackCd;
         p.pendingHit = COMBAT.attackHitDelay;
-        this.event('attack', { id: p.id });
+        // La espada sale imbuida con la cola de elementos, que se vacía.
+        p.pendingCombo = p.elements.length ? comboKey(p.elements) : null;
+        p.elements = [];
+        this.event('attack', { id: p.id, combo: p.pendingCombo });
       }
 
       // Bloquear: mientras se mantiene, si no estás haciendo otra cosa.
@@ -332,7 +402,7 @@ export class Game {
       }
 
       // Movimiento
-      let speed = PLAYER.speed, mdx = dir.x, mdz = dir.z;
+      let speed = PLAYER.speed * (p.slow > 0 ? 1 - p.slowFactor : 1), mdx = dir.x, mdz = dir.z;
       if (p.act === 'dodge') {
         speed = COMBAT.dodgeSpeed;
         mdx = Math.sin(p.r); mdz = Math.cos(p.r);
@@ -352,11 +422,16 @@ export class Game {
   }
 
   resolvePlayerHit(p, cls) {
+    const combo = p.pendingCombo ? getCombo(p.pendingCombo.split('+')) : null;
+    p.pendingCombo = null;
+    const hits = [];
     for (const e of this.enemies) {
       if (e.hp > 0 && inArc(p.x, p.z, p.r, e.x, e.z, cls.range + ENEMIES[e.type].radius, COMBAT.attackArcDeg)) {
+        hits.push(e);
         this.damageEnemy(e, cls.damage, p);
       }
     }
+    if (combo) this.castCombo(p, combo, hits);
     if (this.options.friendlyFire) {
       for (const o of this.players.values()) {
         if (o === p || o.down || !o.connected) continue;
@@ -367,6 +442,119 @@ export class Game {
         }
       }
     }
+  }
+
+  // ---------- Combos elementales ----------
+
+  castCombo(p, c, hits) {
+    const fx = Math.sin(p.r), fz = Math.cos(p.r);
+    const alive = () => this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    const ev = { id: p.id, effect: c.effect, name: c.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
+    const hitAll = (targets, extra) => { for (const e of targets) { this.damageEnemy(e, c.damage, p, { pierce: true }); extra?.(e); } };
+    // Las áreas también pueden dar a los aliados si el anfitrión activó el fuego amigo.
+    const hitFriends = (test) => {
+      if (!this.options.friendlyFire) return;
+      for (const o of this.players.values()) {
+        if (o !== p && !o.down && o.connected && test(o)) {
+          const amount = c.damage * COMBAT.friendlyFireFactor;
+          p.stats.friendlyFire += amount;
+          this.damagePlayer(o, amount, p);
+        }
+      }
+    };
+    p.stats.combos = (p.stats.combos ?? 0) + 1;
+
+    switch (c.effect) {
+      case 'burn':
+        hitAll(hits, (e) => { e.burn = Math.max(e.burn, c.duration); e.burnDps = Math.max(e.burnDps, c.dps); e.burnBy = p; });
+        break;
+      case 'slow':
+        hitAll(hits, (e) => this.applySlow(e, c.slow, c.duration));
+        break;
+      case 'knockback':
+        hitAll(hits, (e) => { this.push(e, p, c.force); e.stun = Math.max(e.stun, e.boss ? c.stun / 3 : c.stun); });
+        break;
+      case 'freeze':
+        hitAll(hits, (e) => { e.frozen = e.boss ? c.duration / 2 : c.duration; e.frozenBonus = c.frozenBonus; });
+        break;
+      case 'chain': {
+        // Del primer golpeado salta al esqueleto más cercano, y así `jumps` veces.
+        const links = [];
+        let from = hits[0];
+        const done = new Set(hits);
+        hitAll(hits);
+        for (let j = 0; from && j < c.jumps; j++) {
+          const next = alive().filter((e) => !done.has(e) && Math.hypot(e.x - from.x, e.z - from.z) <= c.range)
+            .sort((a, b) => Math.hypot(a.x - from.x, a.z - from.z) - Math.hypot(b.x - from.x, b.z - from.z))[0];
+          if (!next) break;
+          links.push([+from.x.toFixed(2), +from.z.toFixed(2), +next.x.toFixed(2), +next.z.toFixed(2)]);
+          done.add(next);
+          this.damageEnemy(next, Math.round(c.damage * 0.8), p, { pierce: true });
+          from = next;
+        }
+        ev.links = links;
+        break;
+      }
+      case 'blind':
+      case 'explosion': {
+        const cx = p.x + fx * 2, cz = p.z + fz * 2;
+        const inside = (o) => Math.hypot(o.x - cx, o.z - cz) <= c.radius;
+        hitAll(alive().filter(inside), c.effect === 'blind' ? (e) => { e.blind = Math.max(e.blind, c.duration); } : null);
+        hitFriends(inside);
+        Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: c.radius, duration: c.duration ?? 0 });
+        break;
+      }
+      case 'lava_wave':
+      case 'ice_spikes': {
+        const inside = (o) => inLine(p.x, p.z, p.r, o.x, o.z, c.length, c.width);
+        hitAll(alive().filter(inside), (e) => {
+          if (c.effect === 'lava_wave') { e.burn = Math.max(e.burn, c.duration); e.burnDps = Math.max(e.burnDps, c.dps); e.burnBy = p; }
+          else this.applySlow(e, c.slow, c.duration);
+        });
+        hitFriends(inside);
+        Object.assign(ev, { length: c.length, width: c.width });
+        break;
+      }
+      case 'shockwave': {
+        const inside = (o) => Math.hypot(o.x - p.x, o.z - p.z) <= c.radius;
+        hitAll(alive().filter(inside), (e) => this.push(e, p, c.force));
+        hitFriends(inside);
+        ev.radius = c.radius;
+        break;
+      }
+    }
+    this.event('combo', ev);
+  }
+
+  applySlow(e, factor, duration) {
+    e.slow = Math.max(e.slow, duration);
+    e.slowFactor = Math.max(e.slowFactor, factor);
+  }
+
+  // Empuja a un esqueleto lejos de `from` (los jefes no se mueven).
+  push(e, from, force) {
+    if (e.boss || e.hp <= 0) return;
+    const dx = e.x - from.x, dz = e.z - from.z, d = Math.hypot(dx, dz) || 1;
+    this.moveWithin(e, (dx / d) * force * 0.5, (dz / d) * force * 0.5, ENEMIES[e.type].radius);
+    if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
+  }
+
+  // Quemadura, lentitud, congelación… cuentan hacia atrás cada tick.
+  updateStatus(e, dt) {
+    if (e.burn > 0) {
+      e.burn -= dt;
+      e.burnAcc = (e.burnAcc ?? 0) + e.burnDps * dt;
+      if (e.burnAcc >= 1) {
+        const dmg = Math.floor(e.burnAcc);
+        e.burnAcc -= dmg;
+        this.damageEnemy(e, dmg, e.burnBy, { silent: true });
+      }
+      if (e.burn <= 0) e.burnDps = 0;
+    }
+    if (e.slow > 0 && (e.slow -= dt) <= 0) e.slowFactor = 0;
+    if (e.stun > 0) e.stun -= dt;
+    if (e.frozen > 0 && (e.frozen -= dt) <= 0) e.frozenBonus = 1;
+    if (e.blind > 0) e.blind -= dt;
   }
 
   // Un aliado vivo al lado de un caído lo va levantando.
@@ -446,7 +634,14 @@ export class Game {
     for (const e of this.enemies) {
       if (e.hp <= 0) continue;
       const def = ENEMIES[e.type];
+      this.updateStatus(e, dt);
+      if (e.hp <= 0) continue;
       e.cooldown = Math.max(0, e.cooldown - dt);
+      // Congelado o aturdido: no hace nada (y pierde el golpe que preparaba).
+      if (e.frozen > 0 || e.stun > 0) {
+        if (e.state === 'windup') e.state = 'chase';
+        continue;
+      }
       if (e.state === 'spawn' || e.state === 'recover') {
         e.timer -= dt;
         if (e.timer <= 0) e.state = 'chase';
@@ -479,8 +674,8 @@ export class Game {
       }
 
       e.r = Math.atan2(dx, dz);
-      // Atacar si está a tiro.
-      if (best <= reach && e.cooldown <= 0) {
+      // Atacar si está a tiro (cegado por el vapor no puede).
+      if (best <= reach && e.cooldown <= 0 && e.blind <= 0) {
         e.state = 'windup';
         e.timer = def.windup;
         this.event('windup', { id: e.id });
@@ -498,16 +693,19 @@ export class Game {
         if (od > 0 && od < minD) { mx += (ox / od) * 0.8; mz += (oz / od) * 0.8; }
       }
       const ml = Math.hypot(mx, mz);
-      if (ml > 0) this.moveWithin(e, (mx / ml) * def.speed * dt, (mz / ml) * def.speed * dt, def.radius);
+      const speed = def.speed * (1 - e.slowFactor) * (e.blind > 0 ? 0.4 : 1);
+      if (ml > 0) this.moveWithin(e, (mx / ml) * speed * dt, (mz / ml) * speed * dt, def.radius);
     }
   }
 
   shoot(e, def) {
     const ang = e.r;
+    // El mago elemental elige al azar uno de sus elementos para cada bola.
+    const element = def.elements ? def.elements[Math.floor(this.random() * def.elements.length)] : null;
     this.projectiles.push({
       id: this.nextId++, x: e.x + Math.sin(ang) * 0.6, z: e.z + Math.cos(ang) * 0.6,
       vx: Math.sin(ang) * def.projectileSpeed, vz: Math.cos(ang) * def.projectileSpeed,
-      damage: def.damage, ttl: 2.5,
+      damage: def.damage, ttl: 2.5, kind: def.projectile ?? 'orb', element,
     });
     this.event('shoot', { id: e.id });
   }
@@ -520,7 +718,9 @@ export class Game {
       for (const p of this.players.values()) {
         if (p.down || !p.connected || b.ttl <= 0) continue;
         if (Math.hypot(p.x - b.x, p.z - b.z) < PLAYER.radius + 0.25) {
-          this.damagePlayer(p, b.damage, { x: b.x - b.vx, z: b.z - b.vz });
+          const from = { x: b.x - b.vx, z: b.z - b.vz };
+          const hurt = this.damagePlayer(p, b.damage, from);
+          if (hurt && b.element) this.applyPlayerStatus(p, b.element);
           b.ttl = 0;
         }
       }
@@ -551,12 +751,15 @@ export class Game {
         hp: p.hp, maxHp: p.maxHp, down: p.down, act: p.act,
         revive: p.down ? n(p.reviveProgress / COMBAT.reviveTime) : 0,
         invuln: p.invuln > 0,
+        elements: p.elements,
+        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow'].filter(Boolean),
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
         id: e.id, type: e.type, name: e.name, boss: e.boss,
         x: n(e.x), z: n(e.z), r: n(e.r), hp: e.hp, maxHp: e.maxHp, state: e.state,
+        fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind'].filter(Boolean),
       })),
-      projectiles: this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z) })),
+      projectiles: this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
       events,
     };
   }

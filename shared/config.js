@@ -77,8 +77,18 @@ export const COMBAT = {
 export const ENEMIES = {
   skeleton_minion:  { hp: 30,  speed: 2.8, damage: 8,  range: 1.3, windup: 0.5, cooldown: 1.2, radius: 0.45, xp: 5 },
   skeleton_warrior: { hp: 75,  speed: 2.1, damage: 15, range: 1.5, windup: 0.7, cooldown: 1.6, radius: 0.55, xp: 12 },
+  // Mago elemental: sus bolas queman (fuego) o ralentizan (hielo) al jugador.
   skeleton_mage:    { hp: 40,  speed: 2.0, damage: 10, range: 8,   windup: 0.9, cooldown: 2.4, radius: 0.45, xp: 10,
-                      ranged: true, keepDistance: 5.5, projectileSpeed: 7 },
+                      ranged: true, keepDistance: 5.5, projectileSpeed: 7, elements: ['fire', 'ice'] },
+  // Berserker: rápido, golpea seguido y aguanta poco.
+  skeleton_berserker: { hp: 22, speed: 4.2, damage: 6, range: 1.2, windup: 0.3, cooldown: 0.6, radius: 0.4, xp: 6 },
+  // Tanque: escudo grande que para casi todo lo que le llega de frente
+  // (hay que rodearlo o usar combos elementales, que lo atraviesan).
+  skeleton_tank:    { hp: 110, speed: 1.6, damage: 18, range: 1.6, windup: 0.9, cooldown: 2.0, radius: 0.6, xp: 15,
+                      shield: { arcDeg: 120, reduction: 0.85 } },
+  // Arquero: se queda lejos y dispara virotes rápidos.
+  skeleton_archer:  { hp: 30,  speed: 2.5, damage: 8,  range: 10,  windup: 0.7, cooldown: 2.0, radius: 0.45, xp: 8,
+                      ranged: true, keepDistance: 7.5, projectileSpeed: 12, projectile: 'arrow' },
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
 };
 
@@ -90,6 +100,12 @@ export const WAVE = {
   // Puntos de aparición: la puerta del muro norte y la cripta del oeste.
   // Relativos al centro de la sala: la reja del norte y la pared oeste.
   spawnPoints: [{ x: 0, z: -7.4 }, { x: -11.3, z: 3.5 }, { x: -11.3, z: -1 }],
+};
+
+// Estados que los magos elementales ponen a los jugadores.
+export const PLAYER_STATUS = {
+  fire: { burn: 3, burnDps: 3 },      // quemado: 3 s a 3 de daño por segundo
+  ice:  { slow: 2.5, slowFactor: 0.4 }, // lento: 2,5 s al 60 % de velocidad
 };
 
 export const ELEMENTS = {

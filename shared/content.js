@@ -43,21 +43,21 @@ export const BOSSES = [
 
 // Oleadas pensadas para 4 jugadores. La cantidad se escala con scaleCount().
 export const WAVES = [
-  { wave: 1,  minion: 4,  warrior: 0, mage: 0 },
-  { wave: 2,  minion: 6,  warrior: 0, mage: 0 },
-  { wave: 3,  minion: 5,  warrior: 2, mage: 0 },
-  { wave: 4,  minion: 6,  warrior: 2, mage: 1 },
-  { wave: 5,  minion: 3,  warrior: 0, mage: 0, boss: true },
-  { wave: 6,  minion: 6,  warrior: 3, mage: 1 },
-  { wave: 7,  minion: 8,  warrior: 3, mage: 2 },
-  { wave: 8,  minion: 6,  warrior: 5, mage: 2 },
-  { wave: 9,  minion: 9,  warrior: 4, mage: 3 },
-  { wave: 10, minion: 4,  warrior: 2, mage: 0, boss: true },
-  { wave: 11, minion: 8,  warrior: 6, mage: 3 },
-  { wave: 12, minion: 10, warrior: 6, mage: 3 },
-  { wave: 13, minion: 8,  warrior: 8, mage: 4 },
-  { wave: 14, minion: 12, warrior: 7, mage: 5 },
-  { wave: 15, minion: 6,  warrior: 4, mage: 2, boss: true },
+  { wave: 1,  minion: 4 },
+  { wave: 2,  minion: 5,  berserker: 2 },
+  { wave: 3,  minion: 4,  warrior: 2, archer: 1 },
+  { wave: 4,  minion: 4,  warrior: 1, mage: 1, tank: 1 },
+  { wave: 5,  minion: 3,  boss: true },
+  { wave: 6,  minion: 4,  warrior: 2, mage: 1, berserker: 3 },
+  { wave: 7,  minion: 5,  warrior: 2, mage: 1, archer: 2, tank: 1 },
+  { wave: 8,  minion: 4,  warrior: 3, mage: 2, berserker: 3, tank: 1 },
+  { wave: 9,  minion: 5,  warrior: 2, mage: 2, archer: 2, tank: 2 },
+  { wave: 10, minion: 4,  warrior: 2, boss: true },
+  { wave: 11, minion: 6,  warrior: 4, mage: 2, berserker: 4, archer: 2 },
+  { wave: 12, minion: 6,  warrior: 4, mage: 3, archer: 3, tank: 2 },
+  { wave: 13, minion: 5,  warrior: 5, mage: 3, berserker: 5, tank: 2 },
+  { wave: 14, minion: 8,  warrior: 5, mage: 3, archer: 3, tank: 3 },
+  { wave: 15, minion: 6,  warrior: 3, mage: 2, boss: true },
 ];
 
 // Salas encadenadas: limpias sus oleadas, se abre la reja del norte y pasáis a la siguiente.

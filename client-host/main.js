@@ -8,11 +8,13 @@ import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
 import { preloadModels } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
+import { initVfx, updateVfx, comboFx } from './vfx.js';
 
 preloadModels();
 
 const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
+initVfx(scene);
 
 // ---------- Red ----------
 const snapshots = [];   // { at: llegada local, ...snapshot con Maps por id }
@@ -128,8 +130,17 @@ function onEvent(ev, snap) {
     case 'roomCleared': playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
     case 'roomEnter': banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`); break;
     case 'attack': playSfx('swing', 0.35); break;
+    case 'element': playSfx(ev.el, 0.25); break;
+    case 'combo':
+      comboFx(ev);
+      // Sonido según el efecto
+      playSfx({ burn: 'fire', slow: 'ice', freeze: 'ice', chain: 'lightning', knockback: 'earth', blind: 'fire',
+        explosion: 'fire', lava_wave: 'earth', ice_spikes: 'ice', shockwave: 'earth' }[ev.effect] ?? 'hit', 0.6);
+      if (ev.effect === 'explosion' || ev.effect === 'chain') playSfx('lightning', 0.4);
+      break;
     case 'hit': playSfx('hit', 0.4); break;
     case 'block': playSfx('block'); break;
+    case 'shieldBlock': playSfx('block', 0.5); break;
     case 'dodge': playSfx('dodge', 0.4); break;
     case 'death': playSfx('enemyDeath', 0.4); break;
     case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
@@ -214,6 +225,7 @@ renderer.setAnimationLoop((time) => {
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     follow(0, fz, dt);
   }
+  updateVfx(dt);
   updateTorches(timer.getElapsed());
   renderer.render(scene, camera);
 });

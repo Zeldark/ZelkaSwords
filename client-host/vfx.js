@@ -1,0 +1,237 @@
+// Efectos visuales sencillos con partículas (sprites con mezcla aditiva) y formas que se desvanecen.
+import * as THREE from 'three';
+import { ELEMENTS } from '/shared/config.js';
+
+let scene = null;
+export function initVfx(s) { scene = s; }
+
+// Textura de punto suave para todas las partículas.
+const dot = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.4, 'rgba(255,255,255,0.6)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+
+const MAX_PARTICLES = 700;
+const particles = [];
+const shapes = [];   // mallas temporales: { mesh, life, max, grow, fade }
+
+// Lanza `count` partículas desde (x, y, z).
+export function burst(x, y, z, { count = 12, color = '#ffffff', speed = 3, up = 2, life = 0.6, size = 0.5, gravity = -2, spread = 0.3, additive = true } = {}) {
+  if (!scene) return;
+  for (let i = 0; i < count && particles.length < MAX_PARTICLES; i++) {
+    const mat = new THREE.SpriteMaterial({
+      map: dot, color, transparent: true, depthWrite: false,
+      blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+    });
+    const s = new THREE.Sprite(mat);
+    s.position.set(x + (Math.random() - 0.5) * spread, y + Math.random() * spread, z + (Math.random() - 0.5) * spread);
+    const a = Math.random() * Math.PI * 2;
+    const v = speed * (0.4 + Math.random() * 0.6);
+    const sz = size * (0.6 + Math.random() * 0.6);
+    s.scale.setScalar(sz);
+    scene.add(s);
+    particles.push({ s, vx: Math.cos(a) * v, vy: up * (0.5 + Math.random()), vz: Math.sin(a) * v, life, max: life, size: sz, gravity });
+  }
+}
+
+// Forma que crece y se desvanece (anillos, nubes, explosiones).
+function shape(mesh, { life = 0.5, grow = 0, fade = true } = {}) {
+  scene.add(mesh);
+  shapes.push({ mesh, life, max: life, grow, fade, baseOpacity: mesh.material.opacity ?? 1 });
+  return mesh;
+}
+
+function flatRing(x, z, r0, color, { life = 0.5, grow = 3, width = 0.25, opacity = 0.8 } = {}) {
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(r0, r0 + width, 48),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.position.set(x, 0.08, z);
+  return shape(m, { life, grow });
+}
+
+function sphere(x, y, z, r, color, { life = 0.5, grow = 1.5, opacity = 0.6, additive = true } = {}) {
+  const m = new THREE.Mesh(
+    new THREE.SphereGeometry(r, 20, 14),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }),
+  );
+  m.position.set(x, y, z);
+  return shape(m, { life, grow });
+}
+
+function flash(x, y, z, color, intensity = 20, life = 0.25) {
+  const l = new THREE.PointLight(color, intensity, 8);
+  l.position.set(x, y, z);
+  scene.add(l);
+  shapes.push({ mesh: l, life, max: life, light: intensity });
+}
+
+// Color del golpe según la cola de elementos ('fire+ice' -> mezcla).
+export function comboColor(combo) {
+  if (!combo) return new THREE.Color('#ffffff');
+  const els = combo.split('+');
+  const c = new THREE.Color(ELEMENTS[els[0]].color);
+  if (els[1]) c.lerp(new THREE.Color(ELEMENTS[els[1]].color), 0.5);
+  return c;
+}
+
+// Arco del espadazo delante del jugador.
+export function swingArc(x, z, r, combo) {
+  if (!scene) return;
+  const color = comboColor(combo);
+  const m = new THREE.Mesh(
+    new THREE.RingGeometry(0.7, 1.7, 24, 1, -Math.PI / 3, (Math.PI * 2) / 3),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: combo ? 0.85 : 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  m.rotation.x = -Math.PI / 2;
+  m.rotation.z = r - Math.PI / 2;   // el anillo empieza en +x; lo giramos hacia donde mira
+  m.position.set(x, 1.0, z);
+  shape(m, { life: 0.22, grow: 0.3 });
+  if (combo) burst(x + Math.sin(r), 1, z + Math.cos(r), { count: 10, color: `#${color.getHexString()}`, speed: 2, up: 1 });
+}
+
+// Efecto de cada combo (llega en el evento 'combo' del servidor).
+export function comboFx(ev, targetsNear) {
+  if (!scene) return;
+  const fx = Math.sin(ev.r), fz = Math.cos(ev.r);
+  const front = { x: ev.x + fx * 1.4, z: ev.z + fz * 1.4 };
+  switch (ev.effect) {
+    case 'burn':
+      burst(front.x, 1, front.z, { count: 25, color: '#ff7a1a', speed: 2.5, up: 3, life: 0.7, size: 0.7 });
+      break;
+    case 'slow':
+      burst(front.x, 1, front.z, { count: 20, color: '#9be7ff', speed: 3, up: 1.5, life: 0.6 });
+      flatRing(front.x, front.z, 0.4, '#7fdbff', { grow: 2 });
+      break;
+    case 'knockback':
+      burst(front.x, 0.4, front.z, { count: 25, color: '#a0723f', speed: 4, up: 3, life: 0.6, size: 0.5, gravity: -9, additive: false });
+      flatRing(front.x, front.z, 0.3, '#c8955a', { grow: 3 });
+      break;
+    case 'freeze':
+      burst(front.x, 1, front.z, { count: 30, color: '#c8f3ff', speed: 2, up: 2, life: 0.8 });
+      flash(front.x, 1.5, front.z, '#9be7ff');
+      break;
+    case 'chain':
+      for (const [x1, z1, x2, z2] of ev.links ?? []) bolt(x1, z1, x2, z2);
+      bolt(ev.x, ev.z, front.x, front.z);
+      flash(front.x, 1.5, front.z, '#ffe600', 25);
+      break;
+    case 'blind': // nube de vapor
+      sphere(ev.cx, 1, ev.cz, ev.radius * 0.6, '#d8d8e0', { life: ev.duration || 2, grow: 0.7, opacity: 0.45, additive: false });
+      burst(ev.cx, 0.8, ev.cz, { count: 40, color: '#e8e8f0', speed: 2, up: 0.6, life: 1.5, size: 1.2, gravity: 0, spread: ev.radius, additive: false });
+      break;
+    case 'explosion':
+      sphere(ev.cx, 0.8, ev.cz, 0.5, '#ffb347', { life: 0.45, grow: ev.radius * 2, opacity: 0.8 });
+      burst(ev.cx, 0.8, ev.cz, { count: 50, color: '#ff8c1a', speed: 7, up: 4, life: 0.7, size: 0.8 });
+      flash(ev.cx, 1.5, ev.cz, '#ff9933', 40, 0.35);
+      break;
+    case 'lava_wave':
+    case 'ice_spikes': {
+      const lava = ev.effect === 'lava_wave';
+      for (let d = 1; d <= ev.length; d += 0.8) {
+        const x = ev.x + fx * d, z = ev.z + fz * d;
+        setTimeout(() => {
+          if (lava) burst(x, 0.3, z, { count: 6, color: '#ff5a1a', speed: 1.5, up: 2.5, life: 0.6, size: 0.7 });
+          else spike(x, z);
+        }, d * 40);
+      }
+      break;
+    }
+    case 'shockwave':
+      flatRing(ev.x, ev.z, 0.5, '#ffe066', { grow: ev.radius * 1.6, life: 0.45, width: 0.4 });
+      flatRing(ev.x, ev.z, 0.3, '#c8955a', { grow: ev.radius * 1.2, life: 0.55, width: 0.3 });
+      burst(ev.x, 0.4, ev.z, { count: 40, color: '#ffe066', speed: 6, up: 1, life: 0.5 });
+      break;
+  }
+}
+
+// Rayo zigzag entre dos puntos.
+function bolt(x1, z1, x2, z2) {
+  const pts = [];
+  const steps = 8;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const j = i === 0 || i === steps ? 0 : 0.35;
+    pts.push(new THREE.Vector3(x1 + (x2 - x1) * t + (Math.random() - 0.5) * j, 1.2 + (Math.random() - 0.5) * j, z1 + (z2 - z1) * t + (Math.random() - 0.5) * j));
+  }
+  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),
+    new THREE.LineBasicMaterial({ color: '#fff27a', transparent: true, opacity: 1, blending: THREE.AdditiveBlending }));
+  shape(line, { life: 0.25 });
+  burst(x2, 1.2, z2, { count: 8, color: '#ffe600', speed: 3, up: 1, life: 0.3 });
+}
+
+const spikeGeo = new THREE.ConeGeometry(0.25, 1.1, 6);
+function spike(x, z) {
+  const m = new THREE.Mesh(spikeGeo, new THREE.MeshStandardMaterial({ color: '#bdefff', emissive: '#3aa6d0', transparent: true, opacity: 0.9 }));
+  m.position.set(x + (Math.random() - 0.5) * 0.4, 0.4, z + (Math.random() - 0.5) * 0.4);
+  m.rotation.z = (Math.random() - 0.5) * 0.5;
+  shape(m, { life: 0.8, grow: 0 });
+}
+
+// Estados que se ven sobre los esqueletos mientras duran.
+const iceGeo = new THREE.BoxGeometry(1.1, 1.9, 1.1);
+const iceMat = new THREE.MeshStandardMaterial({ color: '#bfefff', emissive: '#2a7fa0', transparent: true, opacity: 0.45, depthWrite: false });
+export function statusFx(actor, fx, dt) {
+  if (!fx) return;
+  const p = actor.root.position;
+  actor.fxTimer = (actor.fxTimer ?? 0) - dt;
+  if (actor.fxTimer <= 0) {
+    actor.fxTimer = 0.12;
+    if (fx.includes('burn')) burst(p.x, 1, p.z, { count: 3, color: '#ff7a1a', speed: 0.5, up: 2.5, life: 0.5, size: 0.5, gravity: 1 });
+    if (fx.includes('slow')) burst(p.x, 0.2, p.z, { count: 1, color: '#7fdbff', speed: 0.8, up: 0.3, life: 0.5, size: 0.4, gravity: 0 });
+    if (fx.includes('stun')) burst(p.x, 2.3, p.z, { count: 1, color: '#ffe066', speed: 0.8, up: 0.2, life: 0.4, size: 0.35, gravity: 0 });
+    if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
+  }
+  const frozen = fx.includes('frozen');
+  if (frozen && !actor.ice) {
+    actor.ice = new THREE.Mesh(iceGeo, iceMat);
+    actor.ice.position.y = 0.95;
+    actor.root.add(actor.ice);
+  }
+  if (actor.ice) actor.ice.visible = frozen;
+  // Congelado o aturdido: la animación se para.
+  if (actor.model?.userData.mixer) actor.model.userData.mixer.timeScale = frozen ? 0 : fx.includes('slow') ? 0.5 : 1;
+}
+
+export function updateVfx(dt) {
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.life -= dt;
+    if (p.life <= 0) {
+      scene.remove(p.s);
+      p.s.material.dispose();
+      particles.splice(i, 1);
+      continue;
+    }
+    p.vy += p.gravity * dt;
+    p.s.position.x += p.vx * dt;
+    p.s.position.y = Math.max(0.05, p.s.position.y + p.vy * dt);
+    p.s.position.z += p.vz * dt;
+    const k = p.life / p.max;
+    p.s.material.opacity = k;
+    p.s.scale.setScalar(p.size * (0.5 + k * 0.5));
+  }
+  for (let i = shapes.length - 1; i >= 0; i--) {
+    const s = shapes[i];
+    s.life -= dt;
+    const k = Math.max(0, s.life / s.max);
+    if (s.light) s.mesh.intensity = s.light * k;
+    else {
+      if (s.grow) s.mesh.scale.multiplyScalar(1 + s.grow * dt);
+      if (s.fade && s.mesh.material) s.mesh.material.opacity = s.baseOpacity * k;
+    }
+    if (s.life <= 0) {
+      scene.remove(s.mesh);
+      shapes.splice(i, 1);
+    }
+  }
+}
