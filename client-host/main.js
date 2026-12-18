@@ -30,6 +30,9 @@ function renderLobby(msg) {
   $('qr-small').src = msg.qr;
   $('url').textContent = msg.url;
   $('ff').checked = msg.options.friendlyFire;
+  // Selector de red: solo si el PC tiene más de una IP posible.
+  $('net-pick').classList.toggle('hidden', msg.ips.length < 2);
+  $('net').replaceChildren(...msg.ips.map((ip) => new Option(ip, ip, false, ip === msg.ip)));
   $('count').textContent = `${msg.players.length}/${msg.maxPlayers}`;
   $('players').replaceChildren(...msg.players.map((p) => {
     const li = document.createElement('li');
@@ -50,6 +53,7 @@ function renderLobby(msg) {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && gameState === 'lobby') net.send(MSG.START);
 });
+$('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
 $('ff').addEventListener('change', (e) => {
   net.send(MSG.SET_OPTION, { key: 'friendlyFire', value: e.target.checked });
 });

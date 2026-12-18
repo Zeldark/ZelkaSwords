@@ -11,6 +11,8 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #141018; col
 .join { text-align: center; }
 .join img { width: 320px; height: 320px; background: #fff; border-radius: 12px; }
 .url { font-family: ui-monospace, monospace; font-size: 1.4rem; color: #ffd166; }
+.net { font-size: 0.95rem; opacity: 0.85; }
+.net select { font: inherit; padding: 0.2rem; border-radius: 6px; }
 .roster { min-width: 320px; }
 .roster h2 { margin-top: 0; }
 #players { list-style: none; padding: 0; margin: 0 0 1rem; font-size: 1.4rem; }

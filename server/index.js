@@ -10,8 +10,8 @@ import {
   DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
-import { getLanIp, listenOnFreePort } from './network.js';
-import { loadProfiles, getProfile, saveProfile, newToken } from './persistence.js';
+import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
+import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -37,8 +37,18 @@ server.on('upgrade', (req, socket, head) => {
 const game = new Game();
 loadProfiles();
 
+let port = 0;
+let lanIps = [];
+let currentIp = '';
 let padUrl = '';
 let qrDataUrl = '';
+
+// Genera la URL del mando y su QR para una IP de la red local.
+async function setNetwork(ip) {
+  currentIp = ip;
+  padUrl = `http://${ip}:${port}/play`;
+  qrDataUrl = await QRCode.toDataURL(padUrl, { margin: 1, width: 360 });
+}
 const hosts = new Set();
 
 // ---------- WebSocket ----------
@@ -55,6 +65,8 @@ function broadcastLobby() {
   broadcastHosts(MSG.LOBBY, {
     url: padUrl,
     qr: qrDataUrl,
+    ip: currentIp,
+    ips: lanIps,
     state: game.state,
     maxPlayers: MAX_PLAYERS,
     options: game.options,
@@ -104,6 +116,10 @@ wss.on('connection', (ws) => {
       if (msg.t === MSG.SET_OPTION && msg.key === 'friendlyFire') {
         game.options.friendlyFire = !!msg.value;
         broadcastLobby();
+      }
+      if (msg.t === MSG.SET_NETWORK) {
+        lanIps = getLanIps(); // por si ha cambiado la wifi desde que arrancó
+        if (lanIps.includes(msg.ip)) setNetwork(msg.ip).then(broadcastLobby);
       }
       return;
     }
@@ -180,14 +196,17 @@ setInterval(() => {
 
 // ---------- Arranque ----------
 const requestedPort = Number(process.env.PORT) || DEFAULT_PORT;
-const port = await listenOnFreePort(server, requestedPort);
-const ip = getLanIp();
-padUrl = `http://${ip}:${port}/play`;
-qrDataUrl = await QRCode.toDataURL(padUrl, { margin: 1, width: 360 });
+port = await listenOnFreePort(server, requestedPort);
+lanIps = getLanIps();
+await setNetwork(lanIps[0]);
 
 console.log('');
 console.log('  ZelkaSwords listo');
 console.log(`  Pantalla (PC/tele): http://localhost:${port}`);
 console.log(`  Mando (móviles):    ${padUrl}`);
+if (lanIps.length > 1) console.log(`  Otras redes:        ${lanIps.slice(1).join(', ')}`);
 console.log(`  Jugadores máximos:  ${MAX_PLAYERS}`);
+console.log(`  Personajes en:      ${DATA_DIR}`);
 console.log('');
+
+if (process.env.ABRIR === '1') openBrowser(`http://localhost:${port}`);

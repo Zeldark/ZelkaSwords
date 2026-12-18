@@ -12,4 +12,7 @@ Juego cooperativo local: el PC (navegador, Three.js) es la pantalla y los móvil
 - Combos en `shared/combos.js`, animaciones en `shared/animations.json`. Ajustes de juego ahí, no repartidos por el código.
 - Sin dependencias nuevas salvo que simplifiquen de verdad. Código sencillo y comentado en español.
 - No toques la conexión por QR para recortar tiempo: si una fase se alarga, recorta jefes o efectos.
+- Antes de dar una fase por buena: `npm test` en verde. Añade tests de la lógica nueva en `test/`.
+- Miguel juega descargando el ZIP de `main` y haciendo doble clic en `Jugar.bat`: no rompas ese camino (nada de pasos de build sin meterlos en el .bat).
+- Los personajes se guardan fuera del repo (`DATA_DIR`, por defecto `%APPDATA%\ZelkaSwords` o `~/.zelkaswords`) para sobrevivir a un ZIP nuevo; no los vuelvas a meter en `data/`.
 - Prueba de carga: `npm run bots -- 7` (con MAX_PLAYERS = 6 el séptimo bot se rechaza, como debe ser).

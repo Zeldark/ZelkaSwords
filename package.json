@@ -4,11 +4,14 @@
   "private": true,
   "description": "Juego cooperativo local de espadas y magia elemental: el PC es la pantalla y los móviles son los mandos.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server/index.js",
     "bots": "node scripts/bots.mjs",
-    "inspect-glb": "node scripts/inspect-glb.mjs"
+    "inspect-glb": "node scripts/inspect-glb.mjs",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "express": "^5.1.0",

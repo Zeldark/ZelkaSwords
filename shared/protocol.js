@@ -15,6 +15,7 @@ export const MSG = {
   // --- Pantalla del PC -> servidor ---
   START: 'start',        // {}  el anfitrión pulsa Enter
   SET_OPTION: 'set_option', // { key: 'friendlyFire', value: boolean }
+  SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan
 
   // --- Servidor -> móvil ---
   WELCOME: 'welcome',    // { token, profile: {name, cls, level} | null }
@@ -23,7 +24,7 @@ export const MSG = {
   PAD_STATE: 'pad_state', // { state: 'lobby' | 'playing', elements: string[] }
 
   // --- Servidor -> pantalla del PC ---
-  LOBBY: 'lobby',        // { url, qr, state, maxPlayers, options, players: [{id, name, cls, colorIndex, connected}] }
+  LOBBY: 'lobby',        // { url, qr, ip, ips, state, maxPlayers, options, players: [{id, name, cls, colorIndex, connected}] }
   SNAPSHOT: 'snapshot',  // { time, players: [{ id, x, z, r, colorIndex, name, cls, connected }] }
 
   // --- Ambos sentidos ---
