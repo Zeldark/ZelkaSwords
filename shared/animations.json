@@ -30,5 +30,8 @@
     "attack": "Ranged_Bow_Release",
     "idle": "Ranged_Bow_Idle",
     "run": "Running_HoldingBow"
+  },
+  "rogue": {
+    "attack": "Melee_Dualwield_Attack_Stab"
   }
 }

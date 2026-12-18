@@ -246,6 +246,14 @@ export function specialFx(ev) {
         flash(ev.cx, 1.5, ev.cz, '#ff7a1a', 45, 0.4);
       }, 250);
       break;
+    case 'rain':
+      // Lluvia de flechas: caen del cielo sobre la zona.
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2, d = Math.random() * ev.radius;
+        burst(ev.cx + Math.cos(a) * d, 5, ev.cz + Math.sin(a) * d, { count: 3, color: '#d9c7a0', speed: 0.2, up: -14, life: 0.35, size: 0.35, gravity: -10, additive: false });
+      }
+      setTimeout(() => flatRing(ev.cx, ev.cz, 0.4, '#d9c7a0', { grow: ev.radius * 1.6, life: 0.45 }), 250);
+      break;
     case 'shadow':
       burst(ev.x, 1, ev.z, { count: 40, color: '#3a1d5c', speed: 3, up: 1, life: 0.8, size: 1.1, gravity: 0, additive: false });
       break;
@@ -332,6 +340,7 @@ export function chargedFx(ev) {
       break;
     case 'bigFireball':
     case 'volley':
+    case 'knives':
       flatRing(ev.x, ev.z, 0.3, '#ffd23f', { grow: 2.5, life: 0.3, width: 0.3 });
       burst(ev.x, 1.2, ev.z, { count: 18, color: '#ffe680', speed: 3, up: 1, life: 0.35, gravity: 0 });
       break;

@@ -67,7 +67,7 @@ test('soltar antes de tiempo no lanza el ataque cargado y mantener no repite gol
 test('el arquero lanza más flechas con nivel', () => {
   for (const [level, want] of [[1, 5], [10, 9]]) {
     const g = new Game();
-    const p = g.addPlayer('t', { name: 'A', cls: 'rogue' });
+    const p = g.addPlayer('t', { name: 'A', cls: 'ranger' });
     g.start(); g.phaseTimer = 999; g.breakables = [];
     p.prog.level = level;
     g.applyInput('t', { attack: true }); run(g, Math.round(CHARGED.holdS * 30) + 1);
@@ -91,7 +91,7 @@ test('la bola de fuego gigante explota con un radio mayor y quema', () => {
 });
 
 test('el ataque cargado mejora con el nivel', () => {
-  for (const c of ['knight', 'barbarian', 'mage', 'rogue']) {
+  for (const c of ['knight', 'barbarian', 'mage', 'rogue', 'ranger']) {
     assert.ok(chargedStats(c, 5).damage > chargedStats(c, 1).damage, c);
   }
   assert.ok(chargedStats('knight', 5).radius > chargedStats('knight', 1).radius);
@@ -117,7 +117,7 @@ test('con joystick, no se gira hacia un esqueleto que queda de lado o detrás', 
 
 test('cada clase ataca a su manera: la maga lanza bolas que explotan y el arquero flechas', async () => {
   const { Game } = await import('../server/game.js');
-  for (const [cls, kind] of [['mage', 'fireball'], ['rogue', 'arrow']]) {
+  for (const [cls, kind] of [['mage', 'fireball'], ['ranger', 'arrow']]) {
     const g = new Game({ random: () => 0.5 });
     const p = g.addPlayer('t', { name: 'A', cls });
     g.start(); g.introDone(); g.phaseTimer = 999; g.breakables = [];
@@ -135,4 +135,28 @@ test('cada clase ataca a su manera: la maga lanza bolas que explotan y el arquer
 test('el bárbaro barre un arco más ancho que el caballero', async () => {
   const { CLASSES } = await import('../shared/config.js');
   assert.ok(CLASSES.barbarian.arcDeg > CLASSES.knight.arcDeg);
+});
+
+test('el pícaro ataca cuerpo a cuerpo y su carga lanza dagas en círculo', () => {
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'rogue' });
+  g.start(); g.phaseTimer = 999; g.breakables = [];
+  assert.equal(CLASSES.rogue.attack, 'melee');
+  p.x = 0; p.z = g.roomZ;   // en medio de la sala, lejos de los muros
+  const back = addEnemy(g, 3, g.roomZ);
+  const front = addEnemy(g, -3, g.roomZ);
+  hold(g, CHARGED.holdS + 0.1);
+  run(g, 10);
+  assert.ok(back.hp < 999 && front.hp < 999, 'dagas a los dos lados');
+});
+
+test('el arquero tiene su propia especial: lluvia de flechas que ralentiza', () => {
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'A', cls: 'ranger' });
+  g.start(); g.phaseTimer = 999; g.breakables = [];
+  p.r = Math.PI;
+  const e = addEnemy(g, p.x, p.z - 5);
+  g.applyInput('t', { special: true }); g.tick(1 / 30); g.applyInput('t', {});
+  run(g, 3);
+  assert.ok(e.hp < 999 && e.slow > 0);
 });

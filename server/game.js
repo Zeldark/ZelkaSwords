@@ -841,6 +841,16 @@ export class Game {
         Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
         break;
       }
+      case 'rain': {
+        // Lluvia de flechas del arquero: cae delante, daña y ralentiza.
+        const cx = p.x + fx * sp.distance, cz = p.z + fz * sp.distance;
+        for (const e of alive.filter((e) => Math.hypot(e.x - cx, e.z - cz) <= sp.radius + ENEMIES[e.type].radius)) {
+          this.damageEnemy(e, dmg, p, { pierce: true });
+          e.slow = Math.max(e.slow ?? 0, sp.slow); e.slowFactor = sp.slowFactor;
+        }
+        Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
+        break;
+      }
       case 'shadow':
         p.shadow = sp.duration;
         p.shadowStrike = true;
@@ -891,6 +901,16 @@ export class Game {
           vx: fx * c.speed, vz: fz * c.speed, ttl: c.range / c.speed, damage: dmg, blastR: c.radius,
           burn: c.burn, burnDps: c.burnDps, pierce: 0, hit: new Set(),
         });
+        break;
+      case 'knives':
+        // Dagas en círculo alrededor del pícaro.
+        for (let i = 0; i < c.arrows; i++) {
+          const a = p.r + (i / c.arrows) * Math.PI * 2;
+          this.shots.push({
+            id: this.nextId++, owner: p, kind: 'arrow', x: p.x + Math.sin(a) * 0.5, z: p.z + Math.cos(a) * 0.5,
+            vx: Math.sin(a) * c.speed, vz: Math.cos(a) * c.speed, ttl: c.range / c.speed, damage: dmg, pierce: c.pierce, hit: new Set(),
+          });
+        }
         break;
       case 'volley': {
         // Abanico de flechas: cada una atraviesa a varios esqueletos.
