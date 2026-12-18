@@ -335,10 +335,11 @@ export function handleActorEvent(scene, ev, now) {
       if (p) floatText(scene, `¡Nivel ${ev.level}!`, '#ffd166', p.root.position.x, 3.0, p.root.position.z, 1.1);
       break;
     case 'pickup': {
-      const look = { coin: ['+1 🪙', '#ffd166'], potion: ['+Vida', '#7dff8a'], rage: ['¡FURIA!', '#ff4d4d'],
+      const look = { coin: ['+1 🪙', '#ffd166'], potion: ['+Vida', '#7dff8a'], heart: ['+♥', '#5dff7a'], rage: ['¡FURIA!', '#ff4d4d'],
         haste: ['¡PRISA!', '#7fffd4'], shield: ['¡ESCUDO!', '#6fb7ff'] }[ev.kind] ?? ['+', '#fff'];
-      if (p) floatText(scene, look[0], look[1], p.root.position.x, 2.6, p.root.position.z, ev.kind === 'coin' ? 0.55 : 0.8);
-      burst(ev.x, 0.6, ev.z, { count: ev.kind === 'coin' ? 6 : 14, color: look[1], speed: 2.5, up: 2.5, life: 0.5, size: 0.35 });
+      const small = ev.kind === 'coin' || ev.kind === 'heart';
+      if (p) floatText(scene, look[0], look[1], p.root.position.x, 2.6, p.root.position.z, small ? 0.55 : 0.8);
+      burst(ev.x, 0.6, ev.z, { count: small ? 6 : 14, color: look[1], speed: 2.5, up: 2.5, life: 0.5, size: 0.35 });
       break;
     }
     case 'break':

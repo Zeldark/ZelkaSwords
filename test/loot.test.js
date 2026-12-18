@@ -124,3 +124,27 @@ test('con un solo jugador no hay pelea: victoria directa', async () => {
   g.tick(1 / 30);
   assert.equal(g.state, 'victory');
 });
+
+test('el orbe de vida vuela hacia un jugador herido cercano y le cura', async () => {
+  const { Game } = await import('../server/game.js');
+  const { LOOT } = await import('../shared/config.js');
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start(); g.phaseTimer = 999; g.breakables = [];
+  p.hp = 50;
+  g.pickups.push({ id: 999, kind: 'heart', x: p.x + 3, z: p.z, life: 15 });
+  for (let i = 0; i < 30; i++) g.tick(1 / 30);
+  assert.equal(g.pickups.some((it) => it.id === 999), false, 'lo ha cogido');
+  assert.equal(p.hp, 50 + Math.round(p.maxHp * LOOT.heartHeal));
+});
+
+test('con la vida llena el orbe no se mueve ni se gasta', async () => {
+  const { Game } = await import('../server/game.js');
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start(); g.phaseTimer = 999; g.breakables = [];
+  g.pickups.push({ id: 998, kind: 'heart', x: p.x + 2, z: p.z, life: 15 });
+  for (let i = 0; i < 10; i++) g.tick(1 / 30);
+  const orb = g.pickups.find((it) => it.id === 998);
+  assert.ok(orb && Math.abs(orb.x - (p.x + 2)) < 0.01);
+});

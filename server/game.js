@@ -1017,6 +1017,8 @@ export class Game {
         this.zones = [];
         // Los caídos se levantan al limpiar la sala, para que nadie se quede atrás.
         for (const p of this.players.values()) if (p.down) { p.down = false; p.hp = Math.round(p.maxHp * COMBAT.reviveHpFactor); }
+        // Respiro: todos recuperan un poco de vida al limpiar la sala.
+        for (const p of this.players.values()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.roomClearHeal));
         this.grantWaveXp();
         this.event('roomCleared', { room: this.room });
         this.remindUnspent();
