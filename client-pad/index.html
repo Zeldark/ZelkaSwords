@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="data:,">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#141018">
+  <title>ZelkaSwords · Mando</title>
+  <link rel="stylesheet" href="pad.css">
+</head>
+<body>
+  <!-- Aviso para girar el móvil -->
+  <div id="rotate" class="screen center">Gira el móvil en horizontal 📱↻</div>
+
+  <div id="connecting" class="screen center">Conectando…</div>
+
+  <!-- Entrada: continuar o crear personaje -->
+  <div id="entry" class="screen center hidden">
+    <h1>ZelkaSwords</h1>
+    <button id="btn-continue" class="big hidden"></button>
+    <button id="btn-new" class="big">Nuevo personaje</button>
+  </div>
+
+  <form id="create" class="screen center hidden" autocomplete="off">
+    <h2>Nuevo personaje</h2>
+    <input id="name" maxlength="12" placeholder="Tu nombre" required>
+    <div id="classes" class="classes"></div>
+    <button class="big" type="submit">¡A jugar!</button>
+  </form>
+
+  <div id="message" class="screen center hidden"></div>
+
+  <!-- Mando -->
+  <div id="pad" class="hidden">
+    <div id="stick-zone">
+      <div id="stick-base"><div id="stick-knob"></div></div>
+    </div>
+    <header id="pad-header">
+      <span id="me"></span>
+      <span id="queue"></span>
+      <span id="pad-status"></span>
+    </header>
+    <div id="buttons">
+      <div class="elements">
+        <button data-el="fire" class="el fire">🔥</button>
+        <button data-el="ice" class="el ice">❄️</button>
+        <button data-el="lightning" class="el lightning">⚡</button>
+        <button data-el="earth" class="el earth">🪨</button>
+      </div>
+      <div class="actions">
+        <button data-btn="special" class="act special">Especial</button>
+        <button data-btn="block" class="act block">Bloquear</button>
+        <button data-btn="dodge" class="act dodge">Esquivar</button>
+        <button data-btn="attack" class="act attack">Atacar</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="pad.js"></script>
+</body>
+</html>

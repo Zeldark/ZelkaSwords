@@ -1,0 +1,19 @@
+{
+  "name": "zelkaswords",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Juego cooperativo local de espadas y magia elemental: el PC es la pantalla y los móviles son los mandos.",
+  "type": "module",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/index.js",
+    "bots": "node scripts/bots.mjs",
+    "inspect-glb": "node scripts/inspect-glb.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "qrcode": "^1.5.4",
+    "three": "^0.187.0",
+    "ws": "^8.18.3"
+  }
+}
