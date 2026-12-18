@@ -4,10 +4,12 @@ import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/co
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
-import { createScene, updateTorches, ensureRooms } from './scene.js';
+import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
+import { initAmbient, updateAmbient } from './ambient.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
+import { applyShake, shake } from './juice.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx } from './vfx.js';
 
 const modelsReady = preloadModels();
@@ -15,6 +17,7 @@ const modelsReady = preloadModels();
 const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 initVfx(scene);
+initAmbient(scene);
 
 // Calentamiento: al abrir la pantalla se compilan una vez los materiales de todos los personajes,
 // esqueletos y efectos. Si no, la primera vez que aparece cada uno el juego da un tirón.
@@ -217,6 +220,7 @@ function onEvent(ev, snap) {
     case 'element': playSfx(ev.el, 0.25); break;
     case 'combo':
       comboFx(ev);
+      shake(0.2);
       // Sonido según el efecto
       playSfx({ burn: 'fire', slow: 'ice', freeze: 'ice', chain: 'lightning', knockback: 'earth', blind: 'fire',
         explosion: 'fire', lava_wave: 'earth', ice_spikes: 'ice', shockwave: 'earth' }[ev.effect] ?? 'hit', 0.6);
@@ -230,9 +234,10 @@ function onEvent(ev, snap) {
       break;
     case 'bossPhase':
       playSfx('bossRoar');
+      shake(0.5);
       banner(`${ev.name} se enfada`, ev.line ?? pick(LINES.phase2), 3000);
       break;
-    case 'zoneHit': zoneHitFx(ev); playSfx('earth', 0.5); break;
+    case 'zoneHit': zoneHitFx(ev); shake(0.35); playSfx('earth', 0.5); break;
     case 'blink': blinkFx(ev); playSfx('lightning', 0.4); break;
     case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}`); break;
     case 'unspent': {
@@ -242,11 +247,17 @@ function onEvent(ev, snap) {
     }
     case 'special':
       specialFx(ev);
+      shake(0.25);
       playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge' }[ev.kind] ?? 'hit', 0.7);
       if (ev.kind === 'meteor' || ev.kind === 'charge') playSfx('earth', 0.5);
       break;
     case 'dodge': playSfx('dodge', 0.4); break;
-    case 'death': playSfx('enemyDeath', 0.4); break;
+    case 'death':
+      playSfx('enemyDeath', 0.4);
+      // Huesos que saltan: partículas color hueso con gravedad (sin brillo aditivo).
+      burst(ev.x, 0.8, ev.z, { count: ev.boss ? 40 : 18, color: '#e8dcc0', speed: ev.boss ? 6 : 4, up: 4, life: 0.9, size: 0.35, gravity: -12, spread: 0.6, additive: false });
+      shake(ev.boss ? 0.5 : 0.08);
+      break;
     case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
     case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
   }
@@ -360,7 +371,9 @@ renderer.setAnimationLoop((time) => {
     let fz = roomCenterZ(latest.room);
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     follow(0, fz, dt);
+    updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
+  applyShake(camera, dt);
   if (latest) updateZones(latest.zones, (now - latest.at) / 1000);
   updateVfx(dt);
   updateTorches(timer.getElapsed());

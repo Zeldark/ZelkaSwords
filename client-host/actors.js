@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS } from '/shared/config.js';
 import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
-import { statusFx, swingArc } from './vfx.js';
+import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
+import { statusFx, swingArc, burst } from './vfx.js';
 
 // Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
 const iconLoader = new THREE.TextureLoader();
@@ -253,7 +254,11 @@ export function updateActors(scene, a, b, t, dt, now) {
     if (f.life <= 0) { scene.remove(f.sprite); floaters.splice(i, 1); }
   }
 
-  for (const av of [...players.values(), ...enemies.values(), ...dying.map((d) => d.av)]) av.model?.userData.mixer?.update(dt);
+  const k = animScale(now);   // parón al golpear
+  for (const av of [...players.values(), ...enemies.values(), ...dying.map((d) => d.av)]) {
+    av.model?.userData.mixer?.update(dt * k);
+    updatePunch(av, dt);
+  }
 }
 
 // Sucesos puntuales del servidor: golpes, ataques, esquivas…
@@ -268,6 +273,7 @@ export function handleActorEvent(scene, ev, now) {
       break;
     case 'dodge': if (p) playOnce(p, 'dodge', now); break;
     case 'hurt':
+      if (p && !ev.dot) { punch(p, 0.7); shake(0.12); }
       if (p) {
         floatText(scene, `-${ev.amount}`, ev.dot ? '#ff9a3c' : '#ff6b6b', p.root.position.x, 2.4, p.root.position.z, ev.dot ? 0.5 : 0.7);
         if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now);
@@ -307,6 +313,12 @@ export function handleActorEvent(scene, ev, now) {
       if (e) floatText(scene, '¡Escudo!', '#c9d6e3', e.root.position.x, 2.6, e.root.position.z, 0.7);
       break;
     case 'hit':
+      if (e && !ev.dot) {
+        punch(e, e.boss ? 0.5 : 1);
+        burst(e.root.position.x, 1.1, e.root.position.z, { count: 7, color: '#fff3c4', speed: 5, up: 1.5, life: 0.25, size: 0.35 });
+        hitstop(e.boss ? 35 : 45);
+        shake(0.05);
+      }
       if (e) {
         // El daño de la quemadura sale en naranja y pequeño, sin animación de golpe.
         floatText(scene, `${ev.amount}`, ev.dot ? '#ff9a3c' : '#ffe066', e.root.position.x, e.boss ? 3.6 : 2.5, e.root.position.z, ev.dot ? 0.6 : 0.9);
