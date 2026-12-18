@@ -43,3 +43,15 @@ test('todas las animaciones de animations.json existen en los archivos Rig_Mediu
     }
   }
 });
+
+test('las frases de la tele caben (máximo 40 caracteres) y los premios usan stats que existen', async () => {
+  const { LINES, AWARDS } = await import('../shared/content.js');
+  for (const [key, list] of Object.entries(LINES)) {
+    for (const l of list) assert.ok(l.length <= 40, `${key}: "${l}" (${l.length})`);
+  }
+  const { Game } = await import('../server/game.js');
+  const g = new Game();
+  g.addPlayer('t', { name: 'P', cls: 'knight' });
+  const row = g.summary()[0];
+  for (const a of AWARDS) assert.ok(a.stat in row, `stat ${a.stat}`);
+});
