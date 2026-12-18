@@ -189,6 +189,68 @@ export function specialFx(ev) {
   }
 }
 
+// ---------- Zonas rojas de los ataques de jefes y élites ----------
+// Cada zona se dibuja con un borde y un relleno que crece hasta que golpea.
+const zoneMeshes = new Map();
+const zoneEdgeMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
+const zoneFillMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+
+function makeZone(z) {
+  const g = new THREE.Group();
+  g.position.set(z.x, 0.06, z.z);
+  let edge, fill;
+  if (z.shape === 'circle') {
+    edge = new THREE.Mesh(new THREE.RingGeometry(z.r - 0.12, z.r, 48), zoneEdgeMat);
+    fill = new THREE.Mesh(new THREE.CircleGeometry(z.r, 48), zoneFillMat);
+    edge.rotation.x = fill.rotation.x = -Math.PI / 2;   // tumbados en el suelo
+  } else {
+    // Línea: el plano va de y=0 a y=len y, girado 90°, apunta a +z; el grupo lo orienta a `ang`.
+    const plane = () => new THREE.PlaneGeometry(z.w, z.len).translate(0, z.len / 2, 0);
+    edge = new THREE.LineSegments(new THREE.EdgesGeometry(plane()), new THREE.LineBasicMaterial({ color: '#ff3b3b' }));
+    fill = new THREE.Mesh(plane(), zoneFillMat);
+    edge.rotation.x = fill.rotation.x = Math.PI / 2;
+    g.rotation.y = z.ang;
+  }
+  g.add(edge, fill);
+  g.userData.fill = fill;
+  return g;
+}
+
+// `zones` del último snapshot; `age` = segundos desde que llegó (para que el relleno no vaya a saltos).
+export function updateZones(zones = [], age = 0) {
+  if (!scene) return;
+  const live = new Set();
+  for (const z of zones) {
+    live.add(z.id);
+    let m = zoneMeshes.get(z.id);
+    if (!m) { m = makeZone(z); scene.add(m); zoneMeshes.set(z.id, m); }
+    const k = Math.min(1, Math.max(0.02, 1 - (z.left - age) / z.total));
+    if (z.shape === 'circle') m.userData.fill.scale.setScalar(k);
+    else m.userData.fill.scale.set(1, k, 1);
+  }
+  for (const [id, m] of zoneMeshes) if (!live.has(id)) { scene.remove(m); zoneMeshes.delete(id); }
+}
+
+// Golpe de una zona.
+export function zoneHitFx(ev) {
+  if (!scene) return;
+  if (ev.shape === 'circle') {
+    flatRing(ev.x, ev.z, ev.r * 0.3, '#ff7b54', { grow: ev.r * 1.4, life: 0.4, width: 0.35 });
+    burst(ev.x, 0.4, ev.z, { count: Math.min(60, 10 + ev.r * 6), color: '#ffb38a', speed: ev.r * 1.6, up: 2, life: 0.5, spread: ev.r * 0.5 });
+  } else {
+    for (let d = 0; d <= ev.len; d += 1) {
+      burst(ev.x + Math.sin(ev.ang) * d, 0.5, ev.z + Math.cos(ev.ang) * d, { count: 4, color: '#c77dff', speed: 1.5, up: 2, life: 0.45 });
+    }
+  }
+}
+
+// Teletransporte de la Archimaga: humo donde estaba y donde aparece.
+export function blinkFx(ev) {
+  burst(ev.x1, 1, ev.z1, { count: 30, color: '#9d4edd', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
+  burst(ev.x2, 1, ev.z2, { count: 30, color: '#c77dff', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
+  flash(ev.x2, 1.5, ev.z2, '#c77dff', 25);
+}
+
 // Rayo zigzag entre dos puntos.
 function bolt(x1, z1, x2, z2) {
   const pts = [];
@@ -225,6 +287,11 @@ export function statusFx(actor, fx, dt) {
     if (fx.includes('slow')) burst(p.x, 0.2, p.z, { count: 1, color: '#7fdbff', speed: 0.8, up: 0.3, life: 0.5, size: 0.4, gravity: 0 });
     if (fx.includes('stun')) burst(p.x, 2.3, p.z, { count: 1, color: '#ffe066', speed: 0.8, up: 0.2, life: 0.4, size: 0.35, gravity: 0 });
     if (fx.includes('shadow')) burst(p.x, 1, p.z, { count: 2, color: '#5a2d82', speed: 0.6, up: 0.8, life: 0.6, size: 0.9, gravity: 0, spread: 0.4, additive: false });
+    if (fx.includes('spin')) for (let i = 0; i < 4; i++) {
+      const a = Math.random() * Math.PI * 2;
+      burst(p.x + Math.cos(a) * 2, 1, p.z + Math.sin(a) * 2, { count: 1, color: ['#ff4d6d', '#ffd166', '#06d6a0', '#4cc9f0'][i], speed: 2, up: 2, life: 0.5, size: 0.4 });
+    }
+    if (fx.includes('cast')) burst(p.x, 2.2, p.z, { count: 2, color: '#ff4d4d', speed: 1, up: 1, life: 0.4, size: 0.5, gravity: 0 });
     if (fx.includes('blind')) burst(p.x, 1.8, p.z, { count: 1, color: '#cccccc', speed: 0.5, up: 0.3, life: 0.6, size: 0.6, gravity: 0, additive: false });
   }
   const frozen = fx.includes('frozen');

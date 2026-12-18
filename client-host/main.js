@@ -8,7 +8,7 @@ import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
 import { preloadModels } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
-import { initVfx, updateVfx, comboFx, specialFx } from './vfx.js';
+import { initVfx, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx } from './vfx.js';
 
 preloadModels();
 
@@ -141,6 +141,15 @@ function onEvent(ev, snap) {
     case 'hit': playSfx('hit', 0.4); break;
     case 'block': playSfx('block'); break;
     case 'shieldBlock': playSfx('block', 0.5); break;
+    case 'bossAttack':
+      if (ev.boss) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
+      break;
+    case 'bossPhase':
+      playSfx('bossRoar');
+      banner(`${ev.name} se enfada`, ev.line ?? pick(LINES.phase2), 3000);
+      break;
+    case 'zoneHit': zoneHitFx(ev); playSfx('earth', 0.5); break;
+    case 'blink': blinkFx(ev); playSfx('lightning', 0.4); break;
     case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}: tiene un punto de mejora en el móvil`); break;
     case 'special':
       specialFx(ev);
@@ -168,8 +177,9 @@ function updateHud(snap) {
   const boss = [...snap.enemies.values()].find((e) => e.boss);
   $('boss-bar').classList.toggle('hidden', !boss);
   if (boss) {
-    $('boss-name').textContent = boss.name;
+    $('boss-name').textContent = boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
     $('boss-fill').style.width = `${(100 * boss.hp) / boss.maxHp}%`;
+    $('boss-bar').classList.toggle('phase2', !!boss.phase2);
   }
 }
 
@@ -231,6 +241,7 @@ renderer.setAnimationLoop((time) => {
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     follow(0, fz, dt);
   }
+  if (latest) updateZones(latest.zones, (now - latest.at) / 1000);
   updateVfx(dt);
   updateTorches(timer.getElapsed());
   renderer.render(scene, camera);

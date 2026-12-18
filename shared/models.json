@@ -21,6 +21,10 @@
     "skeleton_berserker": { "file": "skeletons/Skeleton_Rogue.glb", "right": "skeletons/Skeleton_Blade.gltf", "left": "skeletons/Skeleton_Blade.gltf", "animSet": "skeleton", "scale": 0.95 },
     "skeleton_tank":    { "file": "skeletons/Skeleton_Warrior.glb", "right": "skeletons/Skeleton_Axe.gltf", "left": "skeletons/Skeleton_Shield_Large_A.gltf", "animSet": "skeleton", "scale": 1.05 },
     "skeleton_archer":  { "file": "skeletons/Skeleton_Rogue.glb",   "right": "skeletons/Skeleton_Crossbow.gltf", "animSet": "skeleton" },
+    "skeleton_elite":   { "file": "skeletons/Skeleton_Warrior.glb", "right": "weapons/sword_E.gltf", "animSet": "skeleton", "scale": 1.25 },
+    "boss_porter":      { "file": "skeletons/Skeleton_Warrior.glb", "right": "skeletons/Skeleton_Axe.gltf", "left": "skeletons/Skeleton_Shield_Large_A.gltf", "animSet": "skeleton", "scale": 1.6 },
+    "boss_archmage":    { "file": "skeletons/Skeleton_Mage.glb", "right": "skeletons/Skeleton_Staff.gltf", "animSet": "skeleton", "scale": 1.5 },
+    "boss_final":       { "file": "skeletons/Skeleton_Warrior.glb", "right": "weapons/sword_E.gltf", "left": "skeletons/Skeleton_Shield_Large_A.gltf", "animSet": "skeleton", "scale": 1.8 },
     "skeleton_boss":    { "file": "skeletons/Skeleton_Warrior.glb", "right": "weapons/sword_E.gltf", "left": "skeletons/Skeleton_Shield_Large_A.gltf", "animSet": "skeleton", "scale": 1.1 }
   }
 }

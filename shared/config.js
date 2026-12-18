@@ -89,7 +89,15 @@ export const ENEMIES = {
   // Arquero: se queda lejos y dispara virotes rápidos.
   skeleton_archer:  { hp: 30,  speed: 2.5, damage: 8,  range: 10,  windup: 0.7, cooldown: 2.0, radius: 0.45, xp: 8,
                       ranged: true, keepDistance: 7.5, projectileSpeed: 12, projectile: 'arrow' },
+  // Élite: grande, pega fuerte y cada `abilityEvery` s usa una habilidad de ABILITIES (shared/content.js).
+  skeleton_elite:   { hp: 200, speed: 2.4, damage: 20, range: 1.8, windup: 0.6, cooldown: 1.4, radius: 0.65, xp: 35,
+                      abilities: ['stomp', 'fan'], abilityEvery: 5 },
+  // Jefes: cuerpo y golpe normal. Sus ataques especiales y su vida están en BOSSES (shared/content.js).
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
+  boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
+  boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 0.8, xp: 100,
+                      ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },
+  boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.2, xp: 150 },
 };
 
 export const WAVE = {

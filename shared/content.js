@@ -1,45 +1,64 @@
 // Contenido del juego: jefes, oleadas y frases. Ajusta aquí sin tocar la lógica.
-// Lo usarán las fases 2 (oleadas), 4 (resumen) y 5 (jefes).
 
-// Un jefe cada 5 oleadas. `model` es una clave de shared/models.json.
+// Un jefe cada 5 oleadas. `model` es una clave de ENEMIES (shared/config.js) y de shared/models.json.
+// `attacks` son claves de ABILITIES (abajo). A mitad de vida entra en la fase 2: dice `phaseLine`,
+// va más rápido y ataca más a menudo; los ataques de `phase2Attacks` solo los usa entonces.
+// `weakTo`: los combos con ese elemento le hacen el doble. `resists`: la mitad.
 export const BOSSES = [
   {
     wave: 5,
     name: 'Huesitos el Portero',
-    model: 'skeleton_boss',
-    hp: 600,                 // con 1 jugador; se multiplica por scaleHp(jugadores)
+    model: 'boss_porter',
+    hp: 900,                 // con 1 jugador; se multiplica por scaleHp(jugadores)
     weakTo: 'fire', resists: 'ice',
-    attacks: [
-      { id: 'slam', name: 'Portazo', telegraphS: 1.0, desc: 'Levanta el escudo y golpea el suelo en círculo.' },
-      { id: 'charge', name: 'Aquí no entras', telegraphS: 0.8, desc: 'Embiste en línea recta hacia el jugador más cercano.' },
-      { id: 'summon', name: 'Lista de invitados', telegraphS: 1.5, desc: 'Llama a 3 esbirros por la puerta.' },
-    ],
+    attackEvery: 4.5,        // segundos entre ataques especiales (fase 1); el primero llega a los 2,5 s
+    attacks: ['slam', 'charge'],
+    phase2Attacks: ['summon'],
+    phaseLine: '¡Sin invitación no se pasa! ¡Seguridad!',
   },
   {
     wave: 10,
     name: 'La Archimaga de las Campanadas',
-    model: 'skeleton_mage',
-    hp: 900,
+    model: 'boss_archmage',
+    hp: 1300,
     weakTo: 'earth', resists: 'lightning',
-    attacks: [
-      { id: 'bells', name: 'Doce campanadas', telegraphS: 1.2, desc: 'Marca 12 círculos en el suelo que explotan uno tras otro.' },
-      { id: 'blink', name: 'Ahora me ves', telegraphS: 0.6, desc: 'Se teletransporta junto a una pared.' },
-      { id: 'ray', name: 'Rayo de uva', telegraphS: 1.0, desc: 'Rayo morado que gira despacio desde el centro.' },
-    ],
+    attackEvery: 4,
+    attacks: ['bells', 'ray'],
+    phase2Attacks: ['blink'],
+    phaseLine: '¡Aún quedan campanadas, mortales!',
   },
   {
     wave: 15,
     name: 'El Último Hueso del Año',
-    model: 'skeleton_boss',
-    hp: 1400,
+    model: 'boss_final',
+    hp: 2000,
     weakTo: 'lightning', resists: 'fire',
-    attacks: [
-      { id: 'spin', name: 'Remolino de confeti', telegraphS: 1.0, desc: 'Gira con la espada y te persigue 3 s.' },
-      { id: 'quake', name: 'Fin de fiesta', telegraphS: 1.5, desc: 'Onda de choque desde el centro: hay que esquivar.' },
-      { id: 'revive', name: 'Resaca eterna', telegraphS: 2.0, desc: 'Levanta a todos los esqueletos caídos con media vida.' },
-    ],
+    attackEvery: 4,
+    attacks: ['spin', 'quake'],
+    phase2Attacks: ['revive'],
+    phaseLine: '¡Este año no se acaba sin mí!',
   },
 ];
+
+// Ataques especiales de jefes y élites. Todos avisan antes con una zona roja en el suelo
+// que se va llenando durante `telegraphS` segundos.
+export const ABILITIES = {
+  // Huesitos el Portero
+  slam:   { name: 'Portazo',            telegraphS: 1.0, damage: 25, radius: 3.5 },                 // círculo alrededor
+  charge: { name: 'Aquí no entras',     telegraphS: 0.8, damage: 30, length: 9, width: 1.8 },       // embestida en línea
+  summon: { name: 'Lista de invitados', telegraphS: 1.5, count: 3, enemy: 'skeleton_minion' },      // llama esbirros
+  // La Archimaga
+  bells:  { name: 'Doce campanadas',    telegraphS: 1.2, damage: 20, radius: 1.6, count: 12, stepS: 0.18 },
+  ray:    { name: 'Rayo de uva',        telegraphS: 1.0, damage: 22, length: 13, width: 1.2, spreadDeg: 25 },
+  blink:  { name: 'Ahora me ves',       telegraphS: 0.6, minDist: 6, maxDist: 9 },                 // se teletransporta
+  // El Último Hueso del Año
+  spin:   { name: 'Remolino de confeti', telegraphS: 1.0, damage: 12, radius: 2.3, durationS: 3, tickS: 0.5, speed: 3.4 },
+  quake:  { name: 'Fin de fiesta',      telegraphS: 1.5, damage: 30, radius: 15 },                  // toda la sala: esquiva o bloquea
+  revive: { name: 'Resaca eterna',      telegraphS: 2.0, count: 4, hpFactor: 0.5 },                 // levanta caídos
+  // Esqueleto élite
+  stomp:  { name: 'Pisotón',            telegraphS: 0.9, damage: 18, radius: 2.6 },
+  fan:    { name: 'Abanico elemental',  telegraphS: 0.7, count: 3, spreadDeg: 20, elements: ['fire', 'ice'] },
+};
 
 // Oleadas pensadas para 4 jugadores. La cantidad se escala con scaleCount().
 export const WAVES = [
@@ -51,12 +70,12 @@ export const WAVES = [
   { wave: 6,  minion: 4,  warrior: 2, mage: 1, berserker: 3 },
   { wave: 7,  minion: 5,  warrior: 2, mage: 1, archer: 2, tank: 1 },
   { wave: 8,  minion: 4,  warrior: 3, mage: 2, berserker: 3, tank: 1 },
-  { wave: 9,  minion: 5,  warrior: 2, mage: 2, archer: 2, tank: 2 },
+  { wave: 9,  minion: 5,  warrior: 2, mage: 2, archer: 2, tank: 2, elite: 1 },
   { wave: 10, minion: 4,  warrior: 2, boss: true },
   { wave: 11, minion: 6,  warrior: 4, mage: 2, berserker: 4, archer: 2 },
-  { wave: 12, minion: 6,  warrior: 4, mage: 3, archer: 3, tank: 2 },
-  { wave: 13, minion: 5,  warrior: 5, mage: 3, berserker: 5, tank: 2 },
-  { wave: 14, minion: 8,  warrior: 5, mage: 3, archer: 3, tank: 3 },
+  { wave: 12, minion: 6,  warrior: 4, mage: 3, archer: 3, tank: 2, elite: 1 },
+  { wave: 13, minion: 5,  warrior: 5, mage: 3, berserker: 5, tank: 2, elite: 1 },
+  { wave: 14, minion: 8,  warrior: 5, mage: 3, archer: 3, tank: 3, elite: 2 },
   { wave: 15, minion: 6,  warrior: 3, mage: 2, boss: true },
 ];
 
@@ -98,6 +117,10 @@ export const LINES = {
     '{name}: segunda ronda',
     'Amistad 1, esqueletos 0',
     '{name} está de vuelta y con ganas',
+  ],
+  phase2: [
+    '¡Ahora sí que se ha enfadado!',
+    'El jefe se quita la chaqueta…',
   ],
   boss: [
     'Algo grande baja por las escaleras…',
