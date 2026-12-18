@@ -1,5 +1,6 @@
 // Botín: objetos en el suelo (monedas, pociones, potenciadores), cajas/barriles que se rompen
 // y la racha de golpes. Ajustes en LOOT y CHAIN (shared/config.js).
+import { explodeKeg } from './traps.js';
 import { LOOT, CHAIN, ARENA, DOOR_HALF_WIDTH, PLAYER, COMBAT, roomCenterZ } from '../shared/config.js';
 
 // Elige un objeto según una tabla { tipo: peso }.
@@ -46,7 +47,9 @@ export function hitsBreakable(game, x, z, radius) {
 // Un espadazo rompe las cajas que tenga delante.
 export function breakInArc(game, p, range, inArc) {
   for (const b of [...game.breakables]) {
+    if (!game.breakables.includes(b)) continue;   // ya reventó en cadena
     if (!inArc(p.x, p.z, p.r, b.x, b.z, range + LOOT.breakables.radius, COMBAT.attackArcDeg)) continue;
+    if (b.kind === 'keg') { explodeKeg(game, b, p); continue; }   // barril explosivo
     game.breakables = game.breakables.filter((o) => o !== b);
     dropItem(game, pickWeighted(LOOT.breakables.contents, game.random), b.x, b.z);
     game.event('break', { id: b.id, kind: b.kind, x: b.x, z: b.z });
@@ -79,7 +82,7 @@ export function updateLoot(game, dt) {
 }
 
 function applyPickup(game, p, it) {
-  if (it.kind === 'coin') p.stats.coins = (p.stats.coins ?? 0) + 1;
+  if (it.kind === 'coin') { p.stats.coins = (p.stats.coins ?? 0) + 1; p.wallet = (p.wallet ?? 0) + 1; }
   else if (it.kind === 'potion') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.potionHeal));
   else if (it.kind === 'heart') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.heartHeal));
   else if (LOOT.buffs[it.kind]) p.buffs[it.kind] = LOOT.buffs[it.kind].durationS;

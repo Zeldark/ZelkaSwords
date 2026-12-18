@@ -1,6 +1,6 @@
 // Mando del móvil: pantallas de entrada, joystick virtual y botones.
 // Solo envía inputs al servidor; nunca posiciones.
-import { CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
+import { SHOP, CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
 import { STATS, CHARGED } from '/shared/skills.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
@@ -131,7 +131,35 @@ function updateProgress(st) {
   $('special-cd').textContent = st.specialCd > 0 ? st.specialCd : '';
   document.querySelector('.special').classList.toggle('shadow', !!st.shadow);
   if (!$('skills').classList.contains('hidden')) renderSkills();
+  // Tienda: monedas y aviso cuando el mercader abre.
+  $('wallet').textContent = st.wallet ?? 0;
+  $('btn-shop').classList.toggle('open', !!st.shop);
+  if (st.shop && !lastShop) vibrate([30, 30, 30]);
+  lastShop = !!st.shop;
+  if (!$('shop').classList.contains('hidden')) renderShop();
 }
+
+let lastShop = false;
+function renderShop() {
+  const st = lastStatus;
+  if (!st) return;
+  $('shop-wallet').textContent = `${st.wallet ?? 0} 🪙`;
+  $('shop-hint').textContent = st.shop
+    ? '¡Tienda abierta! Compra antes de cruzar la reja (tu muñeco se queda quieto mientras miras).'
+    : 'El mercader abre cuando limpiáis la sala. Ve juntando monedas.';
+  const rows = Object.entries(SHOP).map(([key, it]) => {
+    const can = st.shop && (st.wallet ?? 0) >= it.price && !(key === 'heal' && st.hp >= st.maxHp);
+    const row = skillRow(`${it.label} · ${it.price} 🪙`, it.desc, null, can, false);
+    const b = row.querySelector('button');
+    b.textContent = 'Comprar';
+    b.replaceWith(b.cloneNode(true));   // sin el manejador de mejoras
+    row.querySelector('button').addEventListener('click', () => { send(MSG.BUY, { item: key }); vibrate(30); });
+    return row;
+  });
+  $('shop-list').replaceChildren(...rows);
+}
+$('btn-shop').addEventListener('click', () => { $('shop').classList.remove('hidden'); renderShop(); });
+$('shop-close').addEventListener('click', () => $('shop').classList.add('hidden'));
 
 function renderSkills() {
   const st = lastStatus;

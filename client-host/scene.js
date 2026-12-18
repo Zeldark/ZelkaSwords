@@ -88,10 +88,15 @@ export function createScene(canvas) {
   // Seguir un punto del suelo (centro de la sala o del grupo) suavemente.
   const camOffset = camera.position.clone();
   const focus = new THREE.Vector3(0, 0, 0);
-  function follow(x, z, dt) {
+  // `zoom` > 1 acerca la cámara (presentación de los jefes).
+  function follow(x, z, dt, zoom = 1) {
     const k = 1 - Math.exp(-dt * 3);
     focus.x += (x - focus.x) * k;
     focus.z += (z - focus.z) * k;
+    if (Math.abs(camera.zoom - zoom) > 0.001) {
+      camera.zoom += (zoom - camera.zoom) * (1 - Math.exp(-dt * 4));
+      camera.updateProjectionMatrix();
+    }
     camera.position.copy(camOffset).add(focus);
     // El sol (y su caja de sombras) sigue a la cámara: hay sombras en todas las salas, no solo en la primera.
     if (Math.abs(sun.target.position.z - focus.z) > 0.05 || Math.abs(sun.target.position.x - focus.x) > 0.05) {

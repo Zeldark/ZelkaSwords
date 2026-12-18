@@ -11,6 +11,7 @@ export const MSG = {
   JOIN: 'join',          // { mode: 'continue' | 'new', name?: string, cls?: string }
   INPUT: 'input',        // { seq, mx, my, attack, dodge, block, special }  (mx, my en [-1, 1])
   ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }
+  BUY: 'buy',            // { item: 'heal' | 'maxhp' | 'sharpen' | 'point' }  compra en la tienda del mercader
   SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'cooldown' | 'combo:<clave>' }  gasta un punto de mejora
 
   // --- Pantalla del PC -> servidor ---

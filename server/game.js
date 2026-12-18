@@ -1,11 +1,12 @@
 // Simulación autoritativa de la partida. Los móviles envían inputs; aquí pasa todo lo demás:
 // movimiento, golpes, esqueletos, oleadas y salas encadenadas.
+import { spawnTraps, updateTraps } from './traps.js';
 import { botInput, BOT_CLASSES } from './testmode.js';
 import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, BOSS_INTRO_S,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
@@ -86,7 +87,9 @@ export class Game {
     this.pickups = [];               // monedas, pociones y potenciadores en el suelo
     this.grapeWinner = null;         // quien gana la pelea por la última uva
     this.shots = [];                 // disparos de los jugadores (bolas de fuego y flechas)
+    this.traps = [];
     spawnBreakables(this);           // cajas y barriles
+    spawnTraps(this);                // barriles explosivos y pinchos
   }
 
   get roomZ() { return roomCenterZ(this.room); }
@@ -181,6 +184,13 @@ export class Game {
       burn: 0, burnDps: 0, slow: 0, slowFactor: 0, stun: 0, frozen: 0, frozenBonus: 1, blind: 0,
     };
     if (at) this.moveWithin(e, 0, 0, def.radius);
+    // Jefe: entra por el centro de la reja, se presenta y los esbirros esperan a que acabe.
+    if (e.boss && !at) {
+      e.x = 0; e.z = this.roomZ - ARENA.depth / 2 + 3;
+      e.timer = BOSS_INTRO_S;
+      this.spawnTimer = Math.max(this.spawnTimer, BOSS_INTRO_S);
+      this.event('bossIntro', { id: e.id, name: e.name, title: bossDef.title, x: e.x, z: e.z, s: BOSS_INTRO_S });
+    }
     this.enemies.push(e);
     this.event('spawn', { id: e.id });
   }
@@ -250,6 +260,7 @@ export class Game {
       act: null, actTimer: 0, attackCd: 0, dodgeCd: 0, pendingHit: -1,
       elements: [],
       burn: 0, burnDps: 0, burnTick: 0, slow: 0, slowFactor: 0,   // estados por los magos
+      wallet: 0, bought: { hp: 0, damage: 0 },   // monedas para la tienda y lo comprado en ella
       stats: { damage: 0, kills: 0, falls: 0, revives: 0, friendlyFire: 0, blocks: 0, dodges: 0, combos: 0, xp: 0, coins: 0, bestChain: 0 },
       buffs: {}, chain: 0, chainTimer: 0,   // potenciadores activos y racha de golpes
       pendingCombo: null,
@@ -267,7 +278,8 @@ export class Game {
   // Recalcula los multiplicadores de las mejoras y la vida máxima.
   recompute(p, full = false) {
     p.mult = statMultipliers(p.prog.skills);
-    const maxHp = Math.round(CLASSES[p.cls].hp * p.mult.hp);
+    p.mult.damage *= 1 + (p.bought?.damage ?? 0);   // piedras de afilar de la tienda
+    const maxHp = Math.round(CLASSES[p.cls].hp * p.mult.hp) + (p.bought?.hp ?? 0);
     if (full) p.hp = maxHp;
     else if (!p.down) p.hp += maxHp - p.maxHp;   // la vida ganada se nota al momento
     p.maxHp = maxHp;
@@ -287,6 +299,25 @@ export class Game {
     this.recompute(p);
     p.dirty = true;
     this.event('skill', { id: p.id, skill });
+    return true;
+  }
+
+  // Tienda del mercader: abierta con la reja abierta (sala limpia), mientras se juega.
+  shopOpen() {
+    return this.state === 'playing' && this.doorOpen;
+  }
+
+  buy(token, item) {
+    const p = this.players.get(token);
+    const it = SHOP[item];
+    if (!p || !it || !this.shopOpen() || p.down || (p.wallet ?? 0) < it.price) return false;
+    if (item === 'heal' && p.hp >= p.maxHp) return false;
+    p.wallet -= it.price;
+    if (item === 'heal') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * SHOP_HEAL));
+    else if (item === 'maxhp') { p.bought.hp += it.hp; this.recompute(p); }
+    else if (item === 'sharpen') { p.bought.damage += it.damage; this.recompute(p); }
+    else if (item === 'point') { p.prog.skillPoints++; p.dirty = true; }
+    this.event('buy', { id: p.id, name: p.name, item, label: it.label });
     return true;
   }
 
@@ -544,6 +575,7 @@ export class Game {
     this.updateShots(dt);
     this.updateZones(dt);
     updateLoot(this, dt);
+    if (this.state === 'playing' && !this.paused) updateTraps(this, dt);
     this.updateRoomTransition();
     if (this.phase === 'finale') { this.updateFinale(dt); return; }
     // Todos caídos (y al menos uno conectado): fin de la partida.
@@ -1075,6 +1107,7 @@ export class Game {
     this.phaseTimer = WAVE.intermissionS;
     this.pickups = [];
     spawnBreakables(this);
+    spawnTraps(this);
     // Desconectados y rezagados aparecen en la entrada de la sala nueva.
     for (const p of this.players.values()) {
       if (p.z > edge + 0.5) Object.assign(p, this.spawnPointFor(p));
@@ -1303,6 +1336,7 @@ export class Game {
       })),
       pickups: this.pickups.map((it) => ({ id: it.id, kind: it.kind, x: n(it.x), z: n(it.z), blink: it.life < 3 || undefined })),
       breakables: this.breakables.map((b) => ({ id: b.id, kind: b.kind, x: n(b.x), z: n(b.z) })),
+      traps: this.traps.map((t) => ({ id: t.id, kind: t.kind, x: n(t.x), z: n(t.z), state: t.state })),
       projectiles: [
         ...this.projectiles.map((b) => ({ id: b.id, x: n(b.x), z: n(b.z), kind: b.kind, el: b.element ?? undefined })),
         // Disparos de los jugadores: la bola de fuego se dibuja como un orbe de fuego.
@@ -1335,6 +1369,7 @@ export class Game {
       canSpend: this.canSpendNow(),
       special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
       charged: CHARGED[p.cls]?.name,
+      wallet: p.wallet ?? 0, shop: this.shopOpen(),
     };
   }
 }

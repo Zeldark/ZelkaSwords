@@ -29,8 +29,8 @@ export function runTestCommand(game, cmd, arg) {
       return !!game.addBot();
     case 'nobots':   // V: quita todos los bots
       return game.removeBots() > 0;
-    case 'points':   // X: +3 puntos de mejora a cada persona
-      for (const p of game.players.values()) if (!p.bot) p.prog.skillPoints += 3;
+    case 'points':   // X: +3 puntos de mejora y +20 monedas a cada persona (para probar mejoras y tienda)
+      for (const p of game.players.values()) if (!p.bot) { p.prog.skillPoints += 3; p.wallet = (p.wallet ?? 0) + 20; }
       return true;
     default:
       return false;
