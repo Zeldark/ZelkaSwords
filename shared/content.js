@@ -60,6 +60,20 @@ export const WAVES = [
   { wave: 15, minion: 6,  warrior: 4, mage: 2, boss: true },
 ];
 
+// Salas encadenadas: limpias sus oleadas, se abre la reja del norte y pasáis a la siguiente.
+// `waves` son números de WAVES. `theme` decide la decoración (client-host/scene.js).
+export const ROOMS = [
+  { name: 'La Entrada',            theme: 'entrance', waves: [1, 2] },
+  { name: 'La Cripta',             theme: 'crypt',    waves: [3, 4] },
+  { name: 'La Puerta del Portero', theme: 'boss',     waves: [5] },
+  { name: 'El Almacén del Tesoro', theme: 'treasure', waves: [6, 7] },
+  { name: 'El Salón de las Uvas',  theme: 'newyear',  waves: [8, 9] },
+  { name: 'La Torre de la Maga',   theme: 'boss',     waves: [10] },
+  { name: 'Las Catacumbas',        theme: 'crypt',    waves: [11, 12] },
+  { name: 'La Antesala',           theme: 'treasure', waves: [13, 14] },
+  { name: 'El Fin de Año',         theme: 'newyear',  waves: [15] },
+];
+
 // Escalado con los jugadores conectados (1 a MAX_PLAYERS). 4 jugadores = 1.
 export const scaleCount = (players) => 0.5 + players * 0.125;
 export const scaleHp = (players) => 0.6 + players * 0.25;

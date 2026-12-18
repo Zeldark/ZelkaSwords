@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#141018">
-  <title>ZelkaSwords · Mando</title>
+  <title>Caos Elemental · Mando</title>
   <link rel="stylesheet" href="pad.css">
 </head>
 <body>
@@ -18,7 +18,7 @@
 
   <!-- Entrada: continuar o crear personaje -->
   <div id="entry" class="screen center hidden">
-    <h1>ZelkaSwords</h1>
+    <img class="logo" src="/assets/ui/logo.png" alt="Caos Elemental">
     <button id="btn-continue" class="big hidden"></button>
     <button id="btn-new" class="big">Nuevo personaje</button>
   </div>
@@ -39,21 +39,23 @@
     </div>
     <header id="pad-header">
       <span id="me"></span>
+      <span id="hpbar"><span id="hpfill"></span></span>
       <span id="queue"></span>
       <span id="pad-status"></span>
     </header>
+    <div id="down-overlay" class="hidden">¡Has caído! Que un aliado se quede a tu lado para revivirte</div>
     <div id="buttons">
       <div class="elements">
-        <button data-el="fire" class="el fire">🔥</button>
-        <button data-el="ice" class="el ice">❄️</button>
-        <button data-el="lightning" class="el lightning">⚡</button>
-        <button data-el="earth" class="el earth">🪨</button>
+        <button data-el="fire" class="el fire" aria-label="Fuego"></button>
+        <button data-el="ice" class="el ice" aria-label="Hielo"></button>
+        <button data-el="lightning" class="el lightning" aria-label="Rayo"></button>
+        <button data-el="earth" class="el earth" aria-label="Tierra"></button>
       </div>
       <div class="actions">
-        <button data-btn="special" class="act special">Especial</button>
-        <button data-btn="block" class="act block">Bloquear</button>
-        <button data-btn="dodge" class="act dodge">Esquivar</button>
-        <button data-btn="attack" class="act attack">Atacar</button>
+        <button data-btn="special" class="act special"><span>Especial</span></button>
+        <button data-btn="block" class="act block"><span>Bloquear</span></button>
+        <button data-btn="dodge" class="act dodge"><span>Esquivar</span></button>
+        <button data-btn="attack" class="act attack"><span>Atacar</span></button>
       </div>
     </div>
   </div>

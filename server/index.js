@@ -81,9 +81,16 @@ function broadcastLobby() {
   });
 }
 
-function broadcastPadState() {
+// Manda a cada móvil su vida y estado, solo si ha cambiado desde la última vez.
+function broadcastPadState(force = false) {
   for (const ws of wss.clients) {
-    if (ws.role === 'pad' && ws.joined) send(ws, MSG.PAD_STATE, { state: game.state, elements: [] });
+    if (ws.role !== 'pad' || !ws.joined) continue;
+    const status = game.padStatus(ws.token);
+    if (!status) continue;
+    const key = JSON.stringify(status);
+    if (!force && key === ws.lastStatus) continue;
+    ws.lastStatus = key;
+    send(ws, MSG.PAD_STATE, status);
   }
 }
 
@@ -119,7 +126,12 @@ wss.on('connection', (ws) => {
     }
 
     if (ws.role === 'host') {
-      if (msg.t === MSG.START) { game.start(); broadcastLobby(); broadcastPadState(); }
+      if (msg.t === MSG.START) {
+        if (game.state === 'lobby') game.start();
+        else game.retry();
+        broadcastLobby();
+        broadcastPadState(true);
+      }
       if (msg.t === MSG.SET_OPTION && msg.key === 'friendlyFire') {
         game.options.friendlyFire = !!msg.value;
         broadcastLobby();
@@ -154,7 +166,8 @@ wss.on('connection', (ws) => {
       if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${MAX_PLAYERS} jugadores).` });
       ws.joined = true;
       send(ws, MSG.JOINED, { id: p.id, colorIndex: p.colorIndex, name: p.name, cls: p.cls });
-      send(ws, MSG.PAD_STATE, { state: game.state, elements: p.elements });
+      ws.lastStatus = null;
+      broadcastPadState();
       broadcastLobby();
       return;
     }
@@ -197,8 +210,19 @@ setInterval(() => {
   }
 }, 1000 / TICK_RATE);
 
+let lastState = game.state;
 setInterval(() => {
-  if (hosts.size) broadcastHosts(MSG.SNAPSHOT, game.snapshot());
+  const snap = game.snapshot();
+  if (hosts.size) broadcastHosts(MSG.SNAPSHOT, snap);
+  broadcastPadState();
+  // Al perder o ganar: resumen para la pantalla y aviso al lobby.
+  if (game.state !== lastState) {
+    if (game.state === 'gameover' || game.state === 'victory') {
+      broadcastHosts(MSG.SUMMARY, { result: game.state, room: game.room, players: game.summary() });
+    }
+    lastState = game.state;
+    broadcastLobby();
+  }
 }, 1000 / SNAPSHOT_RATE);
 
 // ---------- Arranque ----------

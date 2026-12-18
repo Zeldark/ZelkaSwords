@@ -1,4 +1,4 @@
-# ZelkaSwords
+# Caos Elemental (ZelkaSwords)
 
 Juego cooperativo local de acción isométrica 3D con espadas y magia elemental (combinar elementos), para jugar en una fiesta. La pantalla del juego es el navegador del PC conectado a la tele y cada jugador usa **su móvil como mando**: escanea un QR y se abre una web, sin instalar nada.
 
@@ -24,6 +24,16 @@ No cierres la ventana negra mientras jugáis: es el servidor. Para terminar, ci�
 Si los móviles no cargan la página: comprueba que están en la misma wifi (no en datos móviles ni en la red de invitados) y, si el PC tiene varias redes, elige otra en el desplegable **«¿Los móviles no conectan? Prueba otra red»** que sale bajo el QR. Más soluciones en [Problemas de red](#problemas-de-red).
 
 Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se actualiza solo.
+
+## Cómo se juega
+
+- **Joystick**: moverse. **Atacar**: golpe hacia donde miras. **Bloquear** (mantener): para el 80 % del daño que viene de delante, pero vas más lento. **Esquivar**: un salto rápido en el que no te pueden dar.
+- Los esqueletos avisan antes de golpear con un **círculo rojo** bajo los pies: es el momento de esquivar o bloquear. Los magos disparan bolas moradas desde lejos.
+- **Salas encadenadas**: cada sala tiene una o dos oleadas. Al limpiarla se abre la reja del norte; cuando todos la cruzáis, empieza la sala siguiente. Hay 9 salas, con jefe en la 3, la 6 y la 9.
+- **Caído**: si te quedas sin vida, un aliado tiene que quedarse a tu lado 3 segundos para levantarte (verás un anillo verde llenándose). Al limpiar una sala, todos los caídos se levantan.
+- Si caéis todos, sale el resumen. **Enter** repite la sala en la que estabais.
+- La vida de cada uno se ve en su móvil, y el móvil vibra cuando te dan.
+- Los elementos aún no hacen nada (Fase 3).
 
 ## Desarrollo
 
@@ -83,16 +93,19 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `join` | `{ mode: 'continue' \| 'new', name?, cls? }` |
 | móvil → servidor | `input` | `{ seq, mx, my, attack, dodge, block, special }` con `mx`, `my` en [-1, 1] |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }` (Fase 3) |
-| PC → servidor | `start` | `{}` el anfitrión pulsa Enter |
+| PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire', value }` |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |
 | servidor → móvil | `joined` | `{ id, colorIndex, name, cls }` |
 | servidor → móvil | `rejected` | `{ reason }` (partida llena, abierto en otra pestaña) |
-| servidor → móvil | `pad_state` | `{ state: 'lobby' \| 'playing', elements }` |
+| servidor → móvil | `pad_state` | `{ state, hp, maxHp, down, elements }` (solo cuando cambia) |
 | servidor → PC | `lobby` | `{ url, qr, ip, ips, state, maxPlayers, options, players }` |
-| servidor → PC | `snapshot` | `{ time, players: [{ id, x, z, r, colorIndex, name, cls, connected }] }` a 20 Hz |
+| servidor → PC | `snapshot` | `{ time, state, room, roomName, roomCount, doorOpen, phase, phaseTimer, wave, players, enemies, projectiles, events }` a 20 Hz |
+| servidor → PC | `summary` | `{ result: 'gameover' \| 'victory', room, players: [{ name, kills, damage, revives, falls, … }] }` |
 | ambos | `ping` / `pong` | `{ c }` |
+
+En `snapshot`, cada jugador lleva `hp`, `maxHp`, `down`, `act` (`attack`, `block`, `dodge`), `revive` (0 a 1) e `invuln`; cada esqueleto `type`, `hp`, `state` (`spawn`, `chase`, `windup`, `recover`) y `boss`. `events` son los sucesos desde el último snapshot (`attack`, `hit`, `hurt`, `block`, `dodge`, `death`, `down`, `revive`, `wave`, `waveCleared`, `roomCleared`, `roomEnter`…), que la pantalla usa para sonidos, animaciones y avisos.
 
 El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba). El servidor lo convierte a dirección del mundo con `stickToWorld()` según el ángulo de la cámara, así "arriba" en el móvil es "arriba" en la tele.
 
@@ -103,7 +116,7 @@ El joystick se envía en coordenadas de pantalla (x a la derecha, y hacia arriba
 | Fase | Qué queda jugable | Estado |
 | --- | --- | --- |
 | 1 | QR, lobby y mando con joystick; cápsulas moviéndose | ✅ |
-| 2 | Ataque, esquivar, bloquear, esqueletos y oleadas | |
+| 2 | Ataque, esquivar, bloquear, esqueletos y oleadas, en salas encadenadas | ✅ |
 | 3 | Elementos y combos con efectos | |
 | 4 | Progresión guardada, habilidades y reconexión | |
 | 5 | Modelos KayKit, animaciones, escenario y sonido | 🟡 Adelantado: personajes, sala, efectos y contenido de jefes |

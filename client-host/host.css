@@ -6,6 +6,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #141018; col
 
 .overlay { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
   justify-content: center; background: rgba(15, 10, 20, 0.82); }
+#lobby { background: linear-gradient(rgba(15, 10, 20, 0.55), rgba(15, 10, 20, 0.75)), url('/assets/ui/lobby-bg.jpg') center / cover; }
+#summary { background: linear-gradient(rgba(15, 10, 20, 0.6), rgba(15, 10, 20, 0.8)), url('/assets/ui/summary-bg.jpg') center / cover; z-index: 20; }
+.logo { width: min(520px, 40vw); margin-bottom: 0.5rem; filter: drop-shadow(0 6px 18px rgba(0,0,0,0.6)); }
 .overlay h1 { font-size: 4rem; margin: 0 0 1.5rem; letter-spacing: 0.05em; }
 .lobby-grid { display: flex; gap: 4rem; align-items: flex-start; }
 .join { text-align: center; }
@@ -30,3 +33,29 @@ kbd { border: 1px solid #ffd166; border-radius: 4px; padding: 0 0.4rem; }
 #corner-join img { width: 110px; height: 110px; background: #fff; border-radius: 6px; }
 
 .status { position: fixed; left: 1rem; bottom: 1rem; font-size: 0.9rem; opacity: 0.6; }
+
+/* Marcador */
+#hud { position: fixed; top: 0; left: 0; right: 0; text-align: center; padding: 0.6rem; font-size: 1.3rem;
+  font-weight: 600; text-shadow: 0 2px 6px #000; pointer-events: none; }
+#boss-bar { position: fixed; top: 3rem; left: 50%; transform: translateX(-50%); width: min(700px, 60vw); text-align: center;
+  font-size: 1.4rem; font-weight: 800; color: #ffcf6b; text-shadow: 0 2px 6px #000; }
+.boss-track { height: 16px; background: rgba(0,0,0,0.6); border: 2px solid #ffcf6b; border-radius: 8px; overflow: hidden; margin-top: 0.3rem; }
+#boss-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #b3122e, #ff4d4d); transition: width 0.2s; }
+
+/* Banner central */
+#banner { position: fixed; top: 28%; left: 0; right: 0; text-align: center; pointer-events: none; text-shadow: 0 4px 14px #000; }
+#banner-title { font-size: 4.5rem; font-weight: 900; color: #ffd166; }
+#banner-sub { font-size: 1.6rem; }
+#banner.pop { animation: pop 0.45s ease-out; }
+@keyframes pop { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+/* Mensajes pequeños (caídas, revividos) */
+#toasts { position: fixed; left: 1rem; top: 4rem; display: flex; flex-direction: column; gap: 0.4rem; pointer-events: none; }
+.toast { background: rgba(0,0,0,0.6); padding: 0.4rem 0.8rem; border-radius: 8px; font-size: 1.1rem; animation: pop 0.3s ease-out; }
+
+/* Resumen */
+#summary h1 { font-size: 3.5rem; margin: 0; color: #ffd166; }
+#summary table { border-collapse: collapse; font-size: 1.3rem; margin: 1rem 0; background: rgba(0,0,0,0.45); border-radius: 10px; }
+#summary th, #summary td { padding: 0.4rem 1.2rem; text-align: center; }
+#summary th { color: #ffd166; font-weight: 600; }
+#summary-awards { list-style: none; padding: 0; font-size: 1.2rem; text-align: center; }

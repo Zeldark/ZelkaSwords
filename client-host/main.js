@@ -1,26 +1,35 @@
-// Pantalla del PC: muestra el lobby y dibuja a los jugadores interpolando los snapshots.
+// Pantalla del PC: lobby, partida (interpolando snapshots del servidor), avisos y resumen.
 import * as THREE from 'three';
-import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
+import { ROOMS, BOSSES, LINES, AWARDS } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic } from './sfx.js';
-import { createScene, updateTorches } from './scene.js';
+import { createScene, updateTorches, ensureRooms } from './scene.js';
 import { connectHost } from './net.js';
-import { loadCharacterModel, makeColorRing, makeNameTag, preloadModels } from './models.js';
+import { preloadModels } from './models.js';
+import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
 
 preloadModels();
 
-const { renderer, scene, camera } = createScene(document.getElementById('scene'));
+const { renderer, scene, camera, follow } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 
 // ---------- Red ----------
-const snapshots = [];   // { at: tiempo local de llegada, players: Map(id -> estado) }
+const snapshots = [];   // { at: llegada local, ...snapshot con Maps por id }
+const toMap = (list) => new Map(list.map((x) => [x.id, x]));
+let latest = null;
 const net = connectHost({
   onStatus: (s) => { $('status').textContent = s; },
   onMessage(msg) {
     if (msg.t === MSG.LOBBY) renderLobby(msg);
+    if (msg.t === MSG.SUMMARY) showSummary(msg);
     if (msg.t === MSG.SNAPSHOT) {
-      snapshots.push({ at: performance.now(), players: new Map(msg.players.map((p) => [p.id, p])) });
+      const snap = { ...msg, at: performance.now(), players: toMap(msg.players), enemies: toMap(msg.enemies), projectiles: toMap(msg.projectiles) };
+      snapshots.push(snap);
       while (snapshots.length > 30) snapshots.shift();
+      latest = snap;
+      for (const ev of msg.events) onEvent(ev, snap);
+      updateHud(snap);
     }
   },
 });
@@ -32,8 +41,9 @@ function renderLobby(msg) {
   // Sonidos: alguien entra o empieza la partida.
   for (const p of msg.players) if (!knownPlayers.has(p.id)) playSfx('join');
   knownPlayers = new Set(msg.players.map((p) => p.id));
-  if (gameState === 'lobby' && msg.state === 'playing') { playSfx('start'); playMusic('battle'); }
+  if (gameState === 'lobby' && msg.state === 'playing') playMusic('battle');
   gameState = msg.state;
+  if (gameState === 'playing') $('summary').classList.add('hidden');
   $('qr').src = msg.qr;
   $('qr-small').src = msg.qr;
   $('url').textContent = msg.url;
@@ -56,6 +66,7 @@ function renderLobby(msg) {
   }));
   $('lobby').classList.toggle('hidden', gameState !== 'lobby');
   $('corner-join').classList.toggle('hidden', gameState === 'lobby');
+  $('hud').classList.toggle('hidden', gameState === 'lobby');
 }
 
 // El audio solo puede empezar tras una tecla o un clic del anfitrión.
@@ -66,87 +77,143 @@ function onFirstGesture() {
 window.addEventListener('pointerdown', onFirstGesture, { once: true });
 window.addEventListener('keydown', onFirstGesture, { once: true });
 
+// Enter: empezar en el lobby, o reintentar tras perder/ganar.
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Enter' && gameState === 'lobby') net.send(MSG.START);
+  if (e.key === 'Enter' && gameState !== 'playing') net.send(MSG.START);
 });
 $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
 $('ff').addEventListener('change', (e) => {
   net.send(MSG.SET_OPTION, { key: 'friendlyFire', value: e.target.checked });
 });
 
-// ---------- Avatares ----------
-const avatars = new Map(); // id -> { root, cls, loading }
-
-function ensureAvatar(p) {
-  let a = avatars.get(p.id);
-  if (a && a.cls === p.cls) return a;
-  if (a) { scene.remove(a.root); }
-  const root = new THREE.Group();
-  const hex = PLAYER_COLORS[p.colorIndex].hex;
-  root.add(makeColorRing(hex), makeNameTag(p.name, hex));
-  a = { root, cls: p.cls, connected: true };
-  loadCharacterModel(p.cls).then((model) => { a.model = model; root.add(model); });
-  avatars.set(p.id, a);
-  scene.add(root);
-  return a;
+// ---------- Avisos (banner grande y mensajes pequeños) ----------
+let bannerTimer = 0;
+function banner(title, sub = '', ms = 2500) {
+  $('banner-title').textContent = title;
+  $('banner-sub').textContent = sub;
+  $('banner').classList.remove('hidden', 'pop');
+  void $('banner').offsetWidth; // reinicia la animación
+  $('banner').classList.add('pop');
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(() => $('banner').classList.add('hidden'), ms);
 }
 
-// Un jugador desconectado se ve semitransparente hasta que vuelve o caduca su hueco.
-function setFaded(av, faded) {
-  av.connected = !faded;
-  av.root.traverse((o) => {
-    if (!o.material) return;
-    o.material.transparent = faded || o.isSprite;
-    o.material.opacity = faded ? 0.35 : 1;
-    o.material.needsUpdate = true;
+const pick = (list) => list[Math.floor(Math.random() * list.length)];
+function toast(text) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = text;
+  $('toasts').append(el);
+  setTimeout(() => el.remove(), 3500);
+}
+
+function onEvent(ev, snap) {
+  const now = performance.now();
+  handleActorEvent(scene, ev, now);
+  switch (ev.k) {
+    case 'start':
+      playSfx('start');
+      banner(ROOMS[snap.room].name, `Sala ${snap.room + 1} de ${snap.roomCount}`);
+      break;
+    case 'wave':
+      if (ev.boss) {
+        const boss = BOSSES.find((b) => b.wave === ev.wave);
+        playSfx('bossRoar');
+        banner(boss?.name ?? '¡Jefe!', pick(LINES.boss), 3500);
+      } else {
+        banner(`Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.wave));
+      }
+      break;
+    case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
+    case 'roomCleared': playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
+    case 'roomEnter': banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`); break;
+    case 'attack': playSfx('swing', 0.35); break;
+    case 'hit': playSfx('hit', 0.4); break;
+    case 'block': playSfx('block'); break;
+    case 'dodge': playSfx('dodge', 0.4); break;
+    case 'death': playSfx('enemyDeath', 0.4); break;
+    case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
+    case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
+  }
+}
+
+// ---------- Marcador de arriba ----------
+function updateHud(snap) {
+  if (snap.state === 'lobby') return;
+  const alive = snap.enemies.size;
+  let text = `${snap.roomName} · Sala ${snap.room + 1}/${snap.roomCount}`;
+  if (snap.wave) text += ` · Oleada ${snap.wave}`;
+  if (snap.phase === 'fighting') text += ` · ☠ ${alive}`;
+  if (snap.phase === 'intermission') text += ` · Siguiente oleada en ${Math.ceil(snap.phaseTimer)}`;
+  if (snap.doorOpen) text += ' · ¡Reja abierta!';
+  $('hud-text').textContent = text;
+  // Barra del jefe
+  const boss = [...snap.enemies.values()].find((e) => e.boss);
+  $('boss-bar').classList.toggle('hidden', !boss);
+  if (boss) {
+    $('boss-name').textContent = boss.name;
+    $('boss-fill').style.width = `${(100 * boss.hp) / boss.maxHp}%`;
+  }
+}
+
+// ---------- Resumen final ----------
+function showSummary(msg) {
+  const win = msg.result === 'victory';
+  playSfx(win ? 'levelUp' : 'playerDown');
+  $('summary-title').textContent = win ? '¡Feliz año nuevo, héroes!' : '¡Habéis caído!';
+  $('summary-sub').textContent = win
+    ? 'Habéis limpiado la mazmorra entera'
+    : `Llegasteis a ${ROOMS[msg.room].name} (sala ${msg.room + 1})`;
+  const rows = msg.players.map((p) => {
+    const tr = document.createElement('tr');
+    const cells = [p.name, p.kills, p.damage, p.revives, p.falls];
+    cells.forEach((c, i) => {
+      const td = document.createElement('td');
+      td.textContent = c;
+      if (i === 0) td.style.color = PLAYER_COLORS[p.colorIndex].hex;
+      tr.append(td);
+    });
+    return tr;
   });
+  $('summary-rows').replaceChildren(...rows);
+  // Premios: el que más tiene de cada cosa (si es más de 0).
+  const awards = AWARDS.map((a) => {
+    const best = [...msg.players].sort((x, y) => (y[a.stat] ?? 0) - (x[a.stat] ?? 0))[0];
+    return best && best[a.stat] > 0 ? `${a.title}: ${best.name}` : null;
+  }).filter(Boolean);
+  $('summary-awards').replaceChildren(...awards.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter para reintentar la sala';
+  $('summary').classList.remove('hidden');
 }
 
-function lerpAngle(a, b, t) {
-  let d = b - a;
-  while (d > Math.PI) d -= Math.PI * 2;
-  while (d < -Math.PI) d += Math.PI * 2;
-  return a + d * t;
-}
-
-// Busca los dos snapshots que rodean (ahora - retraso) e interpola entre ellos.
-function interpolate() {
+// ---------- Interpolación y bucle ----------
+function interpolate(dt, now) {
   if (!snapshots.length) return;
-  const renderAt = performance.now() - INTERP_DELAY_MS;
+  const renderAt = now - INTERP_DELAY_MS;
   let a = snapshots[0], b = snapshots[snapshots.length - 1];
   for (let i = snapshots.length - 1; i > 0; i--) {
     if (snapshots[i - 1].at <= renderAt) { a = snapshots[i - 1]; b = snapshots[i]; break; }
   }
   const span = b.at - a.at;
   const t = span > 0 ? Math.min(Math.max((renderAt - a.at) / span, 0), 1) : 1;
-
-  for (const [id, pb] of b.players) {
-    const pa = a.players.get(id) ?? pb;
-    const av = ensureAvatar(pb);
-    const nx = pa.x + (pb.x - pa.x) * t, nz = pa.z + (pb.z - pa.z) * t;
-    // Corre o está quieto según lo que se ha movido desde el último fotograma.
-    const moved = Math.hypot(nx - av.root.position.x, nz - av.root.position.z);
-    av.speed = (av.speed ?? 0) * 0.8 + (moved / Math.max(frameDt, 1e-3)) * 0.2;
-    av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
-    av.root.position.set(nx, 0, nz);
-    if (av.model) av.model.rotation.y = lerpAngle(pa.r, pb.r, t);
-    if (av.connected !== pb.connected && av.model) setFaded(av, !pb.connected);
-  }
-  // Quita a los que ya no están.
-  for (const [id, av] of avatars) {
-    if (!b.players.has(id)) { scene.remove(av.root); avatars.delete(id); }
-  }
+  updateActors(scene, a, b, t, dt, now);
 }
 
-// ---------- Bucle ----------
 const timer = new THREE.Timer();
-let frameDt = 1 / 60;
+ensureRooms(scene, 0, false);
 renderer.setAnimationLoop((time) => {
   timer.update(time);
-  const dt = timer.getDelta();
-  frameDt = dt;
-  interpolate();
+  const dt = Math.min(timer.getDelta(), 0.1);
+  const now = performance.now();
+  interpolate(dt, now);
+  if (latest) {
+    ensureRooms(scene, latest.room, latest.doorOpen);
+    // Cámara: centro de la sala; con la reja abierta, sigue al grupo hacia la siguiente.
+    const c = playersCentroid();
+    let fz = roomCenterZ(latest.room);
+    if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
+    follow(0, fz, dt);
+  }
   updateTorches(timer.getElapsed());
-  for (const av of avatars.values()) av.model?.userData.mixer?.update(dt);
   renderer.render(scene, camera);
 });

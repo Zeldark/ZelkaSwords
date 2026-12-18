@@ -13,7 +13,7 @@ export const MSG = {
   ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }  (Fase 3)
 
   // --- Pantalla del PC -> servidor ---
-  START: 'start',        // {}  el anfitrión pulsa Enter
+  START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
   SET_OPTION: 'set_option', // { key: 'friendlyFire', value: boolean }
   SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan
 
@@ -21,11 +21,15 @@ export const MSG = {
   WELCOME: 'welcome',    // { token, profile: {name, cls, level} | null }
   JOINED: 'joined',      // { id, colorIndex, name, cls }
   REJECTED: 'rejected',  // { reason }
-  PAD_STATE: 'pad_state', // { state: 'lobby' | 'playing', elements: string[] }
+  PAD_STATE: 'pad_state', // { state, hp, maxHp, down, elements }  se manda cuando cambia
 
   // --- Servidor -> pantalla del PC ---
   LOBBY: 'lobby',        // { url, qr, ip, ips, state, maxPlayers, options, players: [{id, name, cls, colorIndex, connected}] }
-  SNAPSHOT: 'snapshot',  // { time, players: [{ id, x, z, r, colorIndex, name, cls, connected }] }
+  SNAPSHOT: 'snapshot',  // { time, state, room, roomName, roomCount, doorOpen, phase, phaseTimer, wave,
+                         //   players: [{ id, x, z, r, colorIndex, name, cls, connected, hp, maxHp, down, act, revive, invuln }],
+                         //   enemies: [{ id, type, name, boss, x, z, r, hp, maxHp, state }],
+                         //   projectiles: [{ id, x, z }], events: [{ k, ... }] }
+  SUMMARY: 'summary',    // { result: 'gameover' | 'victory', room, players: [{ id, name, colorIndex, damage, kills, falls, revives, ... }] }
 
   // --- Ambos sentidos ---
   PING: 'ping',          // { c }  el receptor responde PONG con el mismo c
