@@ -50,3 +50,11 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 | No suena nada | Haz clic en la pantalla del PC. Comprueba que no esté en silencio (**M**). |
 | El móvil se apaga solo | El juego intenta mantener la pantalla encendida; si no, sube el tiempo de bloqueo del móvil. |
 | Algo raro de verdad | Cierra la ventana negra y vuelve a abrir `Jugar.bat`. Los personajes están guardados. |
+
+## Si la tele es un Mac (Safari)
+
+- Abre el juego con clic derecho en `iniciar-mac.command` → **Abrir** (la primera vez macOS pregunta; después basta doble clic). Hace falta Node.js (https://nodejs.org, botón LTS).
+- Safari tiene que ser **16.4 o más nuevo** (macOS Ventura 13.3 o posterior, o Safari actualizado). Si la pantalla sale en negro, actualiza Safari o usa Chrome.
+- Haz **un clic** en la pantalla del juego antes de empezar: Safari no deja sonar música ni voz hasta que tocas algo.
+- **Voz del narrador**: usa la voz en español del Mac. Para que suene mucho mejor, descarga una voz de calidad: Ajustes del Sistema → Accesibilidad → Contenido leído → Voz del sistema → Gestionar voces → Español (España) → **Mónica (Mejorada)** o **Jorge (Mejorada)**. Recarga la página después.
+- La tecla **M** silencia música, efectos y voz.

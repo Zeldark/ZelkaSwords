@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES } from '/shared/content.js';
-import { unlockAudio, playSfx, playMusic, toggleMute } from './sfx.js';
+import { unlockAudio, playSfx, playMusic, toggleMute, speak } from './sfx.js';
 import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { connectHost } from './net.js';
@@ -140,8 +140,10 @@ window.addEventListener('keydown', (e) => {
   }
   if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
   if (k === 'f') {
-    if (document.fullscreenElement) document.exitFullscreen();
-    else document.documentElement.requestFullscreen?.().catch(() => {});
+    // Safari antiguo usa los nombres con "webkit".
+    const de = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen ?? document.webkitExitFullscreen)?.call(document);
+    else (de.requestFullscreen ?? de.webkitRequestFullscreen)?.call(de)?.catch?.(() => {});
   }
 });
 // Selector de dificultad (las opciones salen de shared/content.js).
@@ -211,6 +213,7 @@ function onEvent(ev, snap) {
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
     case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
     case 'roomEnter':
+      if (!$('intro').classList.contains('hidden')) window.speechSynthesis?.cancel();
       introTimers.forEach(clearTimeout);
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
@@ -292,6 +295,8 @@ function narrate(text, who = 'Narrador') {
   $('narrator-who').textContent = who;
   $('narrator-text').textContent = text;
   $('narrator').classList.remove('hidden');
+  // Los jefes hablan con voz grave; el narrador, normal.
+  speak(text, { who: who === 'Narrador' || who.startsWith('⭐') ? 'narrator' : 'boss' });
   clearTimeout(narrateTimer);
   narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), 6500);
 }
@@ -303,9 +308,11 @@ function showIntro() {
   $('narrator').classList.add('hidden');
   $('intro-title').textContent = STORY.title;
   $('intro').classList.remove('hidden');
+  speak(STORY.title, { interrupt: true });
   const each = (STORY.introS * 1000) / STORY.intro.length;
   STORY.intro.forEach((line, i) => introTimers.push(setTimeout(() => {
     $('intro-text').textContent = line;
+    speak(line);
     $('intro-text').classList.remove('pop'); void $('intro-text').offsetWidth; $('intro-text').classList.add('pop');
   }, i * each)));
   introTimers.push(setTimeout(() => {
@@ -315,6 +322,8 @@ function showIntro() {
 }
 
 // ---------- Resumen final ----------
+const AWARD_ICONS = { damage: '🪓', kills: '💀', revives: '💋', falls: '🧹', friendlyFire: '🤦', combos: '🧪',
+  blocks: '🛡', dodges: '🧼', xp: '📚', level: '👴' };
 function showSummary(msg) {
   const win = msg.result === 'victory';
   playSfx(win ? 'levelUp' : 'playerDown');
@@ -322,26 +331,41 @@ function showSummary(msg) {
   $('summary-sub').textContent = win
     ? STORY.victory
     : `${pick(STORY.gameover)} (llegasteis a ${ROOMS[msg.room].name}, sala ${msg.room + 1})`;
-  const rows = msg.players.map((p) => {
-    const tr = document.createElement('tr');
-    const cells = [p.name, p.level ?? 1, `+${p.xp ?? 0}`, p.kills, p.damage, p.revives, p.falls];
-    cells.forEach((c, i) => {
-      const td = document.createElement('td');
-      td.textContent = c;
-      if (i === 0) td.style.color = PLAYER_COLORS[p.colorIndex].hex;
-      tr.append(td);
-    });
-    return tr;
+  // Premios: el que más tiene de cada cosa (si es más de 0), agrupados por jugador.
+  const awardsOf = new Map();
+  for (const a of AWARDS) {
+    const [best, second] = [...msg.players].sort((x, y) => (y[a.stat] ?? 0) - (x[a.stat] ?? 0));
+    // Solo si hay un ganador claro (si empatan todos, no tiene gracia).
+    if (best && best[a.stat] > 0 && (best[a.stat] ?? 0) > (second?.[a.stat] ?? 0)) awardsOf.set(best.id, [...(awardsOf.get(best.id) ?? []), a]);
+  }
+  // Tarjetas: el que más daño hizo, primero y con corona.
+  const ordered = [...msg.players].sort((a, b) => (b.damage ?? 0) - (a.damage ?? 0));
+  const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text ?? '' });
+  const cards = ordered.map((p, i) => {
+    const mvp = i === 0 && (p.damage ?? 0) > 0;
+    const card = el('div', mvp ? 'card mvp' : 'card');
+    card.style.setProperty('--pc', PLAYER_COLORS[p.colorIndex].hex);
+    card.style.animationDelay = `${0.15 + i * 0.12}s`;
+    if (mvp) card.append(el('div', 'crown', '👑'));
+    card.append(el('div', 'card-name', p.name));
+    card.append(el('div', 'card-class', `${CLASSES[p.cls]?.label ?? ''} · Nv ${p.level ?? 1}`));
+    const stats = el('div', 'card-stats');
+    for (const [ico, label, v] of [['⚔', 'Daño', p.damage], ['💀', 'Esqueletos', p.kills], ['✨', 'Combos', p.combos],
+      ['🤝', 'Revividos', p.revives], ['🪦', 'Caídas', p.falls], ['⭐', 'XP', `+${p.xp ?? 0}`]]) {
+      const row = el('div', 'stat');
+      row.append(el('span', 'stat-ico', ico), el('span', 'stat-label', label), el('b', '', String(v ?? 0)));
+      stats.append(row);
+    }
+    card.append(stats);
+    const badges = el('div', 'card-awards');
+    for (const a of awardsOf.get(p.id) ?? []) badges.append(el('div', 'badge', `${AWARD_ICONS[a.stat] ?? '🏅'} ${a.title}`));
+    card.append(badges);
+    return card;
   });
-  $('summary-rows').replaceChildren(...rows);
-  // Premios: el que más tiene de cada cosa (si es más de 0).
-  const awards = AWARDS.map((a) => {
-    const best = [...msg.players].sort((x, y) => (y[a.stat] ?? 0) - (x[a.stat] ?? 0))[0];
-    return best && best[a.stat] > 0 ? `${a.title}: ${best.name}` : null;
-  }).filter(Boolean);
-  $('summary-awards').replaceChildren(...awards.map((t) => Object.assign(document.createElement('li'), { textContent: t })));
+  $('summary-cards').replaceChildren(...cards);
   $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter para reintentar la sala';
   $('summary').classList.remove('hidden');
+  speak($('summary-sub').textContent, { interrupt: true });
 }
 
 // ---------- Interpolación y bucle ----------

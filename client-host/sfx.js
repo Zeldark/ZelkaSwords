@@ -10,7 +10,7 @@ const available = fetch('/api/audio').then((r) => r.json()).then((l) => new Set(
 
 // Los navegadores solo dejan sonar audio tras un clic o una tecla: llama a esto entonces.
 export function unlockAudio() {
-  ctx ??= new AudioContext();
+  ctx ??= new (window.AudioContext ?? window.webkitAudioContext)();
   if (ctx.state === 'suspended' && !muted) ctx.resume();
   for (const name of Object.keys(SYNTH)) tryLoad(name);
 }
@@ -114,5 +114,46 @@ export function toggleMute() {
   muted = !muted;
   if (ctx) muted ? ctx.suspend() : ctx.resume();
   for (const el of Object.values(music)) el.muted = muted;
+  if (muted) window.speechSynthesis?.cancel();
   return muted;
+}
+
+// ---------- Voz del narrador ----------
+// Usa la voz en español que traiga el navegador (Windows/Edge tiene voces "naturales" muy buenas).
+// Sin archivos: si no hay voz en español, no dice nada y el texto sigue en pantalla.
+let voice = null;
+function pickVoice() {
+  const all = window.speechSynthesis?.getVoices() ?? [];
+  const es = all.filter((v) => v.lang?.toLowerCase().startsWith('es'));
+  // Preferencia: español de España y voz de calidad (Edge: "Natural/Online"; Mac/Safari: "Premium",
+  // "Mejorada"/"Enhanced", como Mónica o Jorge) > español de España > cualquier español.
+  const lang = (v) => v.lang.toLowerCase().replace('_', '-');
+  const score = (v) => (lang(v) === 'es-es' ? 2 : 0) + (/natural|online|neural|premium|mejorada|enhanced|siri/i.test(v.name) ? 3 : 0)
+    + (/google|m[oó]nica|jorge/i.test(v.name) ? 1 : 0);
+  voice = es.sort((a, b) => score(b) - score(a))[0] ?? null;
+}
+if (window.speechSynthesis) {
+  pickVoice();
+  speechSynthesis.addEventListener?.('voiceschanged', pickVoice);
+}
+
+let speaking = 0;
+// Baja la música mientras habla alguien, para que se entienda.
+function duck(on) {
+  for (const el of Object.values(music)) el.volume = on ? 0.12 : 0.35;
+}
+
+// who: 'narrator' (voz normal) o 'boss' (más grave y lenta). interrupt: corta lo que estuviera diciendo.
+export function speak(text, { who = 'narrator', interrupt = false } = {}) {
+  if (!text || muted || !window.speechSynthesis || !voice) return;
+  if (interrupt) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text.replace(/[★⭐⚔👑]/gu, ''));
+  u.voice = voice;
+  u.lang = voice.lang;
+  u.rate = who === 'boss' ? 0.9 : 1.05;
+  u.pitch = who === 'boss' ? 0.5 : 1;
+  u.volume = 1;
+  u.onstart = () => { speaking++; duck(true); };
+  u.onend = u.onerror = () => { speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); };
+  speechSynthesis.speak(u);
 }
