@@ -248,3 +248,27 @@ export const AWARDS = [
   { stat: 'coins',         title: 'Rata de las monedas' },
   { stat: 'bestChain',     title: 'Pulgar de acero (mejor racha)' },
 ];
+
+// Eventos sorpresa: al entrar en una sala sin jefe (desde la segunda) puede tocar uno.
+// `chance`: probabilidad de que haya evento. Cada uno sale anunciado en la tele (y con voz).
+export const ROOM_EVENTS = {
+  chance: 0.5,
+  fromRoom: 1,
+  list: {
+    blackout: { name: '¡Apagón!',             text: 'Alguien ha tocado los plomos. Solo se ve cerca de las antorchas.', dim: 0.1 },
+    ice:      { name: 'Suelo de hielo',       text: 'Se ha derramado el cava y se ha congelado. Cuidado, que resbala.', grip: 2.2 },
+    confetti: { name: 'Lluvia de confeti',    text: 'Hoy se tira la casa por la ventana: monedas dobles.', coinMult: 2 },
+    drunk:    { name: 'Esqueletos de fiesta', text: 'Los esqueletos han empezado a brindar antes de tiempo. Van haciendo eses.', wobble: 1.1, speedFactor: 0.85 },
+  },
+};
+
+// Burlas desde el móvil: emoji del bocadillo, animación y sonido en la tele.
+export const EMOTES = {
+  cooldownS: 1.5,
+  list: {
+    dance: { emoji: '💃', label: 'Bailar' },
+    taunt: { emoji: '😜', label: 'Burlarse' },
+    fart:  { emoji: '💨', label: 'Pedo' },
+    love:  { emoji: '😘', label: 'Beso' },
+  },
+};

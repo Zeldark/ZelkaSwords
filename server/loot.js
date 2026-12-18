@@ -82,7 +82,11 @@ export function updateLoot(game, dt) {
 }
 
 function applyPickup(game, p, it) {
-  if (it.kind === 'coin') { p.stats.coins = (p.stats.coins ?? 0) + 1; p.wallet = (p.wallet ?? 0) + 1; }
+  if (it.kind === 'coin') {
+    // Lluvia de confeti (evento sorpresa): cada moneda vale más.
+    const value = game.roomEventDef?.coinMult ?? 1;
+    p.stats.coins = (p.stats.coins ?? 0) + value; p.wallet = (p.wallet ?? 0) + value;
+  }
   else if (it.kind === 'potion') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.potionHeal));
   else if (it.kind === 'heart') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.heartHeal));
   else if (LOOT.buffs[it.kind]) p.buffs[it.kind] = LOOT.buffs[it.kind].durationS;

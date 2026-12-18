@@ -90,6 +90,8 @@ const SYNTH = {
   playerDown: (v) => tone('triangle', 440, 110, 0.6, v * 0.4),
   revive: (v) => { [330, 440, 554, 659].forEach((f, i) => tone('triangle', f, f, 0.12, v * 0.35, i * 0.07)); },
   levelUp: (v) => { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, 0.12, v * 0.2, i * 0.08)); },
+  // Pedo de las burlas: ruido grave que tiembla.
+  fart: (v) => { tone('sawtooth', 95, 60, 0.45, v * 0.35); tone('square', 70, 50, 0.45, v * 0.15, 0.03); noise(0.4, v * 0.3, { freq: 160, type: 'lowpass' }); },
   bossRoar: (v) => { tone('sawtooth', 110, 55, 1.0, v * 0.4); noise(1.0, v * 0.3, { freq: 300, type: 'lowpass' }); },
 };
 

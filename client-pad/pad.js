@@ -3,6 +3,7 @@
 import { SHOP, CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
 import { STATS, CHARGED } from '/shared/skills.js';
+import { EMOTES } from '/shared/content.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
 
@@ -159,6 +160,17 @@ function renderShop() {
   $('shop-list').replaceChildren(...rows);
 }
 $('btn-shop').addEventListener('click', () => { $('shop').classList.remove('hidden'); renderShop(); });
+
+// Burlas: un botón por cada una de EMOTES (content.js). Se ven y se oyen en la tele.
+for (const [key, em] of Object.entries(EMOTES.list)) {
+  const b = document.createElement('button');
+  b.textContent = em.emoji;
+  b.setAttribute('aria-label', em.label);
+  b.addEventListener('click', (ev) => { ev.stopPropagation(); send(MSG.EMOTE, { emote: key }); vibrate(20); $('emotes').classList.add('hidden'); });
+  $('emotes').append(b);
+}
+$('btn-emote').addEventListener('click', (ev) => { ev.stopPropagation(); $('emotes').classList.toggle('hidden'); });
+document.addEventListener('pointerdown', (ev) => { if (!$('emotes').contains(ev.target) && ev.target !== $('btn-emote')) $('emotes').classList.add('hidden'); });
 $('shop-close').addEventListener('click', () => $('shop').classList.add('hidden'));
 
 function renderSkills() {

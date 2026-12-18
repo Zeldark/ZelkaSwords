@@ -9,8 +9,8 @@ import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, BOSS_INTRO_S,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
-import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS } from '../shared/config.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
+import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
 import { SPECIALS, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
@@ -90,6 +90,28 @@ export class Game {
     this.traps = [];
     spawnBreakables(this);           // cajas y barriles
     spawnTraps(this);                // barriles explosivos y pinchos
+    this.slowmo = 0;                 // segundos de cámara lenta que quedan (al caer un jefe)
+    this.pickRoomEvent();
+  }
+
+  // Evento sorpresa de la sala (ROOM_EVENTS): solo en salas sin jefe y desde `fromRoom`.
+  pickRoomEvent() {
+    this.roomEvent = null;
+    const room = ROOMS[this.room];
+    const hasBoss = room?.waves.some((w) => WAVES.find((x) => x.wave === w)?.boss);
+    if (!room || hasBoss || this.room < ROOM_EVENTS.fromRoom || this.random() >= ROOM_EVENTS.chance) return;
+    const keys = Object.keys(ROOM_EVENTS.list);
+    this.roomEvent = keys[Math.floor(this.random() * keys.length)];
+  }
+
+  get roomEventDef() { return this.roomEvent ? ROOM_EVENTS.list[this.roomEvent] : null; }
+
+  // Burla desde el móvil: solo se ve y se oye en la tele.
+  emote(token, emote) {
+    const p = this.players.get(token);
+    if (!p || !EMOTES.list[emote] || this.time < (p.emoteAt ?? -99)) return;
+    p.emoteAt = this.time + EMOTES.cooldownS;
+    this.event('emote', { id: p.id, emote });
   }
 
   get roomZ() { return roomCenterZ(this.room); }
@@ -552,7 +574,9 @@ export class Game {
       e.cast = null;
       // Si muere el jefe, sus zonas desaparecen.
       if (e.boss) this.zones = this.zones.filter((z) => z.owner !== e.id);
-      this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss });
+      this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss, by: e.boss ? attacker?.name : undefined });
+      // Jefe derrotado: cámara lenta un momento (no en la pelea final).
+      if (e.boss && this.phase !== 'finale') this.slowmo = SLOWMO.durationS;
       dropFromEnemy(this, e);
       // Limo grande: se parte en limos pequeños (no en la pelea final).
       const split = ENEMIES[e.type].split;
@@ -575,6 +599,8 @@ export class Game {
 
   tick(dt) {
     if (this.paused && this.state === 'playing') return;   // todo congelado, también los relojes
+    // Cámara lenta: el reloj de verdad corre igual, pero el juego avanza más despacio.
+    if (this.slowmo > 0) { this.slowmo = Math.max(0, this.slowmo - dt); dt *= SLOWMO.factor; }
     this.time += dt;
     this.updateConnections();
     // Los bots del modo prueba deciden su input aquí, como si fuera un móvil más.
@@ -688,8 +714,17 @@ export class Game {
       } else if (p.act === 'attack') speed *= COMBAT.attackMoveFactor;
       else if (p.act === 'block') speed *= COMBAT.blockMoveFactor;
       if (charging) speed *= CHARGED.moveFactor;
-      if (mdx || mdz) {
-        this.moveWithin(p, mdx * speed * dt, mdz * speed * dt, PLAYER.radius);
+      let vx = mdx * speed, vz = mdz * speed;
+      // Suelo de hielo: la velocidad cambia poco a poco, así que se resbala (esquivar no).
+      const grip = fighting && this.roomEventDef?.grip;
+      if (grip && p.act !== 'dodge') {
+        const k = Math.min(1, grip * dt);
+        p.vx = (p.vx ?? 0) + (vx - (p.vx ?? 0)) * k;
+        p.vz = (p.vz ?? 0) + (vz - (p.vz ?? 0)) * k;
+        vx = p.vx; vz = p.vz;
+      } else { p.vx = vx; p.vz = vz; }
+      if (Math.abs(vx) + Math.abs(vz) > 0.01) {
+        this.moveWithin(p, vx * dt, vz * dt, PLAYER.radius);
         if (p.act !== 'dodge' && moving) p.r = Math.atan2(dir.x, dir.z);
       }
 
@@ -1120,11 +1155,12 @@ export class Game {
     this.pickups = [];
     spawnBreakables(this);
     spawnTraps(this);
+    this.pickRoomEvent();
     // Desconectados y rezagados aparecen en la entrada de la sala nueva.
     for (const p of this.players.values()) {
       if (p.z > edge + 0.5) Object.assign(p, this.spawnPointFor(p));
     }
-    this.event('roomEnter', { room: this.room });
+    this.event('roomEnter', { room: this.room, roomEvent: this.roomEvent });
   }
 
   updateEnemies(dt) {
@@ -1214,8 +1250,15 @@ export class Game {
         const minD = def.radius + ENEMIES[o.type].radius;
         if (od > 0 && od < minD) { mx += (ox / od) * 0.8; mz += (oz / od) * 0.8; }
       }
+      // Esqueletos de fiesta: van haciendo eses (el jefe no, que tiene dignidad).
+      const drunk = this.roomEventDef?.wobble;
+      if (drunk && !e.boss && (mx || mz)) {
+        const a = Math.sin(this.time * 2.3 + e.id * 1.7) * drunk;
+        [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)];
+      }
       const ml = Math.hypot(mx, mz);
-      const speed = def.speed * (1 - e.slowFactor) * (e.blind > 0 ? 0.4 : 1) * (e.enraged ? 1.3 : 1);
+      const speed = def.speed * (1 - e.slowFactor) * (e.blind > 0 ? 0.4 : 1) * (e.enraged ? 1.3 : 1)
+        * (drunk && !e.boss ? this.roomEventDef.speedFactor : 1);
       if (ml > 0) this.moveWithin(e, (mx / ml) * speed * dt, (mz / ml) * speed * dt, def.radius);
     }
   }
@@ -1327,6 +1370,8 @@ export class Game {
       roomName: room?.name,
       roomCount: ROOMS.length,
       doorOpen: this.doorOpen,
+      roomEvent: this.roomEvent ?? undefined,
+      slowmo: this.slowmo > 0 || undefined,
       phase: this.phase,
       phaseTimer: n(Math.max(0, this.phase === 'finale' ? this.finaleTimer : this.phaseTimer)),
       wave: this.currentWave?.wave ?? null,

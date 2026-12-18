@@ -2,7 +2,7 @@
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES } from '/shared/config.js';
-import { ROOMS } from '/shared/content.js';
+import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
@@ -332,6 +332,13 @@ export function handleActorEvent(scene, ev, now) {
       if (p) {
         floatText(scene, `-${ev.amount}`, ev.dot ? '#ff9a3c' : '#ff6b6b', p.root.position.x, 2.4, p.root.position.z, ev.dot ? 0.5 : 0.7);
         if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now);
+      }
+      break;
+    // Burla desde el móvil: emoji grande encima y una animación.
+    case 'emote':
+      if (p) {
+        floatText(scene, EMOTES.list[ev.emote]?.emoji ?? '❓', '#ffffff', p.root.position.x, 3.0, p.root.position.z, 1.4);
+        playOnce(p, `emote_${ev.emote}`, now);
       }
       break;
     case 'levelUp':

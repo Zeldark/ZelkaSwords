@@ -1,6 +1,6 @@
 // Modo prueba: atajos para que una sola persona pueda probarlo todo (salas, jefes, revivir, mejoras).
 // Se activa con la casilla "Modo prueba" del lobby; las teclas del PC mandan MSG.TEST.
-import { ROOMS } from '../shared/content.js';
+import { ROOMS, ROOM_EVENTS } from '../shared/content.js';
 import { CLASSES, CAMERA_YAW_DEG, COMBAT } from '../shared/config.js';
 
 // Ejecuta una orden de prueba. Devuelve true si ha cambiado algo.
@@ -32,6 +32,12 @@ export function runTestCommand(game, cmd, arg) {
     case 'points':   // X: +3 puntos de mejora y +20 monedas a cada persona (para probar mejoras y tienda)
       for (const p of game.players.values()) if (!p.bot) { p.prog.skillPoints += 3; p.wallet = (p.wallet ?? 0) + 20; }
       return true;
+    case 'event': {  // E: pasa al siguiente evento sorpresa de la sala (y al final, ninguno)
+      const keys = [null, ...Object.keys(ROOM_EVENTS.list)];
+      game.roomEvent = keys[(keys.indexOf(game.roomEvent) + 1) % keys.length];
+      game.event('roomEnter', { room: game.room, roomEvent: game.roomEvent });
+      return true;
+    }
     default:
       return false;
   }
