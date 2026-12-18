@@ -63,8 +63,15 @@ export function updateLoot(game, dt) {
     if (p.chain > 0 && (p.chainTimer -= dt) <= 0) endChain(game, p);
     if (p.down || !p.connected) continue;
     for (const it of [...game.pickups]) {
+      const d = Math.hypot(it.x - p.x, it.z - p.z);
+      const heals = it.kind === 'potion' || it.kind === 'heart';
+      if (heals && p.hp >= p.maxHp) continue;   // la vida se queda para quien la necesite
+      // Orbe de vida: si estás herido y cerca, vuela hacia ti.
+      if (it.kind === 'heart' && d <= LOOT.heartMagnet && d > 0.01) {
+        const step = Math.min(d, LOOT.heartSpeed * dt);
+        it.x += ((p.x - it.x) / d) * step; it.z += ((p.z - it.z) / d) * step;
+      }
       if (Math.hypot(it.x - p.x, it.z - p.z) > LOOT.pickupRadius + PLAYER.radius) continue;
-      if (it.kind === 'potion' && p.hp >= p.maxHp) continue;   // la poción se queda para quien la necesite
       game.pickups = game.pickups.filter((o) => o !== it);
       applyPickup(game, p, it);
     }
@@ -74,6 +81,7 @@ export function updateLoot(game, dt) {
 function applyPickup(game, p, it) {
   if (it.kind === 'coin') p.stats.coins = (p.stats.coins ?? 0) + 1;
   else if (it.kind === 'potion') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.potionHeal));
+  else if (it.kind === 'heart') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.heartHeal));
   else if (LOOT.buffs[it.kind]) p.buffs[it.kind] = LOOT.buffs[it.kind].durationS;
   game.event('pickup', { id: p.id, name: p.name, kind: it.kind, x: it.x, z: it.z });
 }

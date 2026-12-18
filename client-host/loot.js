@@ -31,9 +31,32 @@ function icon(emoji) {
   return iconTex.get(emoji);
 }
 
+// Orbe de vida: bola verde con brillo (sprite, sin luces: no recompila materiales).
+const heartGeo = new THREE.SphereGeometry(0.16, 12, 8);
+const heartMat = new THREE.MeshBasicMaterial({ color: '#5dff7a' });
+const glowTex = (() => {
+  const c = document.createElement('canvas');
+  c.width = c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(255,255,255,0.9)');
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+})();
+const heartGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#5dff7a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+
 function makeItem(it) {
   const root = new THREE.Group();
-  if (BUFF_LOOK[it.kind]) {
+  if (it.kind === 'heart') {
+    const m = new THREE.Mesh(heartGeo, heartMat);
+    m.position.y = 0.7;
+    const glow = new THREE.Sprite(heartGlowMat);
+    glow.scale.setScalar(1.1);
+    m.add(glow);
+    root.add(m);
+  } else if (BUFF_LOOK[it.kind]) {
     const [emoji, color] = BUFF_LOOK[it.kind];
     const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: icon(emoji), transparent: true }));
     s.scale.setScalar(0.9);

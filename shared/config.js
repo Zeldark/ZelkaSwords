@@ -160,9 +160,14 @@ export const LOOT = {
   pickupRadius: 1.0,     // distancia para coger un objeto al pasar
   lifeS: 15,             // segundos antes de desaparecer del suelo
   // Probabilidad de cada objeto al morir un esqueleto normal (se tira una vez por objeto).
-  enemyDrops: { coin: 0.35, potion: 0.08, rage: 0.03, haste: 0.03, shield: 0.025 },
-  bossDrops: { coin: 12, potion: 3, rage: 1 },   // cantidades fijas al morir un jefe
+  // `heart` es el orbe verde de vida: pequeño, frecuente y vuela hacia quien lo necesita.
+  enemyDrops: { heart: 0.3, coin: 0.35, potion: 0.08, rage: 0.03, haste: 0.03, shield: 0.025 },
+  bossDrops: { heart: 8, coin: 12, potion: 3, rage: 1 },   // cantidades fijas al morir un jefe
   potionHeal: 0.35,      // fracción de la vida máxima
+  heartHeal: 0.08,       // lo que cura cada orbe (fracción de la vida máxima)
+  heartMagnet: 3.5,      // a esta distancia el orbe vuela hacia un jugador herido
+  heartSpeed: 9,
+  roomClearHeal: 0.25,   // al limpiar una sala, todos recuperan esto
   buffs: {
     rage:   { label: 'Furia',      durationS: 8, damageMult: 2 },
     haste:  { label: 'Prisa',      durationS: 8, speedMult: 1.45 },

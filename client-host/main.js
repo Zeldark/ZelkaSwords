@@ -213,7 +213,7 @@ function onEvent(ev, snap) {
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
-    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Se abre la reja: id todos hacia el norte', 3500); break;
+    case 'roomCleared': playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. Se abre la reja: id todos hacia el norte', 3500); break;
     case 'roomEnter':
       if (!$('intro').classList.contains('hidden')) { window.speechSynthesis?.cancel(); introRun++; }
       introTimers.forEach(clearTimeout);
