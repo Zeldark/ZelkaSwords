@@ -101,6 +101,8 @@ function updateHealth({ hp, maxHp, down }) {
   $('hpfill').style.width = `${Math.max(0, frac) * 100}%`;
   $('hptext').textContent = `${Math.max(0, Math.round(hp))} / ${maxHp}`;
   $('hpfill').classList.toggle('low', frac < 0.3);
+  // Sin barra grande: con poca vida el borde de la pantalla palpita en rojo (se nota sin mirar el móvil)
+  document.body.classList.toggle('lowhp', frac > 0 && frac < 0.3);
   $('down-overlay').classList.toggle('hidden', !down);
   // Te han dado: vibración y destello rojo.
   if (lastHp !== null && hp < lastHp) {
