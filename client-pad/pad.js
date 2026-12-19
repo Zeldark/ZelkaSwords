@@ -81,6 +81,7 @@ function handle(msg) {
     case MSG.PAD_STATE:
       $('pad-status').textContent = msg.paused ? '⏸ Pausa'
         : { lobby: 'Esperando a que empiece…', gameover: 'Fin: mirad la tele', victory: '¡Victoria!' }[msg.state] ?? '';
+      $('btn-retry').classList.toggle('hidden', msg.state !== 'gameover');
       updateHealth(msg);
       renderQueue(msg.elements);
       updateProgress(msg);
@@ -190,6 +191,8 @@ for (const [key, em] of Object.entries(EMOTES.list)) {
   b.addEventListener('click', (ev) => { ev.stopPropagation(); send(MSG.EMOTE, { emote: key }); vibrate(20); $('emotes').classList.add('hidden'); });
   $('emotes').append(b);
 }
+// Tras perder: repetir la sala desde el móvil.
+$('btn-retry').addEventListener('click', (ev) => { ev.stopPropagation(); $('btn-retry').classList.add('hidden'); send(MSG.RETRY, {}); });
 $('btn-emote').addEventListener('click', (ev) => { ev.stopPropagation(); $('emotes').classList.toggle('hidden'); });
 document.addEventListener('pointerdown', (ev) => { if (!$('emotes').contains(ev.target) && ev.target !== $('btn-emote')) $('emotes').classList.add('hidden'); });
 $('shop-close').addEventListener('click', () => $('shop').classList.add('hidden'));

@@ -81,3 +81,20 @@ test('la primera oleada espera a que la tele acabe la intro (o se salte)', async
   for (let i = 0; i < (WAVE.firstDelayS + 1) * 30; i++) g.tick(1 / 30);
   assert.ok(g.enemies.length > 0, 'tras la intro llega la primera oleada');
 });
+
+test('reintentar tras perder repite la misma sala y conserva el nivel', () => {
+  assert.equal(MSG.RETRY, 'retry');
+  const g = new Game();
+  const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.start();
+  g.resetRun(5);
+  p.prog.level = 4;
+  p.hp = 0; p.down = true;
+  g.state = 'gameover';
+  g.retry();
+  assert.equal(g.state, 'playing');
+  assert.equal(g.room, 5);
+  assert.equal(p.prog.level, 4);
+  assert.equal(p.down, false);
+  assert.equal(p.hp, p.maxHp);
+});
