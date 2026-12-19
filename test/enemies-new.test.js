@@ -87,7 +87,7 @@ test('el limo grande se parte en limos pequeños al morir', () => {
   assert.equal(g.enemies.filter((e) => e.hp > 0).length, 0);
 });
 
-test('Tragauvas el Dragón: jefe sorpresa con ataques que reutilizan otros', async () => {
+test('Tragauvas la Dragona: jefe sorpresa con ataques que reutilizan otros', async () => {
   const { BOSSES, ABILITIES } = await import('../shared/content.js');
   const { startAbility } = await import('../server/abilities.js');
   const dragon = BOSSES.find((b) => b.model === 'boss_dragon');

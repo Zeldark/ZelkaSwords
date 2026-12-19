@@ -64,7 +64,7 @@ export const BOSSES = [
   },
   {
     act: 5,
-    name: 'Tragauvas el Dragón',
+    name: 'Tragauvas la Dragona',
     title: 'Se ha zampado las uvas de la cocina',
     model: 'boss_dragon',
     hp: 2800,
@@ -109,7 +109,7 @@ export const ABILITIES = {
   spin:   { name: 'Remolino de confeti', telegraphS: 1.0, damage: 12, radius: 2.3, durationS: 3, tickS: 0.5, speed: 3.4 },
   quake:  { name: 'Fin de fiesta',      telegraphS: 1.5, damage: 30, radius: 15 },                  // toda la sala: esquiva o bloquea
   revive: { name: 'Resaca eterna',      telegraphS: 2.0, count: 4, hpFactor: 0.5 },                 // levanta caídos
-  // Tragauvas el Dragón. `as`: usa el mismo funcionamiento que ese otro ataque (server/abilities.js).
+  // Tragauvas la Dragona. `as`: usa el mismo funcionamiento que ese otro ataque (server/abilities.js).
   breath: { name: 'Aliento de cava',    as: 'ray',    telegraphS: 1.0, damage: 24, length: 12, width: 1.6, spreadDeg: 20 },
   dive:   { name: 'Picado en plancha',  as: 'charge', telegraphS: 0.9, damage: 28, length: 10, width: 2.2 },
   embers: { name: 'Lluvia de pasas',    as: 'bells',  telegraphS: 1.1, damage: 18, radius: 1.5, count: 10, stepS: 0.15 },
@@ -197,7 +197,7 @@ export const ACTS = [
       ['El Salón del Banquete', 'banquet', 'Mesas puestas, cuñados esqueleto y ni una uva a la vista.'],
       ['El Salón de Baile', 'newyear', 'Música, confeti y esqueletos bailando. Sería bonito si no quisieran mataros.'],
     ],
-    bossRoom: ['La Despensa del Dragón', 'Huele a uva fermentada. Y a dragón con indigestión.'],
+    bossRoom: ['La Despensa de la Dragona', 'Huele a uva fermentada. Y a dragona con indigestión.'],
     pool: [['minion', 3, 0], ['warrior', 3, 0], ['berserker', 2, 0], ['mage', 2, 0], ['tank', 2, 0], ['bomber', 2, 0], ['slime', 2, 0],
       ['pumpkin', 1, 1], ['ghost', 1, 1], ['elite', 1, 0]],
   },
@@ -302,7 +302,7 @@ export const STORY = {
     'El Rey Champiñón': 'Bienvenidos a mi reino. Cuidado, que todo es comestible. Más o menos.',
     'El Yeti Cuñado': 'Eso que hacéis con la espada lo estáis haciendo fatal. Mirad, yo os enseño.',
     'Belcebú del Cotillón': 'Matasuegras, gorritos y fuego eterno. ¡Esto sí es una fiesta!',
-    'Tragauvas el Dragón': '¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp!',
+    'Tragauvas la Dragona': '¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp!',
     'El Último Hueso del Año': 'Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna!',
   },
   victory: 'Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo!',

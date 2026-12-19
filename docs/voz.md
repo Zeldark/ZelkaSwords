@@ -43,7 +43,7 @@ Consejos:
 | 30 | `sala-26.mp3` | Narrador | Al entrar en la sala 26 (Las Cocinas del Castillo) | Huele a cordero asado. Los esqueletos no pueden comer, pero lo intentan. |
 | 31 | `sala-27.mp3` | Narrador | Al entrar en la sala 27 (El Salón del Banquete) | Mesas puestas, cuñados esqueleto y ni una uva a la vista. |
 | 32 | `sala-28.mp3` | Narrador | Al entrar en la sala 28 (El Salón de Baile) | Música, confeti y esqueletos bailando. Sería bonito si no quisieran mataros. |
-| 33 | `sala-29.mp3` | Narrador | Al entrar en la sala 29 (La Despensa del Dragón) | Huele a uva fermentada. Y a dragón con indigestión. |
+| 33 | `sala-29.mp3` | Narrador | Al entrar en la sala 29 (La Despensa de la Dragona) | Huele a uva fermentada. Y a dragona con indigestión. |
 | 34 | `sala-30.mp3` | Narrador | Al entrar en la sala 30 (La Hoguera) | Última hoguera. Lo siguiente es el jefazo final. Comprad todo lo que podáis. |
 | 35 | `sala-31.mp3` | Narrador | Al entrar en la sala 31 (El Fin de Año) | Quedan minutos para las doce. El Último Hueso tiene las uvas. |
 | 36 | `jefe-huesitos-el-portero.mp3` | Huesitos el Portero | Aparece el jefe | Con esas zapatillas no entráis. Fiesta privada. |
@@ -51,7 +51,7 @@ Consejos:
 | 38 | `jefe-el-rey-champinon.mp3` | El Rey Champiñón | Aparece el jefe | Bienvenidos a mi reino. Cuidado, que todo es comestible. Más o menos. |
 | 39 | `jefe-el-yeti-cunado.mp3` | El Yeti Cuñado | Aparece el jefe | Eso que hacéis con la espada lo estáis haciendo fatal. Mirad, yo os enseño. |
 | 40 | `jefe-belcebu-del-cotillon.mp3` | Belcebú del Cotillón | Aparece el jefe | Matasuegras, gorritos y fuego eterno. ¡Esto sí es una fiesta! |
-| 41 | `jefe-tragauvas-el-dragon.mp3` | Tragauvas el Dragón | Aparece el jefe | ¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp! |
+| 41 | `jefe-tragauvas-la-dragona.mp3` | Tragauvas la Dragona | Aparece el jefe | ¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp! |
 | 42 | `jefe-el-ultimo-hueso-del-ano.mp3` | El Último Hueso del Año | Aparece el jefe | Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna! |
 | 43 | `jefe-el-rey-de-la-resaca.mp3` | El Rey de la Resaca | El Último Hueso del Año se transforma | ¿Creíais que era solo un hueso? ¡Soy el REY de la resaca! |
 | 44 | `jefe-el-demonio-de-las-doce.mp3` | El Demonio de las Doce | El Último Hueso del Año se transforma | ¡Se acabó la broma! ¡Que suenen las doce… en vuestro funeral! |
