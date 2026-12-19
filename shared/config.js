@@ -28,6 +28,8 @@ export const ROOM_GAP = 4;                       // largo del pasillo entre sala
 export const ROOM_SPACING = ARENA.depth + ROOM_GAP;
 export const DOOR_HALF_WIDTH = 2;                // la reja va de x = -2 a x = 2
 export const roomCenterZ = (k) => -k * ROOM_SPACING;
+// La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).
+export const CAMP_ARENA = { width: 12, depth: 8 };
 
 export const PLAYER = {
   speed: 5,        // unidades por segundo

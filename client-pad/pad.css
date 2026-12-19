@@ -126,17 +126,17 @@ body.hurt #pad { animation: hurt 0.25s; }
 /* Tienda y mejoras: pantalla completa con 4 cartas grandes. Fondo opcional en assets/ui/bg-shop.jpg y bg-skills.jpg. */
 #shop, #skills { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; touch-action: pan-y;
   padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.7rem max(1rem, env(safe-area-inset-left)); background-size: cover; background-position: center; }
-#shop { background-image: linear-gradient(rgba(30, 18, 6, 0.72), rgba(20, 12, 4, 0.9)), url('/assets/ui/bg-shop.jpg'), radial-gradient(circle at 50% 0%, #5a3a12, #1a1008 70%); }
-#skills { background-image: linear-gradient(rgba(24, 10, 40, 0.72), rgba(14, 6, 26, 0.9)), url('/assets/ui/bg-skills.jpg'), radial-gradient(circle at 50% 0%, #4a2a7a, #120a20 70%); }
+#shop { background-image: linear-gradient(rgba(30, 18, 6, 0.15), rgba(20, 12, 4, 0.5)), url('/assets/ui/bg-shop.jpg'), radial-gradient(circle at 50% 0%, #5a3a12, #1a1008 70%); }
+#skills { background-image: linear-gradient(rgba(24, 10, 40, 0.15), rgba(14, 6, 26, 0.5)), url('/assets/ui/bg-skills.jpg'), radial-gradient(circle at 50% 0%, #4a2a7a, #120a20 70%); }
 #shop h2, #skills h2 { margin: 0; font-size: 1.5rem; text-shadow: 0 2px 6px #000; }
 #shop h2 { color: #ffd166; }
 #skills h2 { color: #d9b8ff; }
 #shop-hint, #skills-hint { margin: 0; opacity: 0.85; font-size: 0.9rem; text-shadow: 0 1px 3px #000; }
 #shop-list, #skills-list { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.7rem; }
 .card { display: flex; flex-direction: column; align-items: center; gap: 0.2rem; text-align: center; min-height: 0;
-  padding: 0.5rem 0.5rem 0.6rem; border-radius: 16px; background: linear-gradient(rgba(58,47,72,0.72), rgba(34,26,44,0.9)); border: 3px solid #5c4a72;
+  padding: 0.5rem 0.5rem 0.6rem; border-radius: 16px; background: linear-gradient(rgba(58,47,72,0.18) 0%, rgba(34,26,44,0.35) 45%, rgba(34,26,44,0.85) 100%); border: 3px solid #5c4a72;
   box-shadow: 0 6px 16px rgba(0,0,0,0.55), inset 0 2px 0 rgba(255,255,255,0.12); }
-#shop .card { background: linear-gradient(rgba(74,53,32,0.72), rgba(42,28,14,0.9)); border-color: #8a6a32; }
+#shop .card { background: linear-gradient(rgba(74,53,32,0.18) 0%, rgba(42,28,14,0.35) 45%, rgba(42,28,14,0.85) 100%); border-color: #8a6a32; }
 .card.can { border-color: #ffd166; box-shadow: 0 0 14px rgba(255, 209, 102, 0.45), 0 6px 16px rgba(0,0,0,0.55); }
 .card.owned { opacity: 0.65; }
 .card-art { flex: 1; min-height: 48px; width: 100%; display: flex; align-items: center; justify-content: center; font-size: min(16vh, 4rem);
