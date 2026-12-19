@@ -86,11 +86,21 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 @keyframes start-pulse { 50% { transform: scale(1.03); box-shadow: 0 6px 0 #8a4a06, 0 10px 38px rgba(255, 190, 60, 0.75); } }
 .sound-hint { margin: 0.6rem 0 0; text-align: center; font-size: 0.85rem; opacity: 0.55; }
 
-.howto { width: 400px; display: flex; flex-direction: column; gap: 0.35rem; }
-.how { display: flex; align-items: center; gap: 0.7rem; font-size: 0.95rem; line-height: 1.2; }
-.how b { display: block; color: #ffd166; font-size: 1.05rem; }
-.how-ico { flex: none; width: 2.6rem; height: 2.6rem; object-fit: contain; filter: drop-shadow(0 2px 3px #000); }
-.how-ico.emoji { display: flex; align-items: center; justify-content: center; font-size: 1.8rem; }
+.howto { width: 430px; display: flex; flex-direction: column; gap: 0.4rem; }
+.how-sec { margin: 0.3rem 0 0.1rem; font-size: 0.85rem; letter-spacing: 0.18em; text-transform: uppercase; color: #c9a96a;
+  display: flex; align-items: center; gap: 0.6rem; }
+.how-sec::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(201,169,106,0.6), transparent); }
+/* Cada fila es una losa con el icono en una medalla dorada */
+.how { display: flex; align-items: center; gap: 0.8rem; padding: 0.35rem 0.6rem 0.35rem 0.4rem; border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(255, 214, 120, 0.12); }
+.how b { display: block; color: #ffd166; font-size: 1.1rem; line-height: 1.15; }
+.how span:not(.how-ico) { display: block; font-size: 0.95rem; color: #eadfcb; white-space: nowrap; }
+.how-ico { flex: none; width: 3rem; height: 3rem; object-fit: contain; padding: 0.25rem; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #4a3460, #1c1226); box-shadow: 0 0 0 2px #b8893a, 0 3px 6px rgba(0,0,0,0.6); }
+.how-ico.danger { padding: 0; background: radial-gradient(circle, #ff4d4d 0 38%, rgba(255,60,60,0.35) 40% 62%, #1c1226 64%);
+  animation: danger-pulse 1.2s ease-in-out infinite; }
+@keyframes danger-pulse { 50% { box-shadow: 0 0 0 2px #b8893a, 0 0 14px 3px rgba(255,60,60,0.7); } }
+.how-ico.emoji { display: flex; align-items: center; justify-content: center; font-size: 1.6rem; }
 #lobby .keys { margin: 1rem 0 0; opacity: 0.75; }
 
 #corner-join { position: fixed; right: 1rem; bottom: 1rem; display: flex; flex-direction: column;
@@ -149,9 +159,6 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 #boss-bar.phase2 #boss-name { color: #ff8af0; }
 
 .keys { opacity: 0.75; font-size: 0.95rem; }
-.howto { display: flex; flex-direction: column; gap: 0.55rem; max-width: 270px; font-size: 1rem; opacity: 0.9;
-  background: rgba(0, 0, 0, 0.35); padding: 1rem 1.2rem; border-radius: 12px; }
-.howto b { color: #ffd166; margin-right: 0.3rem; }
 #paused { z-index: 30; }
 #muted { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6);
   padding: 0.3rem 0.8rem; border-radius: 8px; z-index: 20; }
