@@ -1,4 +1,4 @@
-import { ARENA, CAMP_ARENA } from './config.js';
+import { ARENA, CAMP_ARENA, BOSS_ARENA } from './config.js';
 // Contenido del juego: jefes, oleadas y frases. Ajusta aquí sin tocar la lógica.
 
 // Jefes: uno al final de cada acto y el jefazo final. `act` es el acto (0 a 5; 6 = jefazo final).
@@ -259,7 +259,13 @@ export const WAVES = [];
     label: 'Jefazo final', waves: [final.wave] });
 }
 // Tamaño de cada sala: la Hoguera es más pequeña que el resto.
-export const roomDims = (k) => (ROOMS[k]?.kind === 'camp' ? CAMP_ARENA : ARENA);
+export const roomDims = (k) => ({ camp: CAMP_ARENA, boss: BOSS_ARENA }[ROOMS[k]?.kind] ?? ARENA);
+// ¿Está el punto (x, z relativo al centro) dentro de la sala k, con un margen?
+export function inRoomShape(k, x, z, margin = 0) {
+  const A = roomDims(k);
+  if (A.round) return Math.hypot(x, z) <= A.width / 2 - margin;
+  return Math.abs(x) <= A.width / 2 - margin && Math.abs(z) <= A.depth / 2 - margin;
+}
 // Primera sala de cada acto (para el modo prueba y la tele).
 export const actStart = (act) => ROOMS.findIndex((r) => r.act === act);
 

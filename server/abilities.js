@@ -6,7 +6,7 @@
 // 2. Cuando el contador de una zona llega a 0, daña a los jugadores que estén dentro
 //    (esquivar te salva; bloquear mirando al enemigo reduce el daño como siempre).
 // 3. Al acabar el cast se hace lo que no es una zona: moverse, invocar, teletransportarse…
-import { ABILITIES } from '../shared/content.js';
+import { ABILITIES, roomDims, inRoomShape } from '../shared/content.js';
 import { ENEMIES, ARENA, PLAYER } from '../shared/config.js';
 
 const DEG = Math.PI / 180;
@@ -57,6 +57,9 @@ export function startAbility(game, e, target) {
         let x = (p?.x ?? 0) + (game.random() - 0.5) * 6, z = (p?.z ?? game.roomZ) + (game.random() - 0.5) * 6;
         x = Math.max(-hw, Math.min(hw, x));
         z = Math.max(game.roomZ - hd, Math.min(game.roomZ + hd, z));
+        // Sala redonda: dentro del círculo.
+        const R = roomDims(game.room).width / 2 - 1, d = Math.hypot(x, z - game.roomZ);
+        if (d > R) { x *= R / d; z = game.roomZ + (z - game.roomZ) * (R / d); }
         zone({ shape: 'circle', x, z, r: a.radius }, i * a.stepS);
       }
       break;
@@ -102,6 +105,7 @@ export function finishAbility(game, e) {
       let best = null;
       for (let i = 0; i < 12; i++) {
         const x = (game.random() * 2 - 1) * hw, z = game.roomZ + (game.random() * 2 - 1) * hd;
+        if (!inRoomShape(game.room, x, z - game.roomZ, 1.5)) continue;
         const d = Math.min(...players.map((p) => Math.hypot(p.x - x, p.z - z)), 99);
         if (d >= a.minDist && d <= a.maxDist + 4) { best = { x, z }; break; }
         if (!best || d > best.d) best = { x, z, d };

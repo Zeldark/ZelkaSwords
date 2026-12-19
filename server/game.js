@@ -9,7 +9,7 @@ import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
@@ -149,14 +149,15 @@ export class Game {
   walkable(radius) {
     const A = roomDims(this.room);
     const hw = A.width / 2 - radius, hd = A.depth / 2 - radius;
-    const rects = [{ x0: -hw, x1: hw, z0: this.roomZ - hd, z1: this.roomZ + hd }];
+    // Sala redonda (jefe): un círculo; las demás, un rectángulo.
+    const rects = [A.round ? { cx: 0, cz: this.roomZ, r: hw } : { x0: -hw, x1: hw, z0: this.roomZ - hd, z1: this.roomZ + hd }];
     if (this.doorOpen && this.room + 1 < ROOMS.length) {
       const nz = roomCenterZ(this.room + 1);
       const N = roomDims(this.room + 1);
       const dw = DOOR_HALF_WIDTH - radius;
       rects.push({ x0: -dw, x1: dw, z0: nz + N.depth / 2 - radius - 1, z1: this.roomZ - A.depth / 2 + radius + 1 });
       const nw = N.width / 2 - radius, nd = N.depth / 2 - radius;
-      rects.push({ x0: -nw, x1: nw, z0: nz - nd, z1: nz + nd });
+      rects.push(N.round ? { cx: 0, cz: nz, r: nw } : { x0: -nw, x1: nw, z0: nz - nd, z1: nz + nd });
     }
     return rects;
   }
@@ -164,7 +165,7 @@ export class Game {
   // Mueve una entidad sin salirse de las zonas andables (eje a eje, para deslizar por las paredes).
   moveWithin(e, dx, dz, radius) {
     const rects = this.walkable(radius);
-    const inside = (x, z) => rects.some((r) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1);
+    const inside = (x, z) => rects.some((r) => (r.r !== undefined ? Math.hypot(x - r.cx, z - r.cz) <= r.r : x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1));
     // Las cajas también estorban (salvo si ya estaba encima, para no quedarse atascado).
     // Los fantasmas atraviesan las cajas.
     const box = (x, z) => !(e.type && ENEMIES[e.type]?.ghost) && this.breakables?.length && hitsBreakable(this, x, z, radius) && !hitsBreakable(this, e.x, e.z, radius);
@@ -173,8 +174,13 @@ export class Game {
     if (!inside(e.x, e.z)) {
       // Por si quedó fuera (cambio de sala, reconexión): al rectángulo más cercano.
       const r = rects[0];
-      e.x = clamp(e.x, r.x0, r.x1);
-      e.z = clamp(e.z, r.z0, r.z1);
+      if (r.r !== undefined) {
+        const d = Math.hypot(e.x - r.cx, e.z - r.cz);
+        if (d > r.r) { e.x = r.cx + ((e.x - r.cx) / d) * r.r; e.z = r.cz + ((e.z - r.cz) / d) * r.r; }
+      } else {
+        e.x = clamp(e.x, r.x0, r.x1);
+        e.z = clamp(e.z, r.z0, r.z1);
+      }
     }
   }
 
@@ -267,6 +273,7 @@ export class Game {
       let x = (this.random() * 2 - 1) * hw, z = (this.random() * 2 - 1) * hd;
       if (this.random() < 0.5) { if (this.random() < 0.5) x = Math.sign(x || 1) * hw; else z = Math.sign(z || 1) * hd; }
       const pt = { x, z: this.roomZ + z };
+      if (!inRoomShape(this.room, x, z, 1)) continue;
       if (this.breakables?.length && hitsBreakable(this, pt.x, pt.z, 0.6)) continue;
       const near = players.reduce((m, p) => Math.min(m, Math.hypot(p.x - pt.x, p.z - pt.z)), 99);
       if (near >= WAVE.spawnMinDist) return pt;
