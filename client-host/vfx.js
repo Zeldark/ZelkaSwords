@@ -446,6 +446,35 @@ export function statusFx(actor, fx, dt) {
   if (actor.model?.userData.mixer) actor.model.userData.mixer.timeScale = frozen ? 0 : fx.includes('slow') ? 0.5 : 1;
 }
 
+// Entrada del jefe: columna de luz desde el cielo, anillos que se cierran sobre el centro,
+// y al final una onda expansiva con chispas. `s`: segundos de la presentación.
+export function bossEntranceFx(ev) {
+  const { x, z, s } = ev;
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(1.3, 2.2, 16, 24, 1, true),
+    new THREE.MeshBasicMaterial({ color: '#ffcf6a', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+  );
+  beam.position.set(x, 8, z);
+  shape(beam, { life: s * 0.75, grow: -0.3 });
+  flash(x, 3, z, '#ffcf6a', 40, s * 0.6);
+  // Anillos que se cierran hacia el centro mientras sube.
+  for (let i = 0; i < 5; i++) {
+    setTimeout(() => {
+      flatRing(x, z, 6 - i * 0.6, i % 2 ? '#ff6a30' : '#ffcf6a', { life: 0.7, grow: -2.2, width: 0.35, opacity: 0.9 });
+      burst(x, 0.3, z, { count: 10, color: '#ffb040', speed: 2.5, up: 4, life: 0.9, size: 0.35, gravity: 1 });
+    }, i * s * 1000 * 0.12);
+  }
+  // Onda expansiva al terminar de salir.
+  setTimeout(() => {
+    flatRing(x, z, 1, '#ffe08a', { life: 0.9, grow: 9, width: 0.6, opacity: 1 });
+    flatRing(x, z, 0.5, '#ff5030', { life: 1.1, grow: 7, width: 0.4, opacity: 0.9 });
+    sphere(x, 1.2, z, 1.2, '#ffcf6a', { life: 0.5, grow: 4, opacity: 0.5 });
+    burst(x, 1, z, { count: 40, color: '#ffcf6a', speed: 9, up: 5, life: 1.1, size: 0.45, gravity: -6, spread: 1 });
+    burst(x, 0.3, z, { count: 24, color: '#7a6a60', speed: 6, up: 3, life: 1.2, size: 0.6, gravity: -8, spread: 1.5, additive: false });
+    flash(x, 2, z, '#ffffff', 60, 0.35);
+  }, s * 1000 * 0.6);
+}
+
 export function updateVfx(dt) {
   for (const P of Object.values(pools)) {
     let n = 0;

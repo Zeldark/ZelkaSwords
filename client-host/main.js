@@ -5,14 +5,14 @@ import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
-import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
+import { createScene, updateTorches, ensureRooms, ambientOf, flareRunes } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { updateLoot } from './loot.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
 import { applyShake, shake, slowmo } from './juice.js';
-import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs } from './vfx.js';
+import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
 
 const modelsReady = preloadModels();
 
@@ -289,7 +289,10 @@ function onEvent(ev, snap) {
       $('boss-card-name').textContent = ev.name;
       $('boss-card-title').textContent = ev.title ?? '';
       $('boss-card').classList.remove('hidden');
-      shake(0.4);
+      bossEntranceFx(ev);
+      flareRunes(ev.s);
+      shake(0.25);
+      setTimeout(() => { shake(0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.6);
       setTimeout(() => { document.body.classList.remove('cinema'); $('boss-card').classList.add('hidden'); }, ev.s * 1000);
       break;
     }
@@ -392,6 +395,7 @@ function updateHud(snap) {
   // Barra del jefe
   const boss = [...snap.enemies.values()].find((e) => e.boss);
   $('boss-bar').classList.toggle('hidden', !boss);
+  document.body.classList.toggle('boss-fight', !!boss);   // viñeta roja que late (host.css)
   if (boss) {
     lastBossName = boss.name;
     $('boss-name').textContent = boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
