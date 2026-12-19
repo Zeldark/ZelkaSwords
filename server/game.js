@@ -6,7 +6,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims } from '../shared/content.js';
@@ -238,9 +238,16 @@ export class Game {
       burn: 0, burnDps: 0, slow: 0, slowFactor: 0, stun: 0, frozen: 0, frozenBonus: 1, blind: 0,
     };
     if (at) this.moveWithin(e, 0, 0, def.radius);
-    // Jefe: entra por el centro de la reja, se presenta y los esbirros esperan a que acabe.
+    // Jefe: surge en el centro de la sala (dentro del círculo de runas), se presenta y los esbirros
+    // esperan a que acabe. Los que estén en el centro salen despedidos hasta el borde del círculo.
     if (e.boss && !at) {
-      e.x = 0; e.z = this.roomZ - ARENA.depth / 2 + 3;
+      e.x = 0; e.z = this.roomZ;
+      for (const p of this.alivePlayers()) {
+        const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz);
+        if (d >= BOSS_PUSH_R) continue;
+        const a = d > 0.01 ? Math.atan2(dz, dx) : Math.PI / 2;   // si está justo encima, hacia la entrada
+        this.moveWithin(p, e.x + Math.cos(a) * BOSS_PUSH_R - p.x, e.z + Math.sin(a) * BOSS_PUSH_R - p.z, PLAYER.radius);
+      }
       e.timer = BOSS_INTRO_S;
       this.spawnTimer = Math.max(this.spawnTimer, BOSS_INTRO_S);
       this.event('bossIntro', { id: e.id, name: e.name, title: bossDef.title, x: e.x, z: e.z, s: BOSS_INTRO_S });

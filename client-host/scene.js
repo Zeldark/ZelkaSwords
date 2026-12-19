@@ -342,7 +342,15 @@ function makeFlame(room, x, y, z, s = 1) {
 // Antorchas y farolillos con luz cálida que parpadea (luces de la reserva fija de createScene).
 const TORCH_POOL = 12;   // pocas: cada luz encarece cada píxel (sobre todo en portátiles y Mac)
 const torchLights = [];
+// Runas de las salas de jefe: laten despacio y se encienden de golpe cuando surge el jefe.
+let runeFlareUntil = 0;
+export function flareRunes(s) { runeFlareUntil = performance.now() + s * 1000; }
+
 export function updateTorches(time) {
+  const flare = Math.max(0, (runeFlareUntil - performance.now()) / 1000);
+  for (const room of rooms.values()) {
+    for (const m of room.runes ?? []) m.opacity = Math.min(1, 0.35 + Math.sin(time * 1.6) * 0.15 + (flare > 0 ? 0.5 + Math.sin(time * 18) * 0.15 : 0));
+  }
   // Llamas de hogueras y braseros: bailan un poco (no se juntan con el resto de la sala).
   for (const room of rooms.values()) {
     for (const [i, f] of (room.flames ?? []).entries()) {
@@ -541,7 +549,15 @@ async function buildRoom(room, k) {
   const light = (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base);
   const add = (obj) => room.group.add(obj);
   const flame = (x, y, z, s) => makeFlame(room, x, y, z, s);
-  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, flame, rand, B, k, hasNext });
+  const runes = (mat) => (room.runes ??= []).push(mat);
+  // Columna enorme con fuego encima (la llama va donde acabe la columna).
+  const tower = (x, z, scale = 2.6) => jobs.push(place(room, 'dungeon/pillar.gltf', x, z, { scale, tint: '#7a6a70' }).then((o) => {
+    if (!o) return;
+    const top = new THREE.Box3().setFromObject(o).max.y;
+    makeFlame(room, x, top, z, 1.6);
+    addTorchLight(room, x, top + 1, z, '#ff7030', 8);
+  }));
+  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, flame, runes, tower, rand, B, k, hasNext });
   await Promise.all(jobs);
   mergeStatic(room);
 }
@@ -815,7 +831,7 @@ const THEMES = {
   // --- Salas de jefe (todas las zonas): épicas. Columnas altas, cuatro piras de fuego,
   // círculo de runas doradas en el suelo (dorado, para no confundirlo con las zonas rojas),
   // calaveras, estandartes y ascuas en el aire (ambientOf).
-  arena(P, halfW, halfD, wallZ, wallX, { light, add, flame, B }) {
+  arena(P, halfW, halfD, wallZ, wallX, { light, add, flame, runes, tower, B }) {
     // Columnas a lo largo de los muros del fondo.
     for (let x = -halfW + 1.2; x < halfW; x += 3.2) {
       if (Math.abs(x) < DOOR_HALF_WIDTH + 1.2) continue;
@@ -831,20 +847,35 @@ const THEMES = {
       flame(x, 0.05, z, 1.25);
       light(x, 1.8, z, '#ff6a30', 9);
     }
-    // Círculo de runas: dos anillos dorados que brillan y ocho marcas.
-    const gold = new THREE.MeshBasicMaterial({ color: '#ffcc55', transparent: true, opacity: 0.55, depthWrite: false });
-    for (const [r0, r1] of [[5.6, 5.9], [4.2, 4.35]]) {
-      const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64), gold);
-      ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.04;
-      add(ring);
-    }
+    // Círculo de runas: anillos dorados, marcas y una estrella. Laten y se encienden con el jefe.
+    const gold = new THREE.MeshBasicMaterial({ color: '#ffcc55', transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
+    runes(gold);
+    const rune = (geo, x, z, rotZ = 0) => {
+      const m = new THREE.Mesh(geo, gold);
+      m.rotation.set(-Math.PI / 2, 0, rotZ);
+      m.position.set(x, 0.04, z);
+      m.userData.noMerge = true;
+      add(m);
+    };
+    for (const [r0, r1] of [[5.6, 5.95], [4.2, 4.38], [1.6, 1.75]]) rune(new THREE.RingGeometry(r0, r1, 72), 0, 0);
     for (let n = 0; n < 8; n++) {
       const a = (n / 8) * Math.PI * 2 + Math.PI / 8;
-      const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), gold);
-      mark.rotation.set(-Math.PI / 2, 0, -a);
-      mark.position.set(Math.cos(a) * 5, 0.045, Math.sin(a) * 5);
-      add(mark);
+      rune(new THREE.PlaneGeometry(0.5, 0.9), Math.cos(a) * 5, Math.sin(a) * 5, -a);
+    }
+    // Estrella de cinco puntas entre el anillo de dentro y el de fuera.
+    for (let n = 0; n < 5; n++) {
+      const a0 = (n / 5) * Math.PI * 2, a1 = ((n + 2) / 5) * Math.PI * 2;
+      const x0 = Math.cos(a0) * 4.2, z0 = Math.sin(a0) * 4.2, x1 = Math.cos(a1) * 4.2, z1 = Math.sin(a1) * 4.2;
+      const len = Math.hypot(x1 - x0, z1 - z0);
+      rune(new THREE.PlaneGeometry(len, 0.14), (x0 + x1) / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0));
+    }
+    // Torres de fuego gigantes por fuera de las esquinas del fondo, y rocas oscuras alrededor.
+    for (const [x, z] of [[-halfW - 3, -halfD - 1.5], [halfW + 2.5, -halfD - 1.5], [-halfW - 3, halfD - 2]]) {
+      tower(x, z);
+    }
+    for (let n = 0; n < 10; n++) {
+      const z = -halfD + (n / 9) * (halfD * 2);
+      P('forest/Rock_2_C_Color1.gltf', wallX - 1.8 - (n % 3) * 0.9, z, { scale: 1.4 + (n % 4) * 0.35, rot: n * 71, tint: '#4a3a3a' });
     }
     // Calaveras y huesos por los bordes, y postes con calavera junto a la reja.
     for (let n = 0; n < 14; n++) {

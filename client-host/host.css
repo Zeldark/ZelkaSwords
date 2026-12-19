@@ -191,3 +191,11 @@ body.cinema #cinema-top, body.cinema #cinema-bottom { height: 11vh; }
 #boss-card-name { font-size: 3.6rem; font-weight: 900; color: #ff4d4d; text-shadow: 0 4px 0 #000, 0 0 24px rgba(255,60,60,0.6); text-transform: uppercase; letter-spacing: 0.04em; }
 #boss-card-title { font-size: 1.5rem; font-weight: 700; color: #ffd166; text-shadow: 0 2px 6px #000; margin-top: 0.2rem; }
 @keyframes bossCardIn { from { transform: translateX(-40vw) skewX(-12deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Pelea contra un jefe: viñeta roja en los bordes de la tele que late despacio. */
+body.boss-fight::after {
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 2;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(140, 10, 10, 0.45) 100%);
+  animation: bossPulse 2.4s ease-in-out infinite;
+}
+@keyframes bossPulse { 0%, 100% { opacity: 0.55; } 50% { opacity: 1; } }

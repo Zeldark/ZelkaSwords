@@ -336,6 +336,15 @@ export function updateActors(scene, a, b, t, dt, now) {
     const ea = a.enemies.get(id) ?? eb;
     const av = ensureEnemy(scene, eb, b.room);
     moveActor(av, ea, eb, t, dt);
+    // Jefe surgiendo: sube desde debajo del suelo con un temblor.
+    const rise = rising.get(id);
+    if (rise) {
+      const k = Math.min(1, (now - rise.start) / rise.ms);
+      av.root.position.y = -3.2 * (1 - k) ** 2;
+      av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
+      av.bar.visible = k >= 1;
+      if (k >= 1) rising.delete(id);
+    }
     av.bar.userData.set(eb.hp / eb.maxHp);
     av.warn.visible = eb.state === 'windup';
     if (av.warn.visible) av.warn.material.opacity = 0.25 + 0.2 * Math.sin(now / 60);
@@ -393,7 +402,11 @@ export function updateActors(scene, a, b, t, dt, now) {
 }
 
 // Sucesos puntuales del servidor: golpes, ataques, esquivas…
+// Jefes que están surgiendo del suelo: id -> { start, ms }.
+const rising = new Map();
+
 export function handleActorEvent(scene, ev, now) {
+  if (ev.k === 'bossIntro') rising.set(ev.id, { start: now, ms: ev.s * 1000 * 0.6 });
   const p = players.get(ev.id), e = enemies.get(ev.id);
   switch (ev.k) {
     case 'attack':

@@ -200,9 +200,10 @@ export const LOOT = {
   breakables: { perRoom: 5, radius: 0.55, contents: { coin: 0.45, potion: 0.3, rage: 0.09, haste: 0.09, shield: 0.07 } },
 };
 
-// Presentación del jefe: aparece en el centro norte de la sala, la cámara se acerca y nadie
+// Presentación del jefe: surge del suelo en el centro de la sala, la cámara se acerca y nadie
 // (ni él ni sus esbirros) ataca durante estos segundos.
-export const BOSS_INTRO_S = 3.2;
+export const BOSS_INTRO_S = 4;      // segundos de presentación del jefe (surge del suelo en el centro)
+export const BOSS_PUSH_R = 4.5;     // al surgir, aparta hasta aquí a los que estén en el centro
 
 // ---------- Trampas ----------
 // Barriles explosivos (se rompen como las cajas y explotan: dañan a esqueletos y jugadores)

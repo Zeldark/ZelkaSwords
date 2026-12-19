@@ -131,3 +131,16 @@ test('la Hoguera es más pequeña: no se puede salir de su claro y se cruza a la
   assert.equal(g.room, k + 1);
   assert.ok(p.z < roomCenterZ(k + 1) + 8);
 });
+
+test('el jefe surge en el centro y aparta a quien esté encima', async () => {
+  const { BOSS_PUSH_R } = await import('../shared/config.js');
+  const { g, p } = game();
+  g.resetRun(ROOMS.findIndex((r) => r.kind === 'boss'));
+  g.waveIdx = 0;
+  p.x = 0.5; p.z = g.roomZ + 0.5;
+  g.spawnEnemy('boss');
+  const b = g.enemies.at(-1);
+  assert.equal(b.x, 0);
+  assert.equal(b.z, g.roomZ);
+  assert.ok(Math.hypot(p.x - b.x, p.z - b.z) >= BOSS_PUSH_R - 0.01);
+});
