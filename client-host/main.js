@@ -102,18 +102,34 @@ function renderLobby(msg) {
   $('net-pick').classList.toggle('hidden', msg.ips.length < 2);
   $('net').replaceChildren(...msg.ips.map((ip) => new Option(ip, ip, false, ip === msg.ip)));
   $('count').textContent = `${msg.players.length}/${msg.maxPlayers}`;
-  $('players').replaceChildren(...msg.players.map((p) => {
+  // Tarjetas de héroe: icono de ataque de su clase, color, nombre, clase y nivel.
+  // Las plazas libres salen como huecos «Esperando…» hasta MAX_PLAYERS.
+  const cards = msg.players.map((p) => {
     const li = document.createElement('li');
-    if (!p.connected) li.className = 'off';
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.style.background = PLAYER_COLORS[p.colorIndex].hex;
+    li.className = 'hero' + (p.connected ? '' : ' off');
+    li.style.setProperty('--pc', PLAYER_COLORS[p.colorIndex].hex);
+    const ico = document.createElement('img');
+    ico.className = 'hero-ico';
+    ico.alt = '';
+    ico.src = `/assets/ui/btn-attack-${p.cls}.png`;
+    const txt = document.createElement('div');
+    txt.className = 'hero-txt';
+    const name = document.createElement('b');
+    name.textContent = p.name;
     const cls = document.createElement('span');
-    cls.className = 'cls';
-    cls.textContent = CLASSES[p.cls]?.label ?? p.cls;
-    li.append(chip, ` ${p.name} `, cls, p.level > 1 ? ` · Nv ${p.level}` : '');
+    cls.textContent = (CLASSES[p.cls]?.label ?? p.cls) + (p.level > 1 ? ` · Nv ${p.level}` : '');
+    txt.append(name, cls);
+    li.append(ico, txt);
     return li;
-  }));
+  });
+  for (let i = msg.players.length; i < msg.maxPlayers; i++) {
+    const li = document.createElement('li');
+    li.className = 'hero empty';
+    li.textContent = 'Esperando…';
+    cards.push(li);
+  }
+  $('players').replaceChildren(...cards);
+  $('start-btn').disabled = msg.players.length === 0;
   $('lobby').classList.toggle('hidden', gameState !== 'lobby');
   $('corner-join').classList.toggle('hidden', gameState === 'lobby');
   $('hud').classList.toggle('hidden', gameState === 'lobby');
@@ -150,6 +166,18 @@ window.addEventListener('keydown', (e) => {
   }
 });
 // Selector de dificultad (las opciones salen de shared/content.js).
+// El lobby se diseña a 1920×1080: lo escalamos para que quepa entero en cualquier pantalla.
+function fitLobby() {
+  const el = $('lobby-inner');
+  el.style.transform = '';
+  const k = Math.min(1.25, (innerWidth * 0.97) / el.offsetWidth, (innerHeight * 0.97) / el.offsetHeight);
+  el.style.transform = `scale(${k})`;
+}
+addEventListener('resize', fitLobby);
+new ResizeObserver(fitLobby).observe($('lobby-inner'));
+
+// Botón grande de empezar: lo mismo que pulsar Enter.
+$('start-btn').addEventListener('click', () => net.send(MSG.START));
 $('difficulty').replaceChildren(...Object.entries(DIFFICULTIES).map(([k, d]) => new Option(d.label, k)));
 $('difficulty').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'difficulty', value: e.target.value }));
 $('test').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'testMode', value: e.target.checked }));
