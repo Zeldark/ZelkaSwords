@@ -135,3 +135,32 @@ test('hay jefe en las salas de jefe y la última sala gana la partida', () => {
   g.tick(1 / 30);
   assert.equal(g.state, 'victory');
 });
+
+test('el escudo se gasta al mantenerlo, se rompe y luego se recarga', () => {
+  const { g, ps: [p] } = setup();
+  const S = COMBAT.shield;
+  // Mantener Bloquear hasta que se agote.
+  const holdS = S.max / S.drainPerS + 0.5;
+  for (let i = 0; i < holdS * 30; i++) { g.applyInput(p.token, { block: true }); g.tick(1 / 30); }
+  assert.ok(p.shieldBroken > 0, 'escudo roto');
+  assert.notEqual(p.act, 'block', 'roto no deja defender');
+  // Mientras está roto no se recarga ni se puede defender.
+  g.applyInput(p.token, { block: true }); g.tick(1 / 30);
+  assert.notEqual(p.act, 'block');
+  // Soltar: pasado el tiempo de rotura, se recarga entero.
+  g.applyInput(p.token, {});
+  for (let i = 0; i < (S.brokenS + S.regenDelayS + S.max / S.regenPerS + 1) * 30; i++) g.tick(1 / 30);
+  assert.equal(p.shield, S.max);
+  g.applyInput(p.token, { block: true }); g.tick(1 / 30);
+  assert.equal(p.act, 'block');
+});
+
+test('cada golpe parado gasta aguante del escudo, venga de donde venga', () => {
+  const { g, ps: [p] } = setup();
+  p.invuln = 0; p.r = 0;
+  g.applyInput(p.token, { block: true }); g.tick(1 / 30);
+  const before = p.shield;
+  g.damagePlayer(p, 10, { x: p.x, z: p.z - 1 });   // por detrás
+  assert.ok(p.hp > CLASSES.knight.hp - 10 * g.difficulty().dmg, 'para el golpe por detrás');
+  assert.ok(p.shield < before, 'gasta aguante');
+});

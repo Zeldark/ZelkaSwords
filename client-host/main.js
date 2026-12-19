@@ -271,6 +271,7 @@ function onEvent(ev, snap) {
       break;
     case 'hit': playSfx('hit', 0.4); break;
     case 'block': playSfx('block'); break;
+    case 'shieldBreak': playSfx('block', 1); playSfx('hit', 0.6); break;
     case 'shieldBlock': playSfx('block', 0.5); break;
     case 'bossAttack':
       if (ev.boss) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }

@@ -297,7 +297,8 @@ export class Game {
       connected: true, disconnectedAt: null,
       // Progresión (Fase 4)
       prog: freshProgress(progress), mult: statMultipliers(), waveXp: 0, dirty: false,
-      specialCd: 0, shadow: 0, shadowStrike: false, holdT: 0,   // holdT: segundos manteniendo Atacar (ataque cargado)
+      specialCd: 0, shadow: 0, shadowStrike: false, holdT: 0,
+      shield: COMBAT.shield.max, shieldBroken: 0, shieldIdle: 0,   // aguante del escudo (Defender)   // holdT: segundos manteniendo Atacar (ataque cargado)
     };
     if (back) { p.wallet = back.wallet; p.bought = back.bought; }
     this.recompute(p, true);
@@ -493,14 +494,14 @@ export class Game {
     if (hasShield(p)) { this.event('shielded', { id: p.id }); return false; }   // potenciador de escudo
     if (!from?.token) amount *= this.difficulty().dmg;   // golpes de esqueletos (no el fuego amigo)
     let blocked = false;
-    if (p.act === 'block' && from) {
-      const ang = Math.atan2(from.x - p.x, from.z - p.z);
-      if (Math.abs(angleDiff(ang, p.r)) <= (COMBAT.blockArcDeg * DEG) / 2) {
-        amount *= 1 - COMBAT.blockReduction;
-        blocked = true;
-        p.stats.blocks++;
-        this.event('block', { id: p.id });
-      }
+    // Escudo burbuja: para el golpe venga de donde venga, pero cada golpe gasta aguante.
+    if (p.act === 'block') {
+      const stopped = amount * COMBAT.blockReduction;
+      amount -= stopped;
+      blocked = true;
+      p.stats.blocks++;
+      this.event('block', { id: p.id });
+      this.drainShield(p, stopped * COMBAT.shield.hitCost);
     }
     p.hp = Math.max(0, p.hp - Math.round(amount));
     this.event('hurt', { id: p.id, amount: Math.round(amount) });
@@ -706,8 +707,19 @@ export class Game {
         this.castSpecial(p);
       }
 
-      // Bloquear: mientras se mantiene, si no estás haciendo otra cosa.
-      if (p.act !== 'dodge' && p.act !== 'attack') p.act = inp.block ? 'block' : null;
+      // Bloquear: mientras se mantiene, si no estás haciendo otra cosa y el escudo no está roto.
+      // Mantenerlo gasta aguante; soltarlo lo recarga (tras un instante).
+      const S = COMBAT.shield;
+      if (p.shieldBroken > 0) p.shieldBroken = Math.max(0, p.shieldBroken - dt);
+      const canBlock = inp.block && p.shieldBroken <= 0 && p.shield > 0;
+      if (p.act !== 'dodge' && p.act !== 'attack') p.act = canBlock ? 'block' : null;
+      if (p.act === 'block') {
+        p.shieldIdle = 0;
+        this.drainShield(p, S.drainPerS * dt);
+      } else if (p.shieldBroken <= 0) {
+        p.shieldIdle += dt;
+        if (p.shieldIdle >= S.regenDelayS) p.shield = Math.min(S.max, p.shield + S.regenPerS * dt);
+      }
 
       for (const k of PRESS_KEYS) p.buf[k] = Math.max(0, p.buf[k] - dt);
 
@@ -1405,6 +1417,9 @@ export class Game {
           p.holdT >= CHARGED.holdS ? 'charged' : p.holdT >= CHARGED.startS && 'charging'].filter(Boolean),
         level: p.prog.level,
         chain: p.chain || undefined,
+        // Escudo: aguante (0..1) mientras defiende y si está roto, para la burbuja de la tele.
+        shield: p.act === 'block' ? n(p.shield / COMBAT.shield.max) : undefined,
+        shieldBroken: p.shieldBroken > 0 || undefined,
         // Carga del ataque cargado (0..1) para el anillo de la tele.
         charge: p.holdT >= CHARGED.startS ? n(Math.min(1, (p.holdT - CHARGED.startS) / (CHARGED.holdS - CHARGED.startS))) : undefined,
       })),
@@ -1444,6 +1459,16 @@ export class Game {
   }
 
   // Lo que necesita saber cada móvil de su jugador.
+  // Gasta aguante del escudo; si se acaba, se rompe y no se puede defender durante un rato.
+  drainShield(p, amount) {
+    p.shield = Math.max(0, p.shield - amount);
+    if (p.shield <= 0 && p.shieldBroken <= 0) {
+      p.shieldBroken = COMBAT.shield.brokenS;
+      if (p.act === 'block') p.act = null;
+      this.event('shieldBreak', { id: p.id, name: p.name });
+    }
+  }
+
   padStatus(token) {
     const p = this.players.get(token);
     if (!p) return null;
@@ -1456,6 +1481,8 @@ export class Game {
       special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
       charged: CHARGED[p.cls]?.name,
       wallet: p.wallet ?? 0, shop: this.shopOpen(),
+      // Aguante del escudo en pasos de 5 % (para no mandar un mensaje cada fotograma).
+      shield: Math.round((p.shield / COMBAT.shield.max) * 20) / 20, shieldBroken: p.shieldBroken > 0,
     };
   }
 }

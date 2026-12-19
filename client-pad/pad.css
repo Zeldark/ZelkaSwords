@@ -99,6 +99,13 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 .special .ico { background-image: url('/assets/ui/icons/sp-knight.svg'); }
 .block { width: 30%; height: 30%; right: 45%; bottom: 40%; background: radial-gradient(circle at 35% 30%, #a3abb3, #545b62 70%); }
 .block .ico { background-image: url('/assets/ui/btn-block.png'); }
+/* Anillo de aguante del escudo alrededor de Bloquear (--sh de 0 a 1). */
+.block::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#6fc3ff calc(var(--sh, 1) * 360deg), rgba(255,255,255,0.12) 0);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 6px), #000 calc(100% - 5px)); }
+.block.broken { filter: grayscale(1) brightness(0.55); }
+.block.broken::after { background: #ff4d5e; animation: starPulse 0.6s ease-in-out infinite; }
 button.down, .act.down { transform: translateY(4px) scale(0.95); box-shadow: 0 2px 0 rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.45); filter: brightness(1.25); }
 .el.down { transform: scale(0.9); }
 #special-cd { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal;

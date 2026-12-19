@@ -131,6 +131,11 @@ function updateProgress(st) {
   $('special-name').textContent = st.special ?? 'Especial';
   document.querySelector('.act.attack').dataset.charged = `⚡ ${st.charged ?? 'Ataque cargado'}: suelta`;
   $('special-cd').textContent = st.specialCd > 0 ? st.specialCd : '';
+  // Aguante del escudo: anillo alrededor del botón Bloquear; gris si está roto.
+  const blockBtn = document.querySelector('.act.block');
+  blockBtn.style.setProperty('--sh', st.shield ?? 1);
+  if (st.shieldBroken && !blockBtn.classList.contains('broken')) vibrate([40, 40, 80]);
+  blockBtn.classList.toggle('broken', !!st.shieldBroken);
   document.querySelector('.special').classList.toggle('shadow', !!st.shadow);
   if (!$('skills').classList.contains('hidden')) renderSkills();
   // Tienda: monedas y aviso cuando el mercader abre.

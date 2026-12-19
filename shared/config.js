@@ -76,7 +76,10 @@ export const COMBAT = {
   dodgeTime: 0.2,
   dodgeCd: 0.8,
   blockReduction: 0.8,    // daño que para el escudo si el golpe viene de delante
-  blockArcDeg: 150,
+  blockArcDeg: 150,        // (ya no se usa: el escudo es una burbuja que protege por todos lados)
+  // Escudo (Defender): aguante que se gasta mientras lo mantienes y con cada golpe parado;
+  // al soltar se recarga. Si llega a 0 se rompe y no puedes defenderte durante `brokenS`.
+  shield: { max: 100, drainPerS: 16, hitCost: 1.2, regenPerS: 35, regenDelayS: 0.5, brokenS: 3 },
   blockMoveFactor: 0.4,
   knockback: 0.6,         // empujón a un esqueleto golpeado
   reviveRange: 1.6,       // distancia para revivir a un aliado

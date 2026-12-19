@@ -153,7 +153,13 @@ function ensurePlayer(scene, p) {
   a.readyTag.position.y = 3.5;
   a.readyTag.scale.multiplyScalar(1.3);
   a.readyTag.visible = false;
-  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs, a.chargeRing, a.readyTag);
+  // Escudo (Defender): burbuja azul alrededor del personaje mientras defiende.
+  a.bubble = new THREE.Mesh(new THREE.SphereGeometry(1.05, 24, 16),
+    new THREE.MeshBasicMaterial({ color: '#6fc3ff', transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending }));
+  a.bubble.position.y = 0.9;
+  a.bubble.visible = false;
+  a.blinkT = 0;
+  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs, a.chargeRing, a.readyTag, a.bubble);
   players.set(p.id, a);
   return a;
 }
@@ -176,6 +182,23 @@ function updateChargeRing(av, charge, now) {
   av.chargeRing.scale.setScalar(pulse);
   av.chargeRing.material.color.set(ready ? (Math.floor(now / 120) % 2 ? '#ffffff' : '#ffd23f') : '#ffd23f');
   if (ready) av.readyTag.position.y = 3.5 + Math.sin(now / 150) * 0.12;
+}
+
+// Burbuja del escudo: fija mientras le queda bastante aguante; por debajo del 60 % parpadea,
+// y cuanto menos queda, más rápido (de 2 a 14 parpadeos por segundo). Se tiñe hacia rojo.
+function updateBubble(av, shield, dt) {
+  const on = shield !== undefined;
+  av.bubble.visible = on;
+  if (!on) return;
+  const low = Math.max(0, Math.min(1, (0.6 - shield) / 0.6));   // 0 = lleno, 1 = vacío
+  let alpha = 0.42;
+  if (low > 0) {
+    av.blinkT += dt * (2 + low * 12);
+    alpha = Math.sin(av.blinkT * Math.PI * 2) > 0 ? 0.45 : 0.08;
+  }
+  av.bubble.material.opacity = alpha;
+  av.bubble.material.color.setRGB(0.44 + low * 0.56, 0.76 - low * 0.4, 1 - low * 0.6);
+  av.bubble.scale.setScalar(0.92 + shield * 0.12);
 }
 
 function ensureEnemy(scene, e, room) {
@@ -277,6 +300,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     }
     statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
     updateChargeRing(av, pb.charge, now);
+    updateBubble(av, pb.shield, dt);
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
     else if (now >= av.lockUntil && !pb.down) av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
     // Desconectado: se oculta el modelo (los materiales se comparten entre clones, así que no
@@ -393,6 +417,12 @@ export function handleActorEvent(scene, ev, now) {
       break;
     case 'chainEnd':
       if (p) floatText(scene, `Racha x${ev.n} · +${ev.xp} XP`, '#ffd166', p.root.position.x, 2.9, p.root.position.z, 0.55);
+      break;
+    case 'shieldBreak':
+      if (p) {
+        floatText(scene, '¡Escudo roto!', '#ff8a96', p.root.position.x, 2.9, p.root.position.z, 0.75);
+        burst(p.root.position.x, 1.1, p.root.position.z, { count: 18, color: '#9fd8ff', speed: 5, up: 2, life: 0.45, size: 0.35 });
+      }
       break;
     case 'shielded':
       if (p) burst(p.root.position.x, 1.1, p.root.position.z, { count: 8, color: '#6fb7ff', speed: 3, up: 1, life: 0.3, size: 0.4 });
