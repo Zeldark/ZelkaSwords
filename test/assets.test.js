@@ -95,3 +95,13 @@ test('las piezas de escenario que usa la tele existen en assets/kaykit', async (
   assert.ok(files.length > 50);
   for (const f of files) assert.ok(fs.existsSync(new URL(`../assets/kaykit/${f}`, import.meta.url)), f);
 });
+
+test('cada clase tiene icono de ataque y de especial en el mando', async () => {
+  const { CLASSES } = await import('../shared/config.js');
+  const { existsSync } = await import('node:fs');
+  for (const cls of Object.keys(CLASSES)) {
+    for (const f of [`atk-${cls}.svg`, `sp-${cls}.svg`]) {
+      assert.ok(existsSync(new URL(`../assets/ui/icons/${f}`, import.meta.url)), f);
+    }
+  }
+});

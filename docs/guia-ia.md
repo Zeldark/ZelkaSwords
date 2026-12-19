@@ -128,9 +128,26 @@ Puedes pedir a ChatGPT: «Dame 10 términos de búsqueda en inglés para encontr
 
 ## Imágenes de la intro (4)
 
-Guárdalas en `assets/ui/` como `intro-1.jpg` … `intro-4.jpg` (horizontal 16:9, sin texto). Mientras no estén, la intro usa el fondo del menú con emojis. Mismo estilo que el logo y los fondos (cartoon, colores vivos, mazmorra medieval).
+Pásale primero a ChatGPT el bloque de estilo y luego pide las 4 imágenes **de una en una**. Guárdalas en `assets/ui/` como `intro-1.jpg` … `intro-4.jpg` (o mándaselas a Claude y las coloca él). Mientras no estén, la intro usa el fondo del menú con emojis.
 
-1. `intro-1.jpg`: «Ilustración cartoon 16:9, sin texto: un castillo medieval de noche en Nochevieja, un gran reloj en la torre marcando casi las 12, fuegos artificiales lejanos, nieve. Estilo juego de dibujos, colores vivos.»
-2. `intro-2.jpg`: «Ilustración cartoon 16:9, sin texto: un grupo de esqueletos simpáticos y torpes huyendo de noche con sacos llenos de uvas, uvas cayendo por el suelo y por sus costillas. Tono gracioso.»
-3. `intro-3.jpg`: «Ilustración cartoon 16:9, sin texto: un calendario gigante atascado en el 31 de diciembre, con una cara de agobio, y un caballero mirándolo con horror. Tono gracioso.»
-4. `intro-4.jpg`: «Ilustración cartoon 16:9, sin texto: cuatro héroes (caballero, bárbaro, maga y pícaro) en pose heroica a la entrada de una mazmorra, uno lleva una botella de cava en lugar de escudo. Colores vivos.»
+**Bloque de estilo (pegar una vez):**
+
+> Voy a pedirte 4 ilustraciones para la intro de un videojuego de fiesta llamado «Caos Elemental». Todas con el mismo estilo: cartoon 3D tipo juguete (personajes «chibi» cabezones, como figuras de plástico de colores), iluminación cálida de antorchas y luz azul de luna, colores vivos y saturados, tono gracioso. Formato horizontal 16:9 (1920×1080). Sin texto, sin letras, sin números, sin logotipos ni marcos. Deja la franja inferior (el 25 % de abajo) más oscura y sin nada importante, porque ahí irá el subtítulo.
+
+1. `intro-1.jpg` (texto: «31 de diciembre. Faltan unas horas para las campanadas…»):
+   > Imagen 1: un castillo medieval de noche en Nochevieja, nevando. En la torre principal, un gran reloj marca las 11 y pico. Fuegos artificiales lejanos en el cielo y guirnaldas de fiesta en las almenas. Ambiente tranquilo, de antes de la fiesta.
+2. `intro-2.jpg` (texto: «…y un ejército de esqueletos ha robado TODAS las uvas del reino.»):
+   > Imagen 2: un grupo de esqueletos chibi simpáticos y torpes huyendo a escondidas por el patio del castillo con sacos enormes llenos de uvas verdes. Uvas cayendo por el suelo y entre sus costillas; uno lleva un racimo en la cabeza como si fuera un gorro. Tono travieso y gracioso.
+3. `intro-3.jpg` (texto: «Sin uvas no hay año nuevo: os quedaríais en este año para siempre. Y en lunes.»):
+   > Imagen 3: un salón de banquete vacío y triste: 12 platitos sin uvas sobre la mesa y, en la pared, un calendario gigante atascado en «lunes 31», con una cara de agobio dibujada. Copas de cava sin servir y confeti en el suelo. Gracioso y un poco dramático.
+4. `intro-4.jpg` (texto: «Coged la espada. El cava no se va a enfriar solo.»):
+   > Imagen 4: cinco héroes chibi en pose heroica a la entrada de una mazmorra con antorchas: un caballero con espada y escudo, un bárbaro con un hacha enorme, una maga con un báculo de fuego, un pícaro encapuchado con dos dagas y una arquera con arco. Uno de ellos lleva una botella de cava como si fuera un arma. Épico pero gracioso.
+
+## Iconos de los botones del mando (opcional)
+
+El mando ya trae iconos dibujados para cada clase. Si quieres unos más bonitos, pídelos a ChatGPT y guárdalos en `assets/ui/` con estos nombres (el mando los usa en lugar de los dibujados en cuanto existen):
+
+> Pídeme iconos de botón de videojuego, PNG 512×512 con fondo transparente, objeto blanco y gris claro con contorno oscuro grueso y pequeños toques de color, estilo cartoon, centrado, sin texto, dejando un 10 % de margen en todos los lados (que no se corte nada).
+
+- Ataque: `btn-attack-knight.png` (espada), `btn-attack-barbarian.png` (hacha a dos manos), `btn-attack-mage.png` (báculo con orbe de fuego), `btn-attack-rogue.png` (dos dagas cruzadas), `btn-attack-ranger.png` (arco con flecha).
+- Habilidad especial: `btn-special-knight.png` (escudo embistiendo, Carga), `btn-special-barbarian.png` (torbellino, Torbellino), `btn-special-mage.png` (meteorito en llamas, Meteoro), `btn-special-rogue.png` (capucha con ojos en la sombra, Sombra), `btn-special-ranger.png` (flechas cayendo del cielo, Lluvia de flechas).

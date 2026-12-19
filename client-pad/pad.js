@@ -73,6 +73,7 @@ function handle(msg) {
       $('me').textContent = msg.name;
       $('pad').style.setProperty('--pc', PLAYER_COLORS[msg.colorIndex].hex);   // color del jugador en el mando
       $('lvl').title = CLASSES[msg.cls]?.label ?? '';
+      setClassIcons(msg.cls);
       $('pad-status').textContent = '';
       show('pad');
       vibrate(60);
@@ -140,6 +141,18 @@ function updateProgress(st) {
   if (!$('shop').classList.contains('hidden')) renderShop();
 }
 
+// Iconos de Atacar y Especial según la clase (assets/ui/icons/atk-<clase>.svg y sp-<clase>.svg).
+// Si existe un PNG hecho a mano (assets/ui/btn-attack-<clase>.png o btn-special-<clase>.png), se usa ese.
+function setClassIcons(cls) {
+  for (const [btn, svg, png] of [['attack', 'atk', 'btn-attack'], ['special', 'sp', 'btn-special']]) {
+    const ico = document.querySelector(`.act.${btn} .ico`);
+    ico.style.backgroundImage = `url('/assets/ui/icons/${svg}-${cls}.svg')`;
+    const img = new Image();
+    img.onload = () => { ico.style.backgroundImage = `url('${img.src}')`; };
+    img.src = `/assets/ui/${png}-${cls}.png`;
+  }
+}
+
 let lastShop = false;
 function renderShop() {
   const st = lastStatus;
@@ -151,6 +164,7 @@ function renderShop() {
   const rows = Object.entries(SHOP).map(([key, it]) => {
     const can = st.shop && (st.wallet ?? 0) >= it.price && !(key === 'heal' && st.hp >= st.maxHp);
     const row = skillRow(`${it.label} · ${it.price} 🪙`, it.desc, null, can, false);
+    row.querySelector('.pips').className = 'desc';   // descripción en texto normal, sin espaciado de puntos
     const b = row.querySelector('button');
     b.textContent = 'Comprar';
     b.replaceWith(b.cloneNode(true));   // sin el manejador de mejoras
