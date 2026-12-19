@@ -161,17 +161,16 @@ function renderShop() {
   $('shop-hint').textContent = st.shop
     ? '¡Tienda abierta! Compra antes de cruzar la reja (tu muñeco se queda quieto mientras miras).'
     : 'El mercader abre cuando limpiáis la sala. Ve juntando monedas.';
-  const rows = Object.entries(SHOP).map(([key, it]) => {
-    const can = st.shop && (st.wallet ?? 0) >= it.price && !(key === 'heal' && st.hp >= st.maxHp);
-    const row = skillRow(`${it.label} · ${it.price} 🪙`, it.desc, null, can, false);
-    row.querySelector('.pips').className = 'desc';   // descripción en texto normal, sin espaciado de puntos
-    const b = row.querySelector('button');
-    b.textContent = 'Comprar';
-    b.replaceWith(b.cloneNode(true));   // sin el manejador de mejoras
-    row.querySelector('button').addEventListener('click', () => { send(MSG.BUY, { item: key }); vibrate(30); });
-    return row;
+  const cards = Object.entries(SHOP).map(([key, it]) => {
+    const full = key === 'heal' && st.hp >= st.maxHp;
+    const can = st.shop && (st.wallet ?? 0) >= it.price && !full;
+    return makeCard({
+      img: `shop-${key}`, emoji: SHOP_EMOJI[key], title: it.label, desc: it.desc,
+      meter: `${it.price} 🪙`, button: full ? 'Vida llena' : 'Comprar', enabled: can,
+      onClick: () => { send(MSG.BUY, { item: key }); vibrate(30); },
+    });
   });
-  $('shop-list').replaceChildren(...rows);
+  $('shop-list').replaceChildren(...cards);
 }
 $('btn-shop').addEventListener('click', () => { $('shop').classList.remove('hidden'); renderShop(); });
 
@@ -194,28 +193,51 @@ function renderSkills() {
   $('skills-hint').textContent = st.canSpend
     ? 'Cada nivel da un punto. Gástalo aquí (ojo: mientras miras esto tu muñeco se queda quieto).'
     : 'Ahora no se puede mejorar.';
-  const rows = [];
-  for (const [key, s] of Object.entries(STATS)) {
+  const cards = Object.entries(STATS).map(([key, s]) => {
     const rank = st.skills?.[key] ?? 0;
-    rows.push(skillRow(`${s.label} +${Math.round(s.per * 100)} %`, '●'.repeat(rank) + '○'.repeat(s.max - rank),
-      key, rank < s.max && st.points > 0 && st.canSpend, rank >= s.max));
-  }
-  $('skills-list').replaceChildren(...rows);
+    const maxed = rank >= s.max;
+    return makeCard({
+      img: `upg-${key}`, emoji: STAT_LOOK[key]?.emoji, title: s.label,
+      desc: STAT_LOOK[key]?.desc(Math.round(s.per * 100)) ?? `+${Math.round(s.per * 100)} %`,
+      meter: '●'.repeat(rank) + '○'.repeat(s.max - rank), pips: true,
+      button: maxed ? 'Al máximo' : 'Mejorar ★', enabled: !maxed && st.points > 0 && st.canSpend, owned: maxed,
+      onClick: () => { send(MSG.SPEND, { skill: key }); vibrate(30); },
+    });
+  });
+  $('skills-list').replaceChildren(...cards);
 }
 
-function skillRow(title, detail, skill, enabled, owned) {
-  const row = document.createElement('div');
-  row.className = 'skill' + (owned ? ' owned' : '');
-  const text = document.createElement('div');
-  const t = document.createElement('div'); t.textContent = title;
-  const d = document.createElement('div'); d.className = 'pips'; d.textContent = detail;
-  text.append(t, d);
+// Aspecto de las cartas de mejoras y tienda. Si existe assets/ui/<img>.png (hecho con ChatGPT)
+// se usa ese dibujo; si no, el emoji.
+const STAT_LOOK = {
+  hp:       { emoji: '❤️', desc: (p) => `+${p} % de vida máxima` },
+  damage:   { emoji: '👊', desc: (p) => `+${p} % de daño` },
+  speed:    { emoji: '👟', desc: (p) => `+${p} % de velocidad` },
+  cooldown: { emoji: '⏳', desc: (p) => `−${p} % de espera en ataque, esquiva y especial` },
+};
+const SHOP_EMOJI = { heal: '🧪', maxhp: '🫀', sharpen: '🗡️', point: '📖' };
+const cardArt = {};   // nombre -> 'ok' | 'none' (para no pedir la imagen cada vez)
+function makeCard({ img, emoji, title, desc, meter, pips, button, enabled, owned, onClick }) {
+  const card = document.createElement('div');
+  card.className = 'card' + (owned ? ' owned' : '') + (enabled ? ' can' : '');
+  const art = document.createElement('div');
+  art.className = 'card-art';
+  art.textContent = emoji ?? '';
+  if (cardArt[img] !== 'none') {
+    const im = new Image();
+    im.onload = () => { cardArt[img] = 'ok'; art.textContent = ''; art.style.backgroundImage = `url('${im.src}')`; };
+    im.onerror = () => { cardArt[img] = 'none'; };
+    im.src = `/assets/ui/${img}.png`;
+  }
+  const t = document.createElement('b'); t.className = 'card-title'; t.textContent = title;
+  const d = document.createElement('span'); d.className = 'card-desc'; d.textContent = desc;
+  const m = document.createElement('span'); m.className = 'card-meter' + (pips ? ' pips' : ''); m.textContent = meter;
   const b = document.createElement('button');
-  b.textContent = owned ? '✓' : '+';
+  b.textContent = button;
   b.disabled = !enabled;
-  b.addEventListener('click', () => { send(MSG.SPEND, { skill }); vibrate(30); });
-  row.append(text, b);
-  return row;
+  b.addEventListener('click', onClick);
+  card.append(art, t, d, m, b);
+  return card;
 }
 
 $('btn-skills').addEventListener('click', () => { $('skills').classList.remove('hidden'); renderSkills(); });
