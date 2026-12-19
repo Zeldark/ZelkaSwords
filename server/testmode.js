@@ -101,6 +101,22 @@ function dangerZone(game, p) {
   return game.zones.find((z) => z.left < 1.2 && inZone(z, p.x, p.z, 0.8)) ?? null;
 }
 
+// Hacia dónde huir de una zona: al hueco seguro más cercano, al centro del donut, o lejos del centro.
+function escapeDir(z, p) {
+  if (z.holes?.length) {
+    const h = z.holes.reduce((m, o) => (Math.hypot(o.x - p.x, o.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? o : m));
+    return [h.x - p.x, h.z - p.z];
+  }
+  if (z.shape === 'ring' && Math.hypot(p.x - z.x, p.z - z.z) < (z.r0 + z.r) / 2) return [z.x - p.x, z.z - p.z];
+  if (z.shape === 'line') {
+    // Perpendicular a la línea, hacia el lado en el que ya está.
+    const side = (p.x - z.x) * Math.cos(z.ang) - (p.z - z.z) * Math.sin(z.ang);
+    const s = side >= 0 ? 1 : -1;
+    return [Math.cos(z.ang) * s, -Math.sin(z.ang) * s];
+  }
+  return [p.x - z.x, p.z - z.z];
+}
+
 // En la Hoguera: gasta los puntos, compra algo si le llega y, tras un rato, cruza la reja.
 function campInput(game, p, m) {
   const keys = Object.keys(STATS);
@@ -153,8 +169,8 @@ function decide(game, p, m) {
   // 1) Zona roja: salir rodando.
   const zone = dangerZone(game, p);
   if (zone) {
-    const away = worldToStick(p.x - zone.x, p.z - zone.z);
-    return { ...IDLE, ...away, dodge: p.dodgeCd <= 0 };
+    const away = worldToStick(...escapeDir(zone, p));
+    return { ...IDLE, ...away, dodge: p.dodgeCd <= 0 && !zone.holes };
   }
 
   // 2) Revivir a un compañero caído si no hay enemigos encima.

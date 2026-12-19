@@ -311,13 +311,24 @@ export class Game {
       z.left -= dt;
       if (z.left > 0) continue;
       const owner = this.enemies.find((e) => e.id === z.owner) ?? { x: z.x, z: z.z };
+      // Charco que se queda: tras el golpe, quema poco a poco mientras dure.
+      if (z.fired) {
+        z.linger -= dt; z.tick -= dt;
+        if (z.tick <= 0) {
+          z.tick = z.tickS;
+          for (const p of this.alivePlayers()) if (inZone(z, p.x, p.z, 0)) this.damagePlayer(p, z.tickDamage, owner);
+        }
+        continue;
+      }
+      if (z.linger) { z.fired = true; z.tick = z.tickS; }
       if (z.damage) {
         for (const p of this.alivePlayers()) if (inZone(z, p.x, p.z)) this.damagePlayer(p, z.damage, owner);
       }
       const n = (v) => (v == null ? undefined : +v.toFixed(2));
-      this.event('zoneHit', { shape: z.shape, x: n(z.x), z: n(z.z), r: n(z.r), ang: n(z.ang), len: n(z.len), w: n(z.w) });
+      this.event('zoneHit', { shape: z.shape, x: n(z.x), z: n(z.z), r: n(z.r), r0: n(z.r0), s: n(z.s), ang: n(z.ang), len: n(z.len), w: n(z.w),
+        holes: z.holes });
     }
-    this.zones = this.zones.filter((z) => z.left > 0);
+    this.zones = this.zones.filter((z) => z.left > 0 || z.linger > 0);
   }
 
   // Debilidades de los jefes: x2 con su elemento débil, /2 con el que resiste.
@@ -1537,7 +1548,7 @@ export class Game {
       // Zonas rojas: `left` y `total` en segundos para dibujarlas llenándose.
       zones: this.zones.map((z) => ({
         id: z.id, shape: z.shape, x: n(z.x), z: n(z.z), r: z.r, ang: z.ang != null ? n(z.ang) : undefined,
-        len: z.len, w: z.w, left: n(Math.max(0, z.left)), total: z.total,
+        len: z.len, w: z.w, r0: z.r0, s: z.s, holes: z.holes, show: z.show, burn: z.fired || undefined, left: n(Math.max(0, z.left)), total: z.total,
       })),
       pickups: this.pickups.map((it) => ({ id: it.id, kind: it.kind, x: n(it.x), z: n(it.z), blink: it.life < 3 || undefined })),
       breakables: this.breakables.map((b) => ({ id: b.id, kind: b.kind, x: n(b.x), z: n(b.z) })),

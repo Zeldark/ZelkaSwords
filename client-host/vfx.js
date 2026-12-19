@@ -270,10 +270,36 @@ function makeZone(z) {
   const g = new THREE.Group();
   g.position.set(z.x, 0.06, z.z);
   let edge, fill;
-  if (z.shape === 'circle') {
-    edge = new THREE.Mesh(new THREE.RingGeometry(z.r - 0.12, z.r, 48), zoneEdgeMat);
-    fill = new THREE.Mesh(new THREE.CircleGeometry(z.r, 48), zoneFillMat);
-    edge.rotation.x = fill.rotation.x = -Math.PI / 2;   // tumbados en el suelo
+  const flat = (m) => { m.rotation.x = -Math.PI / 2; return m; };   // tumbado en el suelo
+  if (z.shape === 'circle' && z.holes?.length) {
+    // Refugio: toda la sala roja con huecos. El relleno se va oscureciendo (no crece).
+    const shape = new THREE.Shape(); shape.absarc(0, 0, z.r, 0, Math.PI * 2);
+    // Al tumbar el plano, la y del dibujo pasa a ser -z del suelo.
+    for (const h of z.holes) { const p = new THREE.Path(); p.absarc(h.x - z.x, -(h.z - z.z), h.r, 0, Math.PI * 2, true); shape.holes.push(p); }
+    fill = flat(new THREE.Mesh(new THREE.ShapeGeometry(shape, 48), zoneFillMat.clone()));
+    edge = new THREE.Group();
+    for (const h of z.holes) {
+      // Borde dorado en los huecos: aquí se está a salvo.
+      const ring = flat(new THREE.Mesh(new THREE.RingGeometry(h.r - 0.15, h.r + 0.05, 40), new THREE.MeshBasicMaterial({ color: '#ffe08a', transparent: true, opacity: 0.95, depthWrite: false })));
+      ring.position.set(h.x - z.x, 0.01, h.z - z.z);
+      edge.add(ring);
+    }
+    g.userData.fade = true;
+  } else if (z.shape === 'circle') {
+    edge = flat(new THREE.Mesh(new THREE.RingGeometry(z.r - 0.12, z.r, 48), zoneEdgeMat));
+    fill = flat(new THREE.Mesh(new THREE.CircleGeometry(z.r, 48), zoneFillMat));
+  } else if (z.shape === 'ring') {
+    // Donut u onda: dos bordes y relleno que se va oscureciendo.
+    edge = new THREE.Group();
+    edge.add(flat(new THREE.Mesh(new THREE.RingGeometry(z.r - 0.12, z.r, 56), zoneEdgeMat)));
+    edge.add(flat(new THREE.Mesh(new THREE.RingGeometry(z.r0, z.r0 + 0.12, 56), zoneEdgeMat)));
+    fill = flat(new THREE.Mesh(new THREE.RingGeometry(z.r0, z.r, 56), zoneFillMat.clone()));
+    g.userData.fade = true;
+  } else if (z.shape === 'rect') {
+    // Casilla del tablero
+    const plane = () => new THREE.PlaneGeometry(z.s, z.s);
+    edge = flat(new THREE.LineSegments(new THREE.EdgesGeometry(plane()), new THREE.LineBasicMaterial({ color: '#ff3b3b' })));
+    fill = flat(new THREE.Mesh(plane(), zoneFillMat));
   } else {
     // Línea: el plano va de y=0 a y=len y, girado 90°, apunta a +z; el grupo lo orienta a `ang`.
     const plane = () => new THREE.PlaneGeometry(z.w, z.len).translate(0, z.len / 2, 0);
@@ -291,13 +317,23 @@ function makeZone(z) {
 export function updateZones(zones = [], age = 0) {
   if (!scene) return;
   const live = new Set();
+  const t = performance.now() / 1000;
   for (const z of zones) {
     live.add(z.id);
     let m = zoneMeshes.get(z.id);
     if (!m) { m = makeZone(z); scene.add(m); zoneMeshes.set(z.id, m); }
-    const k = Math.min(1, Math.max(0.02, 1 - (z.left - age) / z.total));
-    if (z.shape === 'circle') m.userData.fill.scale.setScalar(k);
-    else m.userData.fill.scale.set(1, k, 1);
+    // Zonas en cadena (aguja, ondas, cruz): solo se ven en su último tramo, así se nota el orden.
+    m.visible = !z.show || z.burn || z.left - age <= z.show;
+    const k = Math.min(1, Math.max(0.02, 1 - (z.left - age) / (z.show ?? z.total)));
+    const fill = m.userData.fill;
+    if (z.burn) {
+      // Charco ya activo: lleno y palpitando
+      fill.scale.setScalar(1);
+      if (!m.userData.burnMat) { m.userData.burnMat = zoneFillMat.clone(); fill.material = m.userData.burnMat; }
+      m.userData.burnMat.opacity = 0.45 + Math.sin(t * 6) * 0.12;
+    } else if (m.userData.fade) fill.material.opacity = 0.1 + 0.4 * k;
+    else if (z.shape === 'circle' || z.shape === 'rect') fill.scale.setScalar(k);
+    else fill.scale.set(1, k, 1);
   }
   for (const [id, m] of zoneMeshes) if (!live.has(id)) { scene.remove(m); zoneMeshes.delete(id); }
 }
@@ -305,6 +341,26 @@ export function updateZones(zones = [], age = 0) {
 // Golpe de una zona.
 export function zoneHitFx(ev) {
   if (!scene) return;
+  if (ev.holes) {
+    // Refugio: la sala entera revienta
+    for (let i = 0; i < 14; i++) {
+      const ang = Math.random() * Math.PI * 2, d = Math.random() * ev.r;
+      burst(ev.x + Math.sin(ang) * d, 0.4, ev.z + Math.cos(ang) * d, { count: 6, color: '#ffb38a', speed: 3, up: 3, life: 0.5 });
+    }
+    return;
+  }
+  if (ev.shape === 'ring') {
+    flatRing(ev.x, ev.z, ev.r0, '#ff7b54', { grow: (ev.r - ev.r0) * 1.2, life: 0.4, width: 0.4 });
+    for (let i = 0; i < 16; i++) {
+      const ang = (i / 16) * Math.PI * 2, d = (ev.r + ev.r0) / 2;
+      burst(ev.x + Math.sin(ang) * d, 0.4, ev.z + Math.cos(ang) * d, { count: 3, color: '#ffb38a', speed: 2, up: 2, life: 0.4 });
+    }
+    return;
+  }
+  if (ev.shape === 'rect') {
+    burst(ev.x, 0.4, ev.z, { count: 8, color: '#ff9ad6', speed: 2.5, up: 3, life: 0.45, spread: ev.s * 0.4 });
+    return;
+  }
   if (ev.shape === 'circle') {
     flatRing(ev.x, ev.z, ev.r * 0.3, '#ff7b54', { grow: ev.r * 1.4, life: 0.4, width: 0.35 });
     burst(ev.x, 0.4, ev.z, { count: Math.min(60, 10 + ev.r * 6), color: '#ffb38a', speed: ev.r * 1.6, up: 2, life: 0.5, spread: ev.r * 0.5 });

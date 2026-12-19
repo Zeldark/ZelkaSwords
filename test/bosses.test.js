@@ -101,7 +101,8 @@ test('Resaca eterna levanta esqueletos caídos', () => {
   g.enemies = g.enemies.filter((e) => e.hp > 0);
   assert.equal(g.fallen.length, 3);
   b.enraged = true; b.form = 1; b.abilityCd = 99;   // forma 2: ya puede levantar caídos
-  g.random = () => 0.99;   // revive
+  const list = [...b.bossDef.attacks, ...b.bossDef.forms[0].attacks];
+  g.random = () => (list.indexOf('revive') + 0.5) / list.length;   // elige revive
   startAbility(g, b, p);
   assert.equal(b.cast.id, 'revive');
   ticks(g, ABILITIES.revive.telegraphS + 0.1);
