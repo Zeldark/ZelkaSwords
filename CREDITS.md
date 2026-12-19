@@ -60,3 +60,7 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 
 - [Three.js](https://threejs.org) (MIT)
 - [Express](https://expressjs.com) (MIT), [ws](https://github.com/websockets/ws) (MIT), [qrcode](https://github.com/soldair/node-qrcode) (MIT)
+
+## Voz del narrador
+
+- assets/audio/voz/: narrador generado por Miguel con ElevenLabs (voz «Gael», modelo v4) para uso en esta fiesta.
