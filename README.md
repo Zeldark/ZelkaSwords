@@ -108,6 +108,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `join` | `{ mode: 'continue' \| 'new', name?, cls? }` |
 | móvil → servidor | `input` | `{ seq, mx, my, attack, dodge, block, special }` con `mx`, `my` en [-1, 1] |
 | móvil → servidor | `emote` | `{ emote: 'dance' \| 'taunt' \| 'fart' \| 'love' }`: burla que se ve y se oye en la tele (`EMOTES` en content.js) |
+| móvil → servidor | `retry` | `{}`: tras perder, cualquier jugador repite la sala desde el móvil (como Enter en el PC) |
 | móvil → servidor | `buy` | `{ item: 'heal' \| 'maxhp' \| 'sharpen' \| 'phoenix' }`: compra en la tienda del mercader (solo en la Hoguera; precios en `SHOP`) |
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |

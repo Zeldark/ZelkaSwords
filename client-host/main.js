@@ -552,7 +552,7 @@ function showSummary(msg) {
     return card;
   });
   $('summary-cards').replaceChildren(...cards);
-  $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter para reintentar la sala';
+  $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter (o Reintentar en el móvil) para repetir la sala';
   $('summary').classList.remove('hidden');
   speak($('summary-sub').textContent, { interrupt: true, say: ending });
 }
