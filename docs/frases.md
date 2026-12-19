@@ -1,4 +1,4 @@
-# Frases de Caos Elemental
+# Frases de Caos en Nochevieja
 
 Están en `shared/content.js` (LINES y AWARDS). `{name}` es el nombre del jugador.
 

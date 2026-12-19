@@ -1,6 +1,6 @@
 # La Noche de las Uvas Robadas
 
-Historia en tono de humor de Caos Elemental. Se edita en `shared/content.js` (STORY); esto es una copia para leer.
+Historia en tono de humor de Caos en Nochevieja. Se edita en `shared/content.js` (STORY); esto es una copia para leer.
 
 ## Intro (carteles al empezar)
 
