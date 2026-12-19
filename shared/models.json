@@ -101,6 +101,18 @@
       "animSet": "skeleton",
       "scale": 1.8
     },
+    "boss_final_king": {
+      "file": "/assets/chibi/Skeleton_King.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 2.3
+    },
+    "boss_final_demon": {
+      "file": "/assets/chibi/Skeleton_Demon.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 2.7
+    },
     "skeleton_boss": {
       "file": "skeletons/Skeleton_Warrior.glb",
       "right": "weapons/sword_E.gltf",

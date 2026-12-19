@@ -81,6 +81,7 @@ export function startAbility(game, e, target) {
 
 // Ataques que puede usar ahora (los de fase 2 solo con la mitad de vida).
 function abilityList(e) {
+  if (e.bossDef?.forms) return [...e.bossDef.attacks, ...(e.form ? e.bossDef.forms[e.form - 1].attacks : [])];
   if (e.bossDef) return [...e.bossDef.attacks, ...(e.enraged ? e.bossDef.phase2Attacks ?? [] : [])];
   return ENEMIES[e.type].abilities ?? [];
 }

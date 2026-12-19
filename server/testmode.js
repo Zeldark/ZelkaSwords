@@ -48,6 +48,11 @@ export function runTestCommand(game, cmd, arg) {
     case 'points':   // X: +3 puntos de mejora y +20 monedas a cada persona (para probar mejoras y tienda)
       for (const p of game.players.values()) if (!p.bot) { p.prog.skillPoints += 3; p.wallet = (p.wallet ?? 0) + 20; }
       return true;
+    case 'hurtboss': {  // K: quita al jefe un 30 % de su vida (para ver sus fases sin pelear tanto)
+      const b = game.enemies.find((e) => e.boss && e.hp > 0);
+      if (b) game.damageEnemy(b, Math.ceil(b.maxHp * 0.3), null);
+      return true;
+    }
     case 'event': {  // E: pasa al siguiente evento sorpresa de la sala (y al final, ninguno)
       const keys = [null, ...Object.keys(ROOM_EVENTS.list)];
       game.roomEvent = keys[(keys.indexOf(game.roomEvent) + 1) % keys.length];

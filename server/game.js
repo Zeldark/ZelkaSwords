@@ -6,7 +6,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
@@ -213,6 +213,25 @@ export class Game {
     this.spawnTimer = 0;
     this.phase = 'fighting';
     this.event('wave', { wave: w.wave, boss: !!w.boss, room: this.room, n: this.waveIdx + 1, of: this.roomDef.waves.length });
+  }
+
+  // El jefazo cambia de forma: otro modelo (e.type), nombre y ataques. Mientras se transforma
+  // se queda quieto, no recibe daño, se borran sus zonas y aparta a quien tenga pegado.
+  evolveBoss(e) {
+    const f = e.bossDef.forms[e.form ?? 0];
+    e.form = (e.form ?? 0) + 1;
+    e.type = f.model;
+    e.name = f.name;
+    e.enraged = true;
+    e.cast = null; e.spin = 0;
+    e.state = 'spawn'; e.timer = BOSS_EVOLVE_S;
+    e.abilityCd = BOSS_EVOLVE_S + 0.8;
+    this.zones = this.zones.filter((z) => z.owner !== e.id);
+    for (const p of this.activePlayers()) {
+      const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
+      if (d < BOSS_PUSH_R) this.moveWithin(p, (dx / d) * (BOSS_PUSH_R - d), (dz / d) * (BOSS_PUSH_R - d), PLAYER.radius);
+    }
+    this.event('bossEvolve', { id: e.id, name: f.name, line: f.line, form: e.form, x: e.x, z: e.z, s: BOSS_EVOLVE_S });
   }
 
   // `at`: posición fija (invocados y revividos) y `hpFactor` para empezar con menos vida.
@@ -635,8 +654,12 @@ export class Game {
     }
     e.hp -= amount;
     if (attacker) { attacker.stats.damage += amount; if (!silent) addChain(this, attacker); }
+    // Jefe con varias formas (el jefazo): al bajar de cada umbral se transforma.
+    const forms = e.bossDef?.forms;
+    const next = forms?.[e.form ?? 0];
+    if (next && e.hp > 0 && e.hp <= e.maxHp * next.at) this.evolveBoss(e);
     // Fase 2 del jefe a mitad de vida.
-    if (e.bossDef && !e.enraged && e.hp > 0 && e.hp <= e.maxHp / 2) {
+    else if (e.bossDef && !forms && !e.enraged && e.hp > 0 && e.hp <= e.maxHp / 2) {
       e.enraged = true;
       e.abilityCd = Math.min(e.abilityCd, 1);
       this.event('bossPhase', { id: e.id, name: e.name, line: e.bossDef.phaseLine });
@@ -1504,6 +1527,8 @@ export class Game {
         fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind',
           e.spin > 0 && 'spin', e.cast && 'cast', e.ethereal && 'ethereal'].filter(Boolean),
         phase2: e.enraged || undefined,
+        form: e.form || undefined,           // forma del jefazo (1 y 2 = transformado)
+        forms: e.bossDef?.forms ? e.bossDef.forms.length + 1 : undefined,
       })),
       // Zonas rojas: `left` y `total` en segundos para dibujarlas llenándose.
       zones: this.zones.map((z) => ({

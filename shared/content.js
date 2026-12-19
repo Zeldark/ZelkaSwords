@@ -83,6 +83,14 @@ export const BOSSES = [
     attacks: ['spin', 'quake', 'charge'],
     phase2Attacks: ['bells', 'revive'],
     phaseLine: '¡Este año no se acaba sin mí!',
+    // Tres fases: al bajar de cada umbral de vida (`at`, fracción) se transforma en otro modelo,
+    // con más ataques. Sustituye a la fase 2 normal (la de mitad de vida).
+    forms: [
+      { at: 0.66, model: 'boss_final_king', name: 'El Rey de la Resaca', attacks: ['bells', 'revive'],
+        line: '¿Creíais que era solo un hueso? ¡Soy el REY de la resaca!' },
+      { at: 0.33, model: 'boss_final_demon', name: 'El Demonio de las Doce', attacks: ['bells', 'revive', 'ray', 'summon'],
+        line: '¡Se acabó la broma! ¡Que suenen las doce… en vuestro funeral!' },
+    ],
   },
 ];
 

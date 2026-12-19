@@ -224,6 +224,15 @@ function updateBubble(av, shield, dt) {
 
 function ensureEnemy(scene, e, room) {
   let a = enemies.get(e.id);
+  // El jefazo cambia de forma (otro modelo): se quita el viejo y se crea el nuevo en su sitio.
+  if (a && a.key !== e.type) {
+    scene.remove(a.root);
+    enemies.delete(e.id);
+    const b = ensureEnemy(scene, e, room);
+    b.root.position.copy(a.root.position);
+    b.root.rotation.copy(a.root.rotation);
+    return b;
+  }
   if (a) return a;
   // El aspecto depende de la zona de la sala (esqueletos chibi, limos…).
   a = makeActor(scene, e.type, { kind: 'enemy', boss: e.boss, initialAnim: 'spawn' },
