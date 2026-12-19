@@ -184,6 +184,27 @@ function updateChargeRing(av, charge, now) {
   if (ready) av.readyTag.position.y = 3.5 + Math.sin(now / 150) * 0.12;
 }
 
+// Voltereta al esquivar: el pack de animaciones no trae una, así que giramos el modelo una
+// vuelta entera hacia delante (sobre su cintura) mientras dura, con un pequeño salto.
+const ROLL_MS = 380, ROLL_PIVOT = 0.65;
+function updateRoll(av, now) {
+  if (!av.model) return;
+  av.model.rotation.order = 'YXZ';   // primero hacia dónde mira, luego la voltereta sobre su eje
+  const k = av.rollStart ? (now - av.rollStart) / ROLL_MS : 1;
+  if (k >= 1) {
+    if (av.rollStart) { av.model.rotation.x = 0; av.model.position.set(0, 0, 0); av.rollStart = 0; }
+    return;
+  }
+  const e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;   // suave al empezar y al acabar
+  const th = e * Math.PI * 2;
+  av.model.rotation.x = th;
+  // Girar alrededor de la cintura (no de los pies) y un saltito.
+  av.model.position.y = ROLL_PIVOT - ROLL_PIVOT * Math.cos(th) + Math.sin(k * Math.PI) * 0.25;
+  const back = -ROLL_PIVOT * Math.sin(th);   // compensa que la cabeza se adelanta al girar
+  av.model.position.x = back * Math.sin(av.model.rotation.y);
+  av.model.position.z = back * Math.cos(av.model.rotation.y);
+}
+
 // Burbuja del escudo: fija mientras le queda bastante aguante; por debajo del 60 % parpadea,
 // y cuanto menos queda, más rápido (de 2 a 14 parpadeos por segundo). Se tiñe hacia rojo.
 function updateBubble(av, shield, dt) {
@@ -300,6 +321,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     }
     statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
     updateChargeRing(av, pb.charge, now);
+    updateRoll(av, now);
     updateBubble(av, pb.shield, dt);
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
     else if (now >= av.lockUntil && !pb.down) av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
@@ -382,7 +404,7 @@ export function handleActorEvent(scene, ev, now) {
         if (!ranged) swingArc(p.root.position.x, p.root.position.z, p.model?.rotation.y ?? 0, ev.combo, p.key === 'barbarian');
       }
       break;
-    case 'dodge': if (p) playOnce(p, 'dodge', now); break;
+    case 'dodge': if (p) { playOnce(p, 'dodge', now); p.rollStart = now; } break;
     case 'hurt':
       if (p && !ev.dot) { punch(p, 0.7); shake(0.12); }
       if (p) {
