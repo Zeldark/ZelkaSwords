@@ -1,4 +1,4 @@
-# Caos Elemental (ZelkaSwords)
+# Caos en Nochevieja (ZelkaSwords)
 
 Juego cooperativo local de acción isométrica 3D con espadas y magia elemental (combinar elementos), para jugar en una fiesta. La pantalla del juego es el navegador del PC conectado a la tele y cada jugador usa **su móvil como mando**: escanea un QR y se abre una web, sin instalar nada.
 

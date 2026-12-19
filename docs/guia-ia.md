@@ -132,7 +132,7 @@ Pásale primero a ChatGPT el bloque de estilo y luego pide las 4 imágenes **de 
 
 **Bloque de estilo (pegar una vez):**
 
-> Voy a pedirte 4 ilustraciones para la intro de un videojuego de fiesta llamado «Caos Elemental». Todas con el mismo estilo: cartoon 3D tipo juguete (personajes «chibi» cabezones, como figuras de plástico de colores), iluminación cálida de antorchas y luz azul de luna, colores vivos y saturados, tono gracioso. Formato horizontal 16:9 (1920×1080). Sin texto, sin letras, sin números, sin logotipos ni marcos. Deja la franja inferior (el 25 % de abajo) más oscura y sin nada importante, porque ahí irá el subtítulo.
+> Voy a pedirte 4 ilustraciones para la intro de un videojuego de fiesta llamado «Caos en Nochevieja». Todas con el mismo estilo: cartoon 3D tipo juguete (personajes «chibi» cabezones, como figuras de plástico de colores), iluminación cálida de antorchas y luz azul de luna, colores vivos y saturados, tono gracioso. Formato horizontal 16:9 (1920×1080). Sin texto, sin letras, sin números, sin logotipos ni marcos. Deja la franja inferior (el 25 % de abajo) más oscura y sin nada importante, porque ahí irá el subtítulo.
 
 1. `intro-1.jpg` (texto: «31 de diciembre. Faltan unas horas para las campanadas…»):
    > Imagen 1: un castillo medieval de noche en Nochevieja, nevando. En la torre principal, un gran reloj marca las 11 y pico. Fuegos artificiales lejanos en el cielo y guirnaldas de fiesta en las almenas. Ambiente tranquilo, de antes de la fiesta.
