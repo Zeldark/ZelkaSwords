@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
-import { unlockAudio, playSfx, playMusic, toggleMute, speak } from './sfx.js';
+import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
+import { VOICE_GENERIC } from '/shared/voice.js';
 import { createScene, updateTorches, ensureRooms, ambientOf } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { updateLoot } from './loot.js';
@@ -221,7 +222,7 @@ function onEvent(ev, snap) {
     }
     case 'buy': playSfx('levelUp', 0.35); toast(`🛒 ${ev.name} compra ${ev.label}`); break;
     case 'roomEnter':
-      if (!$('intro').classList.contains('hidden')) { window.speechSynthesis?.cancel(); introRun++; }
+      if (!$('intro').classList.contains('hidden')) { stopVoice(); introRun++; }
       introTimers.forEach(clearTimeout);
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
@@ -284,7 +285,7 @@ function onEvent(ev, snap) {
     case 'levelUp': playSfx('levelUp', 0.6); toast(`⭐ ${ev.name} sube a nivel ${ev.level}`); break;
     case 'unspent': {
       const who = ev.names.length === 1 ? `${ev.names[0]}, tienes` : `${ev.names.slice(0, -1).join(', ')} y ${ev.names.at(-1)}, tenéis`;
-      narrate(`${who} puntos sin gastar: pulsa la ★ del mando para mejorar.`, '⭐ Mejoras');
+      narrate(`${who} puntos sin gastar: pulsa la ★ del mando para mejorar.`, '⭐ Mejoras', VOICE_GENERIC.points);
       break;
     }
     case 'special':
@@ -315,12 +316,12 @@ function onEvent(ev, snap) {
       playSfx('bossRoar');
       shake(0.4);
       banner('🍇 ¡Queda una uva!', 'Todos contra todos: el último en pie se la come', 3500);
-      narrate('¡Solo queda una uva! Todos contra todos: el último en pie se la come.');
+      narrate(VOICE_GENERIC.lastGrape);
       break;
     case 'grapeWin':
       playSfx('levelUp');
       banner(`🍇 ${ev.name} se come la última uva`, '¡Que empiece el año!', 3500);
-      speak(`${ev.name} se come la última uva`, { interrupt: true });
+      speak(`${ev.name} se come la última uva`, { interrupt: true, say: VOICE_GENERIC.grapeWin });
       break;
     case 'down': playSfx('playerDown'); toast(pick(LINES.fall).replace('{name}', ev.name)); break;
     case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
@@ -357,13 +358,14 @@ function updateHud(snap) {
 // ---------- Historia ----------
 // Narrador: un cuadro abajo con la frase de la sala o del jefe.
 let narrateTimer = 0;
-function narrate(text, who = 'Narrador') {
+// say: lo que dice la voz si es distinto del texto (para no decir nombres de jugadores).
+function narrate(text, who = 'Narrador', say = null) {
   if (!text) return;
   $('narrator-who').textContent = who;
   $('narrator-text').textContent = text;
   $('narrator').classList.remove('hidden');
   // Los jefes hablan con voz grave; el narrador, normal.
-  speak(text, { who: who === 'Narrador' || who.startsWith('⭐') ? 'narrator' : 'boss' });
+  speak(text, { who: who === 'Narrador' || who.startsWith('⭐') ? 'narrator' : 'boss', say });
   clearTimeout(narrateTimer);
   narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), 6500);
 }
@@ -395,7 +397,7 @@ function showIntro() {
   $('narrator').classList.add('hidden');
   $('intro-title').textContent = STORY.title;
   $('intro').classList.remove('hidden');
-  window.speechSynthesis?.cancel();
+  stopVoice();
   const card = async (i) => {
     if (run !== introRun) return;
     if (i >= STORY.intro.length) return endIntro();
@@ -420,7 +422,7 @@ function endIntro(skipped = false) {
   if ($('intro').classList.contains('hidden')) return;
   introRun++;
   introTimers.forEach(clearTimeout);
-  if (skipped) window.speechSynthesis?.cancel();
+  if (skipped) stopVoice();
   $('intro').classList.add('hidden');
   net.send(MSG.INTRO_DONE);
   narrate(STORY.rooms[0]);
@@ -433,9 +435,10 @@ function showSummary(msg) {
   const win = msg.result === 'victory';
   playSfx(win ? 'levelUp' : 'playerDown');
   $('summary-title').textContent = win ? '¡Feliz año nuevo, héroes!' : '¡Habéis caído!';
+  const ending = win ? STORY.victory : pick(STORY.gameover);   // lo que dice la voz
   $('summary-sub').textContent = win
-    ? (msg.grape ? `🍇 ${msg.grape} se come la última uva. ` : '') + STORY.victory
-    : `${pick(STORY.gameover)} (llegasteis a ${ROOMS[msg.room].name}, sala ${msg.room + 1})`;
+    ? (msg.grape ? `🍇 ${msg.grape} se come la última uva. ` : '') + ending
+    : `${ending} (llegasteis a ${ROOMS[msg.room].name}, sala ${msg.room + 1})`;
   // Premios: el que más tiene de cada cosa (si es más de 0), agrupados por jugador.
   const awardsOf = new Map();
   for (const a of AWARDS) {
@@ -471,7 +474,7 @@ function showSummary(msg) {
   $('summary-cards').replaceChildren(...cards);
   $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter para reintentar la sala';
   $('summary').classList.remove('hidden');
-  speak($('summary-sub').textContent, { interrupt: true });
+  speak($('summary-sub').textContent, { interrupt: true, say: ending });
 }
 
 // ---------- Interpolación y bucle ----------

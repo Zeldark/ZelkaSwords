@@ -11,7 +11,8 @@
     "start": "node server/index.js",
     "bots": "node scripts/bots.mjs",
     "inspect-glb": "node scripts/inspect-glb.mjs",
-    "test": "node --test test/*.test.js"
+    "test": "node --test test/*.test.js",
+    "voz": "node scripts/voz.mjs"
   },
   "dependencies": {
     "express": "^5.1.0",

@@ -2,6 +2,7 @@
 // Si más adelante metes sonidos de Kenney o freesound en assets/audio/sfx-<nombre>.mp3
 // (por ejemplo sfx-hit.mp3), se usan esos en lugar del sintetizado.
 // Y la música: assets/audio/music-lobby.mp3 y music-battle.mp3 (Pixabay Music).
+import { voiceLines } from '/shared/voice.js';
 
 let ctx = null;
 const files = new Map(); // nombre -> AudioBuffer | null
@@ -116,7 +117,7 @@ export function toggleMute() {
   muted = !muted;
   if (ctx) muted ? ctx.suspend() : ctx.resume();
   for (const el of Object.values(music)) el.muted = muted;
-  if (muted) window.speechSynthesis?.cancel();
+  if (muted) stopVoice();
   return muted;
 }
 
@@ -145,11 +146,61 @@ function duck(on) {
   for (const el of Object.values(music)) el.volume = on ? 0.12 : 0.35;
 }
 
+// ---------- Voz grabada ----------
+// Si existe assets/audio/voz/<id>.<ext> para una frase de shared/voice.js, suena el audio en vez
+// de la voz del navegador. Las frases grabadas van en cola, una detrás de otra.
+const voiceById = new Map(voiceLines().map((l) => [l.text, l.id]));   // texto -> id
+const voiceFiles = fetch('/api/voice').then((r) => r.json()).catch(() => []).then((list) => {
+  const m = new Map();
+  for (const f of list) { const id = f.replace(/\.[^.]+$/, ''); if (!m.has(id) || f.endsWith('.mp3')) m.set(id, f); }
+  return m;
+});
+let recorded = new Map();
+voiceFiles.then((m) => { recorded = m; });
+let voiceQueue = [];      // [{ file, onend }]
+let voiceAudio = null;    // el que suena ahora
+
+function playNextRecorded() {
+  if (voiceAudio || !voiceQueue.length) return;
+  const { file, onend } = voiceQueue.shift();
+  const a = new Audio(`/assets/audio/voz/${encodeURIComponent(file)}`);
+  voiceAudio = a;
+  speaking++; duck(true);
+  const done = () => {
+    if (voiceAudio !== a) return;
+    voiceAudio = null;
+    speaking = Math.max(0, speaking - 1); if (!speaking) duck(false);
+    onend?.();
+    playNextRecorded();
+  };
+  a.addEventListener('ended', done);
+  a.addEventListener('error', done);
+  a.play().catch(done);
+}
+
+// Corta lo que se esté diciendo (voz grabada y del navegador).
+export function stopVoice() {
+  voiceQueue = [];
+  if (voiceAudio) { const a = voiceAudio; voiceAudio = null; a.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
+  window.speechSynthesis?.cancel();
+}
+
 // who: 'narrator' (voz normal) o 'boss' (más grave y lenta). interrupt: corta lo que estuviera diciendo.
 // onend: se llama al terminar (o enseguida si no hay voz). Devuelve si va a hablar.
-export function speak(text, { who = 'narrator', interrupt = false, onend = null } = {}) {
-  if (!text || muted || !window.speechSynthesis || !voice) { return false; }
-  if (interrupt) speechSynthesis.cancel();
+// say: lo que se dice si es distinto de lo que sale en pantalla (frases con nombres de jugadores).
+export function speak(text, { who = 'narrator', interrupt = false, onend = null, say = null } = {}) {
+  const spoken = say ?? text;
+  if (!spoken || muted) return false;
+  const id = voiceById.get(spoken);
+  if (id && recorded.has(id)) {
+    if (interrupt) stopVoice();
+    voiceQueue.push({ file: recorded.get(id), onend });
+    playNextRecorded();
+    return true;
+  }
+  if (!window.speechSynthesis || !voice) return false;
+  if (interrupt) stopVoice();
+  text = spoken;
   // Símbolos que se ven en pantalla, dichos con palabras.
   const said = text.replace(/★|⭐/gu, 'estrella').replace(/[⚔👑⚠]/gu, '').replace(/…/g, '...');
   const u = new SpeechSynthesisUtterance(said);

@@ -36,6 +36,12 @@ app.get('/api/audio', (_req, res) => {
   try { files = fs.readdirSync(path.join(ROOT, 'assets', 'audio')).filter((f) => f.endsWith('.mp3')); } catch {}
   res.json(files);
 });
+// Audios de la voz propia del narrador (assets/audio/voz/<id>.mp3…; lista en shared/voice.js).
+app.get('/api/voice', (_req, res) => {
+  let files = [];
+  try { files = fs.readdirSync(path.join(ROOT, 'assets', 'audio', 'voz')).filter((f) => /\.(mp3|m4a|wav|ogg)$/i.test(f)); } catch {}
+  res.json(files);
+});
 app.use('/vendor/three', express.static(path.join(ROOT, 'node_modules', 'three')));
 
 const server = http.createServer(app);

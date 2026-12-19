@@ -1,0 +1,3 @@
+Aquí van los audios con la voz del narrador y de los jefes.
+La lista de frases y el nombre de cada archivo está en docs/voz.md.
+Si falta un audio, el juego dice esa frase con la voz del navegador.
