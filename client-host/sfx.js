@@ -28,6 +28,7 @@ async function tryLoad(name) {
 
 export function playSfx(name, volume = 0.5) {
   if (!ctx) return;
+  if (speaking) volume *= 0.45;   // mientras habla el narrador, los golpes suenan más bajo
   const buf = files.get(name);
   if (buf) {
     const src = ctx.createBufferSource();
@@ -143,7 +144,7 @@ if (window.speechSynthesis) {
 let speaking = 0;
 // Baja la música mientras habla alguien, para que se entienda.
 function duck(on) {
-  for (const el of Object.values(music)) el.volume = on ? 0.12 : 0.35;
+  for (const el of Object.values(music)) el.volume = on ? 0.06 : 0.35;
 }
 
 // ---------- Voz grabada ----------
@@ -162,10 +163,11 @@ let voiceAudio = null;    // el que suena ahora
 
 function playNextRecorded() {
   if (voiceAudio || !voiceQueue.length) return;
-  const { file, onend } = voiceQueue.shift();
+  const { file, onend, onstart } = voiceQueue.shift();
   const a = new Audio(`/assets/audio/voz/${encodeURIComponent(file)}`);
   voiceAudio = a;
   speaking++; duck(true);
+  onstart?.();
   const done = () => {
     if (voiceAudio !== a) return;
     voiceAudio = null;
@@ -188,13 +190,13 @@ export function stopVoice() {
 // who: 'narrator' (voz normal) o 'boss' (más grave y lenta). interrupt: corta lo que estuviera diciendo.
 // onend: se llama al terminar (o enseguida si no hay voz). Devuelve si va a hablar.
 // say: lo que se dice si es distinto de lo que sale en pantalla (frases con nombres de jugadores).
-export function speak(text, { who = 'narrator', interrupt = false, onend = null, say = null } = {}) {
+export function speak(text, { who = 'narrator', interrupt = false, onend = null, onstart = null, say = null } = {}) {
   const spoken = say ?? text;
   if (!spoken || muted) return false;
   const id = voiceById.get(spoken);
   if (id && recorded.has(id)) {
     if (interrupt) stopVoice();
-    voiceQueue.push({ file: recorded.get(id), onend });
+    voiceQueue.push({ file: recorded.get(id), onend, onstart });
     playNextRecorded();
     return true;
   }
@@ -209,7 +211,7 @@ export function speak(text, { who = 'narrator', interrupt = false, onend = null,
   u.rate = who === 'boss' ? 0.9 : 1.05;
   u.pitch = who === 'boss' ? 0.5 : 1;
   u.volume = 1;
-  u.onstart = () => { speaking++; duck(true); };
+  u.onstart = () => { speaking++; duck(true); onstart?.(); };
   u.onend = u.onerror = () => { speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); onend?.(); };
   speechSynthesis.speak(u);
   return true;

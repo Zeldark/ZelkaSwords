@@ -112,7 +112,7 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
-| PC → servidor | `intro_done` | `{}` la intro ha terminado o se ha saltado (Escape): arranca la primera oleada |
+| PC → servidor | `intro_done` | `{}` la intro o la frase del narrador al entrar en una sala ha terminado (o se ha saltado con Escape): llega la primera oleada (`WAVE.afterTalkS` después; como mucho `WAVE.talkMaxS`) |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` o `{ key: 'difficulty', value: 'normal' \| 'dificil' \| 'locura' }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
 | PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'act' \| 'goto' \| 'bot' \| 'nobots' \| 'points' \| 'event', room? }` atajos del modo prueba (solo si está activo; con `act`, `room` es el acto; con `goto`, `'boss'` o `'camp'`) |
 | PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
