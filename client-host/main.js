@@ -408,8 +408,8 @@ function updateHud(snap) {
   document.body.classList.toggle('boss-fight', !!boss);   // viñeta roja que late (host.css)
   if (boss) {
     lastBossName = boss.name;
-    $('boss-name').textContent = boss.forms ? `${boss.name} · Fase ${(boss.form ?? 0) + 1}/${boss.forms}`
-      : boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
+    // El jefazo no dice cuántas fases tiene (sorpresa): solo su nombre, que cambia al transformarse.
+    $('boss-name').textContent = boss.forms ? boss.name : boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
     $('boss-fill').style.width = `${(100 * boss.hp) / boss.maxHp}%`;
     $('boss-bar').classList.toggle('phase2', !!boss.phase2);
   }
