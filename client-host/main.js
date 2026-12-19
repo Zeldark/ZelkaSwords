@@ -153,7 +153,8 @@ window.addEventListener('keydown', (e) => {
   if (k === 'p' && gameState === 'playing') net.send(MSG.PAUSE);
   // Atajos del modo prueba (el servidor los ignora si no está activo).
   if (testMode) {
-    if (/^[1-9]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'room', room: Number(e.key) - 1 });
+    if (/^[1-7]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'act', room: Number(e.key) - 1 });
+    if (k === 'j' || k === 'h') net.send(MSG.TEST, { cmd: 'goto', room: k === 'h' ? 'camp' : 'boss' });
     const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points', e: 'event' }[k];
     if (cmd) net.send(MSG.TEST, { cmd });
   }
@@ -226,7 +227,7 @@ function onEvent(ev, snap) {
     case 'start':
       playSfx('start');
       playMusic('battle');
-      banner(ROOMS[snap.room].name, `Sala ${snap.room + 1} de ${snap.roomCount}`);
+      banner(ROOMS[snap.room].name, ROOMS[snap.room].label);
       narrate(STORY.rooms[snap.room]);
       break;
     case 'intro': showIntro(); break;
@@ -238,22 +239,34 @@ function onEvent(ev, snap) {
         toast(pick(LINES.boss));   // el nombre sale en grande en la presentación (bossIntro)
         if (boss && STORY.bossIntro[boss.name]) narrate(STORY.bossIntro[boss.name], boss.name);
       } else {
-        banner(`Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.wave));
+        banner(ev.of ? `Oleada ${ev.n} de ${ev.of}` : `Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.n ?? ev.wave));
       }
       break;
     case 'waveCleared': banner('¡Oleada superada!', 'Respirad un momento…', 2000); break;
     case 'roomCleared': {
       // Si acaba de caer el jefe, espera a que termine la cámara lenta del golpe final.
       const wait = Math.max(0, (bossCam?.until ?? 0) - performance.now());
-      setTimeout(() => { playMusic('battle'); playSfx('levelUp'); banner('¡Sala despejada!', 'Recuperáis algo de vida. 🛒 El mercader abre: pulsad 🪙 en el móvil', 3500); }, wait);
+      const wasBoss = ROOMS[ev.room]?.kind === 'boss';
+      setTimeout(() => {
+        playMusic('battle'); playSfx('levelUp');
+        if (wasBoss && ev.room + 1 < ROOMS.length) banner('¡Jefe derrotado!', 'Cruzad la reja: la Hoguera os espera 🔥', 3500);
+        else banner('¡Sala despejada!', 'Recuperáis algo de vida. Seguid hacia la reja', 3000);
+      }, wait);
       break;
     }
     case 'buy': playSfx('levelUp', 0.35); toast(`🛒 ${ev.name} compra ${ev.label}`); break;
+    case 'camp':
+      playMusic('lobby');
+      setTimeout(() => banner('🔥 La Hoguera', 'Comprad 🪙 y mejorad ★ en el móvil. Cruzad la reja cuando estéis listos', 5000), 2600);
+      break;
+    case 'potion': playSfx('levelUp', 0.3); toast(`🧪 ${snap?.players.get(ev.id)?.name ?? 'Alguien'} se bebe su poción`); break;
+    case 'phoenix': playSfx('levelUp'); toast(`🪶 ¡${ev.name} renace de sus cenizas!`); break;
     case 'roomEnter':
       if (!$('intro').classList.contains('hidden')) { stopVoice(); introRun++; }
       introTimers.forEach(clearTimeout);
       $('intro').classList.add('hidden');
-      banner(ROOMS[ev.room].name, `Sala ${ev.room + 1} de ${snap.roomCount}`);
+      banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
+      if (ROOMS[ev.room].kind !== 'camp') playMusic('battle');
       narrate(STORY.rooms[ev.room]);
       // Evento sorpresa: se anuncia después del nombre de la sala.
       if (ev.roomEvent) {
@@ -365,8 +378,11 @@ function updateHud(snap) {
   $('paused').classList.toggle('hidden', !snap.paused);
   if (snap.state === 'lobby') return;
   const alive = snap.enemies.size;
-  let text = `${snap.roomName} · Sala ${snap.room + 1}/${snap.roomCount}`;
-  if (snap.wave) text += ` · Oleada ${snap.wave}`;
+  const R = ROOMS[snap.room];
+  let text = `${snap.roomName} · ${R?.label ?? ''}`;
+  const waveN = R?.waves.indexOf(snap.wave) ?? -1;
+  if (R?.kind === 'waves' && waveN >= 0) text += ` · Oleada ${waveN + 1}/${R.waves.length}`;
+  if (snap.phase === 'camp') text = `🔥 La Hoguera · ${R?.label ?? ''} · Comprad y mejorad en el móvil`;
   if (snap.phase === 'fighting') text += ` · ☠ ${alive}`;
   if (snap.phase === 'finale') text = `🍇 Última uva · Todos contra todos · ${Math.ceil(snap.phaseTimer)} s`;
   if (snap.phase === 'intermission') text += ` · Siguiente oleada en ${Math.ceil(snap.phaseTimer)}`;

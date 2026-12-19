@@ -31,10 +31,10 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 
 - **Joystick**: moverse. **Atacar**: golpe hacia donde miras. **Bloquear** (mantener): para el 80 % del daño que viene de delante, pero vas más lento. **Esquivar**: un salto rápido en el que no te pueden dar.
 - Los esqueletos avisan antes de golpear con un **círculo rojo** bajo los pies: es el momento de esquivar o bloquear.
-- **Jefes** (salas 3, 6 y 9): Huesitos el Portero, La Archimaga de las Campanadas y El Último Hueso del Año. Antes de cada ataque especial el suelo se marca en **rojo** y se va llenando: sal de ahí o esquiva en el último momento (bloquear mirando al jefe también ayuda). A mitad de vida se enfadan (barra morada): van más rápido y estrenan ataque. Cada jefe es **débil** a un elemento (combos con él hacen el doble, sale "¡Débil!") y resiste otro.
+- **Jefes** (uno al final de cada zona y el jefazo final): Huesitos el Portero, El Rey Champiñón, La Archimaga de las Campanadas, El Yeti Cuñado, Belcebú del Cotillón, Tragauvas el Dragón y El Último Hueso del Año. Antes de cada ataque especial el suelo se marca en **rojo** y se va llenando: sal de ahí o esquiva en el último momento (bloquear mirando al jefe también ayuda). A mitad de vida se enfadan (barra morada): van más rápido y estrenan ataque.
 - **Esqueleto élite** (salas avanzadas): grande, con espada de jefe; hace un pisotón en círculo y lanza un abanico de bolas de fuego y hielo.
 - **Tipos de esqueleto**: esbirro (persigue y pega), guerrero (más duro), **berserker** (dos espadas, muy rápido y frágil), **tanque** (escudo grande: de frente casi no le haces nada, rodéalo o usa un combo), **arquero** (ballesta, se queda lejos) y **mago elemental** (bolas de fuego que te queman o de hielo que te ralentizan; bloquéalas y no te pasa nada).
-- **Salas encadenadas**: cada sala tiene una o dos oleadas. Al limpiarla se abre la reja del norte; cuando todos la cruzáis, empieza la sala siguiente. Hay 9 salas, con jefe en la 3, la 6 y la 9.
+- **Campaña** (`ACTS` en shared/content.js): 6 zonas de 3 salas con 3 oleadas cada una, la sala del jefe (con otro aspecto) y la **Hoguera**, y al final el jefazo. Al limpiar una sala se abre la reja del norte; cuando todos la cruzáis, empieza la siguiente. Los enemigos salen en sitios al azar, lejos de los jugadores, y cada zona los trae más numerosos y duros (`ACT_SCALE`). La tienda y los puntos solo se usan en la Hoguera, y lo comprado dura hasta la siguiente.
 - **Caído**: si te quedas sin vida, un aliado tiene que quedarse a tu lado 3 segundos para levantarte (verás un anillo verde llenándose). Al limpiar una sala, todos los caídos se levantan.
 - Si caéis todos, sale el resumen. **Enter** repite la sala en la que estabais.
 - La vida de cada uno se ve en su móvil, y el móvil vibra cuando te dan.
@@ -46,7 +46,7 @@ Si el puerto 3000 está ocupado, el servidor usa el siguiente libre y el QR se a
 ## Modo prueba (para probarlo solo)
 
 Marca **Modo prueba** en el lobby y únete con un móvil. Teclas en el PC:
-**1-9** ir a esa sala (la 3, 6 y 9 tienen jefe) · **N** acabar la oleada · **G** invencible ·
+**1-7** ir al principio de esa zona (7 = jefazo final) · **J** jefe de la zona · **H** Hoguera de la zona · **N** acabar la oleada · **G** invencible ·
 **B** añadir un bot compañero (pelea y te levanta si caes) · **V** quitar bots · **X** +3 puntos de mejora.
 Mientras está activo no se guarda el progreso. Lógica en `server/testmode.js`.
 
@@ -108,13 +108,13 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | móvil → servidor | `join` | `{ mode: 'continue' \| 'new', name?, cls? }` |
 | móvil → servidor | `input` | `{ seq, mx, my, attack, dodge, block, special }` con `mx`, `my` en [-1, 1] |
 | móvil → servidor | `emote` | `{ emote: 'dance' \| 'taunt' \| 'fart' \| 'love' }`: burla que se ve y se oye en la tele (`EMOTES` en content.js) |
-| móvil → servidor | `buy` | `{ item: 'heal' \| 'maxhp' \| 'sharpen' \| 'point' }`: compra en la tienda del mercader (con la sala limpia; precios en `SHOP`) |
+| móvil → servidor | `buy` | `{ item: 'heal' \| 'maxhp' \| 'sharpen' \| 'phoenix' }`: compra en la tienda del mercader (solo en la Hoguera; precios en `SHOP`) |
 | móvil → servidor | `spend` | `{ skill: 'hp' \| 'damage' \| 'speed' \| 'cooldown' \| 'combo:<clave>' }`: gasta un punto (solo fuera de combate) |
 | móvil → servidor | `element` | `{ el: 'fire' \| 'ice' \| 'lightning' \| 'earth' }`: añade un elemento a la cola (máx. 2) |
 | PC → servidor | `start` | `{}` el anfitrión pulsa Enter: empieza, o repite la sala tras perder |
 | PC → servidor | `intro_done` | `{}` la intro ha terminado o se ha saltado (Escape): arranca la primera oleada |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` o `{ key: 'difficulty', value: 'normal' \| 'dificil' \| 'locura' }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
-| PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'bot' \| 'nobots' \| 'points' \| 'event', room? }` atajos del modo prueba (solo si está activo) |
+| PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'act' \| 'goto' \| 'bot' \| 'nobots' \| 'points' \| 'event', room? }` atajos del modo prueba (solo si está activo; con `act`, `room` es el acto; con `goto`, `'boss'` o `'camp'`) |
 | PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |

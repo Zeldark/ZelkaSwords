@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { CLASSES, ENEMIES, PLAYER } from '../shared/config.js';
 import { addXp, xpToNext, waveXp, buy, canBuy, STATS, LOCKED_COMBOS, SPECIALS } from '../shared/skills.js';
+import { ROOMS } from '../shared/content.js';
 
 function seeded() { let s = 5; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
 
@@ -70,9 +71,12 @@ test('al acabar la oleada todos ganan XP y el que mata gana más', () => {
   assert.ok(a.dirty, 'hay que guardarlo');
 });
 
-test('los puntos se gastan también en plena oleada, y la vida mejora al momento', () => {
+test('los puntos solo se gastan en la Hoguera (o en el lobby), y la vida mejora al momento', () => {
   const { g, p } = setup('knight', { skillPoints: 2 });
   g.phase = 'fighting';
+  assert.equal(g.spend('t', 'hp'), false, 'en plena oleada no');
+  g.resetRun(ROOMS.findIndex((r) => r.kind === 'camp'));
+  assert.equal(g.phase, 'camp');
   const before = p.maxHp;
   assert.ok(g.spend('t', 'hp'));
   assert.equal(p.maxHp, Math.round(CLASSES.knight.hp * (1 + STATS.hp.per)));

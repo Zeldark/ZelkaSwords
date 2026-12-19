@@ -11,7 +11,7 @@ export const MSG = {
   JOIN: 'join',          // { mode: 'continue' | 'new', name?: string, cls?: string }
   INPUT: 'input',        // { seq, mx, my, attack, dodge, block, special }  (mx, my en [-1, 1])
   ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }
-  BUY: 'buy',            // { item: 'heal' | 'maxhp' | 'sharpen' | 'point' }  compra en la tienda del mercader
+  BUY: 'buy',            // { item: 'heal' | 'maxhp' | 'sharpen' | 'phoenix' }  compra en la tienda (solo en la Hoguera)
   EMOTE: 'emote',        // { emote: 'dance' | 'taunt' | 'fart' | 'love' }  burla desde el móvil (EMOTES en content.js)
   SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'cooldown' | 'combo:<clave>' }  gasta un punto de mejora
 
@@ -20,7 +20,7 @@ export const MSG = {
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
   INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro: empieza la primera oleada
   SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat' | 'testMode', value: boolean } o { key: 'difficulty', value: 'normal' | 'dificil' | 'locura' }
-  TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'bot' | 'nobots' | 'points' | 'event', room? }  solo con el modo prueba activo
+  TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'act' | 'goto' | 'bot' | 'nobots' | 'points' | 'event', room? }  solo con el modo prueba activo
   SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan
 
   // --- Servidor -> móvil ---

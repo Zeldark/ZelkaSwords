@@ -16,14 +16,19 @@ Todo de **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), [itch.
 | KayKit Fantasy Weapons Bits 1.0 | `assets/kaykit/weapons/` |
 | KayKit Halloween Bits 1.0 | `assets/kaykit/halloween/` |
 | KayKit Holiday Bits 1.0 | `assets/kaykit/holiday/` (el zip no traía licencia; es un pack gratuito de KayKit, confirmar en itch.io) |
+| KayKit Forest Nature Pack 1.0 | `assets/kaykit/forest/` |
+| KayKit Medieval Hexagon Pack 1.0 | `assets/kaykit/medieval/` |
+| KayKit Resource Bits 1.0 | `assets/kaykit/resource/` |
+| KayKit Restaurant Bits 1.0 | `assets/kaykit/restaurant/` |
+| KayKit Furniture Bits 1.0 | `assets/kaykit/furniture/` |
 
 ### Otros modelos
 
 | Pack | Autor y licencia | Carpeta |
 | --- | --- | --- |
-| Chibi Skeletons v2.1 (13 de los 30) | **Chibi Skeletons by Sneznyj 3D ([sneznyj.com](https://sneznyj.com)), CC BY 4.0**. Hay que dar este crédito (`assets/chibi/LICENSE.txt`). | `assets/chibi/` |
+| Chibi Skeletons v2.1 (22 de los 30) | **Chibi Skeletons by Sneznyj 3D ([sneznyj.com](https://sneznyj.com)), CC BY 4.0**. Hay que dar este crédito (`assets/chibi/LICENSE.txt`). | `assets/chibi/` |
 | Cute Animated Monsters (limos) | **Quaternius** ([quaternius.com](https://quaternius.com)). El zip no traía licencia; Quaternius publica sus packs como CC0, confirmar en su web. | `assets/monsters/Slime_*.gltf` |
-| Ultimate Monsters (el dragón) | **Quaternius**, CC0 (`assets/monsters/LICENSE-Ultimate-Monsters.txt`) | `assets/monsters/Dragon.gltf` |
+| Ultimate Monsters (dragón, Rey Champiñón, Yeti y Belcebú) | **Quaternius**, CC0 (`assets/monsters/LICENSE-Ultimate-Monsters.txt`) | `assets/monsters/Dragon.gltf`, `MushroomKing.gltf`, `Yeti.gltf`, `Demon.gltf` |
 
 ## Sonido y música
 
