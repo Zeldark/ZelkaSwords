@@ -82,3 +82,19 @@ test('golpe final al jefe: cámara lenta y nombre de quien lo remató', () => {
   g.tick(0.1);
   assert.ok(Math.abs(g.time - t0 - 0.1 * SLOWMO.factor) < 1e-9);
 });
+
+test('las monedas son del grupo: al coger una, todos la reciben', async () => {
+  const { Game } = await import('../server/game.js');
+  const g = new Game();
+  const a = g.addPlayer('a', { name: 'A', cls: 'rogue' });
+  const b = g.addPlayer('b', { name: 'B', cls: 'mage' });
+  g.start();
+  g.breakables = []; g.roomEvent = null;
+  g.pickups = [{ id: 999, kind: 'coin', x: a.x, z: a.z, life: 10 }];
+  b.x = a.x + 6; b.z = a.z;
+  const wa = a.wallet, wb = b.wallet;
+  g.tick(1 / 30);
+  assert.equal(a.wallet - wa, 1);
+  assert.equal(b.wallet - wb, 1, 'la maga también la recibe aunque esté lejos');
+  assert.equal(a.stats.coins, 1);
+});

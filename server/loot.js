@@ -85,7 +85,10 @@ function applyPickup(game, p, it) {
   if (it.kind === 'coin') {
     // Lluvia de confeti (evento sorpresa): cada moneda vale más.
     const value = game.roomEventDef?.coinMult ?? 1;
-    p.stats.coins = (p.stats.coins ?? 0) + value; p.wallet = (p.wallet ?? 0) + value;
+    p.stats.coins = (p.stats.coins ?? 0) + value;   // para los premios: quién las ha ido a coger
+    // Las monedas son del grupo: cada jugador conectado recibe su valor en el monedero,
+    // así los de lejos (maga, arquero) no se quedan sin tienda frente a los de cuerpo a cuerpo.
+    for (const q of game.activePlayers()) q.wallet = (q.wallet ?? 0) + value;
   }
   else if (it.kind === 'potion') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.potionHeal));
   else if (it.kind === 'heart') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.heartHeal));
