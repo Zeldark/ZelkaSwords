@@ -329,6 +329,7 @@ function onEvent(ev, snap) {
       playSfx('bossRoar');
       setTimeout(() => { shake(0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.6);
       banner(`¡${ev.name}!`, ev.line, 3500);
+      speak(ev.line, { who: 'boss', interrupt: true });
       break;
     case 'bossPhase':
       playSfx('bossRoar');

@@ -53,14 +53,16 @@ Consejos:
 | 40 | `jefe-belcebu-del-cotillon.mp3` | Belcebú del Cotillón | Aparece el jefe | Matasuegras, gorritos y fuego eterno. ¡Esto sí es una fiesta! |
 | 41 | `jefe-tragauvas-el-dragon.mp3` | Tragauvas el Dragón | Aparece el jefe | ¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp! |
 | 42 | `jefe-el-ultimo-hueso-del-ano.mp3` | El Último Hueso del Año | Aparece el jefe | Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna! |
-| 43 | `evento-blackout.mp3` | Narrador | Evento sorpresa: ¡Apagón! | ¡Apagón! Alguien ha tocado los plomos. Solo se ve cerca de las antorchas. |
-| 44 | `evento-ice.mp3` | Narrador | Evento sorpresa: Suelo de hielo | Suelo de hielo Se ha derramado el cava y se ha congelado. Cuidado, que resbala. |
-| 45 | `evento-confetti.mp3` | Narrador | Evento sorpresa: Lluvia de confeti | Lluvia de confeti Hoy se tira la casa por la ventana: monedas dobles. |
-| 46 | `evento-drunk.mp3` | Narrador | Evento sorpresa: Esqueletos de fiesta | Esqueletos de fiesta Los esqueletos han empezado a brindar antes de tiempo. Van haciendo eses. |
-| 47 | `puntos.mp3` | Narrador | En la Hoguera, si alguien tiene puntos sin gastar | Hay puntos sin gastar: pulsad la estrella del mando para mejorar antes de seguir. |
-| 48 | `uva-ultima.mp3` | Narrador | Empieza la pelea por la última uva | ¡Solo queda una uva! Todos contra todos: el último en pie se la come. |
-| 49 | `uva-ganador.mp3` | Narrador | Alguien gana la última uva | ¡Ya tenemos dueño de la última uva! ¡Que empiece el año! |
-| 50 | `final-victoria.mp3` | Narrador | Resumen final: habéis ganado | Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo! |
-| 51 | `final-derrota-1.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen. |
-| 52 | `final-derrota-2.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Este año empezará sin vosotros. Y sin uvas. |
-| 53 | `final-derrota-3.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Tranquilos: los esqueletos tampoco saben contar hasta doce. |
+| 43 | `jefe-el-rey-de-la-resaca.mp3` | El Rey de la Resaca | El Último Hueso del Año se transforma | ¿Creíais que era solo un hueso? ¡Soy el REY de la resaca! |
+| 44 | `jefe-el-demonio-de-las-doce.mp3` | El Demonio de las Doce | El Último Hueso del Año se transforma | ¡Se acabó la broma! ¡Que suenen las doce… en vuestro funeral! |
+| 45 | `evento-blackout.mp3` | Narrador | Evento sorpresa: ¡Apagón! | ¡Apagón! Alguien ha tocado los plomos. Solo se ve cerca de las antorchas. |
+| 46 | `evento-ice.mp3` | Narrador | Evento sorpresa: Suelo de hielo | Suelo de hielo Se ha derramado el cava y se ha congelado. Cuidado, que resbala. |
+| 47 | `evento-confetti.mp3` | Narrador | Evento sorpresa: Lluvia de confeti | Lluvia de confeti Hoy se tira la casa por la ventana: monedas dobles. |
+| 48 | `evento-drunk.mp3` | Narrador | Evento sorpresa: Esqueletos de fiesta | Esqueletos de fiesta Los esqueletos han empezado a brindar antes de tiempo. Van haciendo eses. |
+| 49 | `puntos.mp3` | Narrador | En la Hoguera, si alguien tiene puntos sin gastar | Hay puntos sin gastar: pulsad la estrella del mando para mejorar antes de seguir. |
+| 50 | `uva-ultima.mp3` | Narrador | Empieza la pelea por la última uva | ¡Solo queda una uva! Todos contra todos: el último en pie se la come. |
+| 51 | `uva-ganador.mp3` | Narrador | Alguien gana la última uva | ¡Ya tenemos dueño de la última uva! ¡Que empiece el año! |
+| 52 | `final-victoria.mp3` | Narrador | Resumen final: habéis ganado | Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo! |
+| 53 | `final-derrota-1.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen. |
+| 54 | `final-derrota-2.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Este año empezará sin vosotros. Y sin uvas. |
+| 55 | `final-derrota-3.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Tranquilos: los esqueletos tampoco saben contar hasta doce. |
