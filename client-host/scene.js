@@ -195,8 +195,59 @@ const BIOMES = {
       'holiday/candycane_small.gltf', 'dungeon/plate_small.gltf', 'dungeon/coin_stack_small.gltf'],
     ambient: 'snow',
   },
+  // Bosque de día: tierra con hierba, valla de madera, árboles verdes y farolillos.
+  forest: {
+    floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
+    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
+    bg: '#6f9fc4', sky: '#fff4dc', ground: '#3d5a2c', hemiI: 1.15, sun: '#fff2d0', sunI: 2.0,
+    terrain: '#4f8a3c',
+    trees: ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'],
+    outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
+      'forest/Bush_2_C_Color1.gltf', 'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_A.gltf'],
+    floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
+    floorTint: '#b6dc8e',
+    clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Grass_1_A_Color1.gltf',
+      'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_B.gltf'],
+    ambient: 'fireflies',
+  },
+  // Montañas nevadas: suelo blanco, pinos y muñecos de nieve.
+  snow: {
+    floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
+    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
+    bg: '#9db4cc', sky: '#f0f6ff', ground: '#8090a8', hemiI: 1.2, sun: '#ffffff', sunI: 1.7,
+    terrain: '#eef3fa',
+    trees: ['holiday/christmas_tree.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'holiday/christmas_tree.gltf'],
+    outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_B.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf'],
+    floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
+    floorTint: '#f4f8ff',
+    clutter: ['holiday/snowball_pile.gltf', 'forest/Rock_1_A_Color1.gltf', 'holiday/candycane_small.gltf'],
+    ambient: 'snow',
+  },
+  // Pueblo en fiestas: adoquines, casas detrás de la valla y banderines.
+  town: {
+    floor: 'dungeon/floor_tile_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
+    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
+    bg: '#2a2440', sky: '#ffe2c0', ground: '#3a3040', hemiI: 1.0, sun: '#ffd8b0', sunI: 1.5,
+    terrain: '#7a8a5a',
+    trees: ['medieval/building_home_A_red.gltf', 'medieval/building_home_B_red.gltf', 'forest/Tree_1_A_Color1.gltf'],
+    treeScale: 3.2, treeStep: 3.4,
+    outside: ['medieval/barrel.gltf', 'medieval/sack.gltf', 'forest/Bush_1_A_Color1.gltf', 'medieval/crate_A_big.gltf'],
+    floorTint: '#e6cfa6',
+    clutter: ['medieval/sack.gltf', 'dungeon/coin.gltf', 'holiday/present_A_red.gltf', 'restaurant/crate_tomatoes.gltf'],
+    ambient: 'fireflies',
+  },
 };
+// Sala del jefazo final: el castillo, pero con suelo de piedra y todo en rojo.
+BIOMES.throne = { ...BIOMES.castle, floor: 'dungeon/floor_tile_large.gltf', floorChecker: null, floorTint: '#d8b8b0',
+  bg: '#200810', sky: '#ffc8b0', hemiI: 0.95, sunI: 1.3 };
+
 const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
+// Luz de cada sala: la de su zona, más roja en las salas de jefe y más cálida en la Hoguera.
+const LIGHT_BY_KIND = {
+  boss: { sky: '#ffb8a8', sun: '#ff9c80', sunI: 1.25, hemiI: 0.85 },
+  camp: { sky: '#ffd8a8', sun: '#ffc890' },
+};
+const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}) });
 export const ambientOf = (k) => biomeOf(k).ambient;
 
 // dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
@@ -217,7 +268,7 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
   }
-  setAmbience(scene, biomeOf(current), dim);
+  setAmbience(scene, ambienceOf(current), dim);
   assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
 }
 
@@ -300,7 +351,7 @@ async function buildRoom(room, k) {
   const { width, depth } = ARENA;
   const tile = 4 * DUNGEON_SCALE;                 // las baldosas grandes miden 4x4
   const halfW = width / 2, halfD = depth / 2;
-  const { theme } = ROOMS[k];
+  const { theme, kind } = ROOMS[k];
   const B = biomeOf(k);
   const hasNext = k + 1 < ROOMS.length;
   const jobs = [];
@@ -324,13 +375,19 @@ async function buildRoom(room, k) {
       // Variedad: algunas baldosas de los bordes cambian (rocas, rejillas), y el castillo va en tablero.
       const edge = Math.abs(x) > halfW - tile || Math.abs(z) > halfD - tile;
       let file = B.floor;
+      // Salas de jefe: baldosa de piedra rojiza en tablero, para que se note que es otra cosa.
+      if (kind === 'boss') {
+        const dark = (Math.round((x + halfW) / tile) + Math.round((z + halfD) / tile)) % 2;
+        P('dungeon/floor_tile_large.gltf', x, z, { rot: Math.floor(rand() * 4) * 90, tint: dark ? '#9a6a64' : '#c89a8a' });
+        continue;
+      }
       if (B.floorChecker && (Math.round((x + halfW) / tile) + Math.round((z + halfD) / tile)) % 2) file = B.floorChecker;
       else if (B.floorAlt && edge && rand() < 0.35) file = B.floorAlt[Math.floor(rand() * B.floorAlt.length)];
       P(file, x, z, { rot: Math.floor(rand() * 4) * 90, tint: B.floorTint });
     }
   }
   // Cachivaches por el suelo, lejos del centro para que no despisten en la pelea.
-  if (B.clutter) {
+  if (B.clutter && kind === 'waves') {
     for (let n = 0; n < 12; n++) {
       const x = (rand() * 2 - 1) * (halfW - 1), z = (rand() * 2 - 1) * (halfD - 1);
       if (Math.abs(x) < 5 && Math.abs(z) < 4) continue;
@@ -403,11 +460,15 @@ async function buildRoom(room, k) {
     }
     // Bosque alrededor, solo al oeste (detrás, visto desde la cámara) y bien separado de la valla
     // para no tapar a nadie. Al norte no: quedaría delante de la sala siguiente.
-    const trees = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf',
+    const trees = B.trees ?? ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf',
       'forest/Tree_4_A_Color1.gltf', 'halloween/tree_dead_large.gltf', 'halloween/tree_pine_orange_large.gltf'];
     const pick = (list) => list[Math.floor(rand() * list.length)];
-    for (let z = -halfD - 1; z < halfD + 1; z += 1.6) {
-      P(pick(trees), wallX - 2.6 - rand() * 2, z + rand() * 0.6, { scale: 1.4 + rand() * 0.5, rot: rand() * 360 });
+    for (let z = -halfD - 1; z < halfD + 1; z += B.treeStep ?? 1.6) {
+      const file = pick(trees);
+      // Las casas del pueblo van más grandes y mirando a la sala.
+      const big = file.startsWith('medieval/building');
+      P(file, wallX - (big ? 3.4 : 2.6) - rand() * 2, z + rand() * 0.6,
+        { scale: big ? (B.treeScale ?? 3) : 1.4 + rand() * 0.5, rot: big ? 90 : rand() * 360 });
     }
     // Matojos y piedras pegados a la valla.
     const small = ['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Grass_1_A_Color1.gltf',
@@ -434,7 +495,10 @@ async function buildRoom(room, k) {
     }
   }
 
-  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX);
+  // Ayudas para los temas: luz extra y objetos hechos a mano (la llama de la hoguera).
+  const light = (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base);
+  const add = (obj) => room.group.add(obj);
+  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, rand, B, k, hasNext });
   await Promise.all(jobs);
   mergeStatic(room);
 }
@@ -588,5 +652,174 @@ const THEMES = {
     P('holiday/carpet_round_large.gltf', -halfW + 2.2, 0, { y: 0.02 });
     P('holiday/snowman_A.gltf', -halfW + 0.8, halfD - 5, { rot: 60 });
     P('holiday/wreath.gltf', -6, wallZ + 0.3, { y: 1.0 });
+  },
+
+  // --- Mazmorra (sala nueva) ---
+  storage(P, halfW, halfD) {
+    const stuff = ['dungeon/barrel_large.gltf', 'dungeon/keg.gltf', 'dungeon/crates_stacked.gltf', 'dungeon/barrel_small_stack.gltf',
+      'dungeon/box_stacked.gltf', 'medieval/crate_A_big.gltf'];
+    let n = 0;
+    for (let x = -halfW + 0.8; x < halfW - 0.5; x += 1.5) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
+      P(stuff[n++ % stuff.length], x, -halfD + 0.7, { rot: n * 33 });
+    }
+    for (let z = -halfD + 2.2; z < halfD - 1; z += 1.8) P(stuff[n++ % stuff.length], -halfW + 0.7, z, { rot: n * 51 });
+    P('dungeon/bottle_A_brown.gltf', -halfW + 1.6, 1, { rot: 20 });
+  },
+
+  // --- Bosque de las setas ---
+  glade(P, halfW, halfD) {
+    P('resource/Wood_Log_Stack.gltf', -halfW + 1, -halfD + 1.2, { rot: 90 });
+    P('resource/Wood_Log_A.gltf', -halfW + 0.9, 1.5, { rot: 10 });
+    P('forest/Tree_Bare_1_A_Color1.gltf', halfW - 1.4, -halfD + 1.2, { scale: 1.2 });
+    P('forest/Rock_2_C_Color1.gltf', -halfW + 1, halfD - 2.5);
+    P('forest/Bush_2_C_Color1.gltf', halfW - 4, -halfD + 0.8);
+    P('forest/Bush_1_A_Color1.gltf', -halfW + 0.8, -2.2);
+  },
+  mushrooms(P, halfW, halfD) {
+    // No hay setas en los packs: calabazas teñidas de rojo con «tapa» blanca hacen de setas gordas.
+    const caps = ['halloween/pumpkin_orange.gltf', 'halloween/pumpkin_orange_small.gltf'];
+    let n = 0;
+    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.7) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
+      P(caps[n++ % 2], x, -halfD + 0.8, { rot: n * 40, tint: '#ff6a6a', scale: 1 + (n % 3) * 0.25 });
+    }
+    for (let z = -halfD + 2.5; z < halfD - 1; z += 2.2) P(caps[n++ % 2], -halfW + 0.8, z, { rot: n * 40, tint: '#ff6a6a' });
+    P('forest/Tree_4_A_Color1.gltf', -halfW + 1.3, -halfD + 1.3, { scale: 1.3 });
+  },
+  camp_ruins(P, halfW, halfD) {
+    P('medieval/tent.gltf', -halfW + 1.8, -halfD + 2, { scale: 2.6, rot: 45 });
+    P('medieval/wheelbarrow.gltf', halfW - 2.2, -halfD + 0.9, { scale: 2.2, rot: 20 });
+    P('medieval/sack.gltf', -halfW + 0.8, 1, { scale: 2 });
+    P('medieval/weaponrack.gltf', -halfW + 0.7, 3, { scale: 2.2, rot: 90 });
+    P('resource/Wood_Log_A.gltf', -halfW + 3.5, -halfD + 0.8, { rot: 80 });
+    P('halloween/bone_A.gltf', -halfW + 1.5, halfD - 2, { rot: 30 });
+    P('halloween/ribcage.gltf', halfW - 5, -halfD + 0.9, { rot: 10 });
+  },
+
+  // --- Cementerio (sala nueva) ---
+  mausoleum(P, halfW, halfD) {
+    P('halloween/crypt.gltf', -halfW + 1.8, -halfD + 1.8, { rot: 45, scale: 1.2 });
+    P('halloween/crypt.gltf', halfW - 2, -halfD + 1.6, { rot: -20 });
+    P('halloween/coffin.gltf', -halfW + 0.8, 1, { rot: 90 });
+    P('halloween/coffin_decorated.gltf', -halfW + 0.8, 3.4, { rot: 90 });
+    P('halloween/pillar.gltf', -halfW + 0.7, -1.5);
+    P('halloween/shrine_candles.gltf', -halfW + 4.5, -halfD + 0.7);
+    P('halloween/candle_triple.gltf', halfW - 4.5, -halfD + 0.6);
+    P('halloween/lantern_standing.gltf', -halfW + 0.7, halfD - 2);
+  },
+
+  // --- Montañas nevadas ---
+  snowfield(P, halfW, halfD) {
+    P('forest/Rock_2_C_Color1.gltf', -halfW + 1, -halfD + 1.2, { scale: 1.4, tint: '#e8eef8' });
+    P('forest/Rock_3_E_Color1.gltf', halfW - 2, -halfD + 1, { tint: '#e8eef8' });
+    P('holiday/snowball_pile.gltf', -halfW + 0.9, 1);
+    P('holiday/snowball_pile.gltf', -halfW + 0.8, halfD - 2.5);
+    P('holiday/christmas_tree.gltf', -halfW + 1.2, -2.5, { scale: 1.2 });
+    P('holiday/hot_chocolate_decorated.gltf', halfW - 4.4, -halfD + 0.6);
+  },
+  snowmen(P, halfW, halfD) {
+    const men = ['holiday/snowman_A.gltf', 'holiday/snowman_B.gltf'];
+    let n = 0;
+    for (let x = -halfW + 1.2; x < halfW - 0.5; x += 2.2) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
+      P(men[n++ % 2], x, -halfD + 0.8, { rot: 160 + n * 15 });
+    }
+    for (let z = -halfD + 3; z < halfD - 1; z += 2.6) P(men[n++ % 2], -halfW + 0.8, z, { rot: 90 + n * 10 });
+    P('holiday/snowball_cannon.gltf', halfW - 1.4, -halfD + 2.6, { rot: -120 });
+  },
+  slopes(P, halfW, halfD) {
+    for (let x = -halfW + 1.2; x < halfW - 0.5; x += 2.4) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
+      P('holiday/christmas_tree.gltf', x, -halfD + 0.9, { scale: 0.9 + ((x * 7) % 3 + 3) % 3 * 0.15 });
+    }
+    P('holiday/lantern_decorated.gltf', -halfW + 0.8, 0);
+    P('holiday/present_E_blue.gltf', -halfW + 0.8, 2, { rot: 25 });
+    P('holiday/snowball_pile.gltf', -halfW + 0.9, halfD - 2);
+  },
+
+  // --- Pueblo en fiestas ---
+  square(P, halfW, halfD, wallZ, wallX) {
+    P('medieval/building_well_red.gltf', -halfW + 1.6, -halfD + 1.8, { scale: 2.4 });
+    P('medieval/flag_red.gltf', -halfW + 0.7, 1, { scale: 2.5 });
+    P('medieval/flag_red.gltf', halfW - 1.4, -halfD + 0.7, { scale: 2.5 });
+    P('medieval/barrel.gltf', halfW - 3, -halfD + 0.7, { scale: 2 });
+    P('holiday/lantern_decorated.gltf', -halfW + 0.8, halfD - 2.5);
+    P('medieval/building_windmill_red.gltf', wallX - 4, wallZ + 2, { scale: 3.4, rot: 90 });
+  },
+  market(P, halfW, halfD, wallZ, wallX) {
+    P('medieval/building_market_red.gltf', wallX - 2.2, -2, { scale: 3, rot: 90 });
+    const stuff = ['medieval/sack.gltf', 'medieval/barrel.gltf', 'medieval/crate_A_big.gltf'];
+    let n = 0;
+    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.8) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
+      P(stuff[n++ % 3], x, -halfD + 0.7, { scale: 2, rot: n * 30 });
+    }
+    P('restaurant/crate_tomatoes.gltf', -halfW + 0.8, 2);
+    P('restaurant/crate_cheese.gltf', -halfW + 0.8, 3.3);
+    P('medieval/wheelbarrow.gltf', -halfW + 1, halfD - 2, { scale: 2.2, rot: 60 });
+  },
+  tavern(P, halfW, halfD, wallZ, wallX) {
+    P('medieval/building_tavern_red.gltf', wallX - 2.4, -1, { scale: 3.2, rot: 90 });
+    P('dungeon/keg.gltf', -halfW + 0.8, -halfD + 0.8);
+    P('dungeon/keg.gltf', -halfW + 2, -halfD + 0.8);
+    P('dungeon/table_small_decorated_A.gltf', halfW - 2, -halfD + 1.2);
+    P('dungeon/table_small_decorated_A.gltf', -halfW + 1.2, 2.5);
+    P('dungeon/stool.gltf', -halfW + 2.2, 2.5);
+    P('medieval/barrel.gltf', halfW - 4, -halfD + 0.7, { scale: 2 });
+  },
+
+  // --- Salas de jefe (todas las zonas): columnas, braseros rojos, alfombra y huesos ---
+  arena(P, halfW, halfD, wallZ, wallX, { light, B }) {
+    for (const [x, z] of [[-halfW + 1.2, -halfD + 1.2], [halfW - 1.2, -halfD + 1.2], [-halfW + 1.2, halfD - 1.2]]) {
+      P('dungeon/pillar_decorated.gltf', x, z);
+    }
+    // Braseros con luz roja (el jefe se presenta entre ellos).
+    for (const [x, z] of [[-DOOR_HALF_WIDTH - 1.6, -halfD + 0.9], [DOOR_HALF_WIDTH + 1.6, -halfD + 0.9], [-halfW + 0.9, 0]]) {
+      P('dungeon/candle_triple.gltf', x, z, { scale: 1.6 });
+      light(x, 1.4, z + 0.4, '#ff4a30', 7);
+    }
+    // Sin alfombra roja en el centro: se confundiría con las zonas de peligro de los jefes.
+    for (let n = 0; n < 8; n++) {
+      const a = (n / 8) * Math.PI * 2;
+      P(n % 2 ? 'halloween/bone_A.gltf' : 'halloween/skull.gltf', Math.cos(a) * 5.4, Math.sin(a) * 4.2, { rot: n * 45 });
+    }
+    for (let x = -halfW + 3; x < halfW - 1; x += 4) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
+      P('dungeon/banner_shield_red.gltf', x, wallZ + 0.05);
+    }
+    // El jefe del pueblo toca en un escenario.
+    if (B === BIOMES.town) P('medieval/building_stage_A.gltf', wallX - 2.6, 0, { scale: 3.2, rot: 90 });
+  },
+
+  // --- La Hoguera: fuego en el centro, tienda de campaña y el puesto del mercader ---
+  camp(P, halfW, halfD, wallZ, wallX, { light, add }) {
+    for (const r of [0, 60, 120]) P('resource/Wood_Log_A.gltf', 0, 0, { rot: r, scale: 0.8 });
+    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 8),
+      new THREE.MeshStandardMaterial({ color: '#ffb040', emissive: '#ff6a10', emissiveIntensity: 2.2 }));
+    flame.position.set(0, 0.95, 0);
+    add(flame);
+    light(0, 1.6, 0, '#ff9a40', 10);
+    for (const [x, z, r] of [[-2.6, 0.4, 90], [2.6, -0.3, 90], [0.2, 2.6, 0]]) P('resource/Wood_Log_B.gltf', x, z, { rot: r });
+    P('medieval/tent.gltf', -halfW + 2, -halfD + 2.2, { scale: 2.8, rot: 40 });
+    P('medieval/building_market_red.gltf', wallX - 2.2, 2, { scale: 3, rot: 90 });
+    P('dungeon/chest_gold.gltf', -halfW + 1, 0.5, { rot: 90 });
+    P('medieval/sack.gltf', -halfW + 0.9, 1.8, { scale: 2 });
+    P('resource/Wood_Log_Stack.gltf', halfW - 2, -halfD + 1);
+  },
+
+  // --- El Fin de Año: trono rojo al fondo, alfombra y fiesta ---
+  throne(P, halfW, halfD, wallZ, wallX, { light }) {
+    P('holiday/chair_large_red.gltf', 0, -halfD + 1.2, { scale: 2.4 });
+    P('furniture/rug_rectangle_stripes_A.gltf', 0, -halfD + 4, { y: 0.02, scale: 2.4, rot: 90 });
+    for (const x of [-4, 4]) {
+      P('dungeon/pillar_decorated.gltf', x, -halfD + 1);
+      light(x, 2, -halfD + 1.6, '#ff6040', 7);
+    }
+    P('holiday/christmas_tree_decorated.gltf', halfW - 1.6, -halfD + 1.4);
+    P('holiday/bell_decorated.gltf', -halfW + 1.4, -halfD + 0.8, { scale: 1.6 });
+    P('holiday/present_A_red.gltf', halfW - 3, -halfD + 0.8);
+    P('holiday/present_B_yellow.gltf', -halfW + 0.8, 2);
+    for (let x = -halfW + 2; x < halfW - 1; x += 3) if (Math.abs(x) > 2.4) P('dungeon/banner_triple_red.gltf', x, wallZ + 0.05);
   },
 };

@@ -79,16 +79,6 @@ test('a mitad de vida el jefe entra en fase 2', () => {
   assert.equal(ev.line, BOSSES[0].phaseLine);
 });
 
-test('debilidad x2 y resistencia /2 con combos', () => {
-  const { g, p, b } = bossFight(0);   // débil a fuego, resiste hielo
-  const hp0 = b.hp;
-  g.damageEnemy(b, 10, p, { elements: ['fire'] });
-  assert.equal(hp0 - b.hp, 20);
-  const hp1 = b.hp;
-  g.damageEnemy(b, 10, p, { elements: ['ice', 'ice'] });
-  assert.equal(hp1 - b.hp, 5);
-});
-
 test('Lista de invitados invoca esbirros', () => {
   const { g, p, b } = bossFight(0);
   b.enraged = true;
@@ -119,7 +109,7 @@ test('Resaca eterna levanta esqueletos caídos', () => {
 });
 
 test('Ahora me ves teletransporta a la Archimaga', () => {
-  const { g, p, b } = bossFight(1);
+  const { g, p, b } = bossFight(BOSSES.findIndex((x) => x.name.includes('Archimaga')));
   b.enraged = true; b.abilityCd = 99;
   const r = seeded();
   let first = true;

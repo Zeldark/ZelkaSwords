@@ -127,6 +127,10 @@ export const ENEMIES = {
   boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
   boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 0.8, xp: 100,
                       ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },
+  boss_mushroom:    { hp: 800, speed: 2.4, damage: 22, range: 2.4, windup: 0.9, cooldown: 1.7, radius: 1.0, xp: 90 },
+  boss_yeti:        { hp: 1000, speed: 2.8, damage: 26, range: 2.5, windup: 0.9, cooldown: 1.6, radius: 1.1, xp: 110 },
+  boss_demon:       { hp: 1000, speed: 2.6, damage: 18, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.0, xp: 120,
+                      ranged: true, keepDistance: 5, projectileSpeed: 9, elements: ['fire'] },
   boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.2, xp: 150 },
 };
 
@@ -135,9 +139,8 @@ export const WAVE = {
   intermissionS: 7,       // descanso entre oleadas
   spawnEveryS: 0.6,       // un esqueleto cada…
   maxAlive: 24,           // tope de esqueletos a la vez (rendimiento)
-  // Puntos de aparición: la puerta del muro norte y la cripta del oeste.
-  // Relativos al centro de la sala: la reja del norte y la pared oeste.
-  spawnPoints: [{ x: 0, z: -7.4 }, { x: -11.3, z: 3.5 }, { x: -11.3, z: -1 }],
+  // Los enemigos salen en sitios al azar de la sala, como mínimo a esta distancia de los jugadores.
+  spawnMinDist: 6,
 };
 
 // Estados que los magos elementales ponen a los jugadores.
@@ -210,15 +213,16 @@ export const TRAPS = {
 };
 
 // ---------- Tienda del mercader ----------
-// Abre cuando se limpia una sala (reja abierta). Se paga con las monedas que recoge cada uno.
-// Las compras de vida y daño duran toda la sesión (no se guardan en disco).
+// Solo abre en la Hoguera (después de cada jefe). Se paga con las monedas del grupo.
+// Todo lo que se compra dura hasta la próxima Hoguera; allí se pierde lo que quede.
 export const SHOP = {
-  heal:    { label: 'Poción grande',        desc: 'Cura el 60 % de la vida',      price: 4 },
-  maxhp:   { label: 'Corazón de hierro',    desc: '+20 de vida máxima',            price: 8,  hp: 20 },
-  sharpen: { label: 'Piedra de afilar',     desc: '+15 % de daño',                 price: 10, damage: 0.15 },
-  point:   { label: 'Libro de sabiduría',   desc: '1 punto de mejora (★)',         price: 15 },
+  heal:    { label: 'Poción de bolsillo',   desc: 'Te la bebes solo al bajar del 25 % de vida (máx. 2)', price: 6 },
+  maxhp:   { label: 'Corazón de hierro',    desc: '+30 de vida máxima hasta la próxima hoguera', price: 12, hp: 30 },
+  sharpen: { label: 'Piedra de afilar',     desc: '+25 % de daño hasta la próxima hoguera',     price: 15, damage: 0.25 },
+  phoenix: { label: 'Pluma de fénix',       desc: 'Si caes, te levantas solo con media vida (una vez)', price: 18 },
 };
-export const SHOP_HEAL = 0.6;
+export const SHOP_HEAL = 0.6;            // lo que cura la poción de bolsillo
+export const POTION = { max: 2, below: 0.25 };   // cuántas se llevan y a qué vida se beben solas
 
 // Racha: golpes seguidos sin parar más de `windowS`. Cada `xpEvery` golpes da `xp` al acabar.
 export const CHAIN = { windowS: 2.2, xpEvery: 5, xp: 3, announceEvery: 5 };

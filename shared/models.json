@@ -280,6 +280,78 @@
       "ownAnims": true,
       "animSet": "dragon",
       "scale": 1.6
+    },
+    "chibi_explorer": {
+      "file": "/assets/chibi/Skeleton_Explorer.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_ninja": {
+      "file": "/assets/chibi/Skeleton_Ninja.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_skier": {
+      "file": "/assets/chibi/Skeleton_Skier.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_chef": {
+      "file": "/assets/chibi/Skeleton_Chef.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_sheriff": {
+      "file": "/assets/chibi/Skeleton_Sheriff.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_gentleman": {
+      "file": "/assets/chibi/Skeleton_Gentleman.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_punk": {
+      "file": "/assets/chibi/Skeleton_Punk.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_angel": {
+      "file": "/assets/chibi/Skeleton_Angel.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "chibi_pharaoh": {
+      "file": "/assets/chibi/Skeleton_Pharaoh.glb",
+      "ownAnims": true,
+      "animSet": "chibi",
+      "scale": 0.9
+    },
+    "boss_mushroom": {
+      "file": "/assets/monsters/MushroomKing.gltf",
+      "ownAnims": true,
+      "animSet": "bigMonster",
+      "scale": 1.5
+    },
+    "boss_yeti": {
+      "file": "/assets/monsters/Yeti.gltf",
+      "ownAnims": true,
+      "animSet": "bigMonster",
+      "scale": 1.6
+    },
+    "boss_demon": {
+      "file": "/assets/monsters/Demon.gltf",
+      "ownAnims": true,
+      "animSet": "bigMonster",
+      "scale": 1.5
     }
   },
   "variants": {
@@ -365,6 +437,119 @@
         "slime_penguin",
         "slime_yeti",
         "slime_panda"
+      ]
+    },
+    "forest": {
+      "skeleton_minion": [
+        "skeleton_minion",
+        "chibi_explorer",
+        "chibi_farmer"
+      ],
+      "skeleton_warrior": [
+        "skeleton_warrior",
+        "chibi_ninja"
+      ],
+      "skeleton_berserker": [
+        "skeleton_berserker",
+        "chibi_ninja"
+      ],
+      "slime": [
+        "slime_mushroom",
+        "slime_greendemon",
+        "slime_cyclops"
+      ],
+      "slime_small": [
+        "slime_mushroom",
+        "slime_greendemon",
+        "slime_cyclops"
+      ]
+    },
+    "snow": {
+      "skeleton_minion": [
+        "skeleton_minion",
+        "chibi_skier",
+        "chibi_santa"
+      ],
+      "skeleton_warrior": [
+        "skeleton_warrior",
+        "chibi_viking"
+      ],
+      "skeleton_berserker": [
+        "skeleton_berserker",
+        "chibi_skier"
+      ],
+      "slime": [
+        "slime_penguin",
+        "slime_yeti",
+        "slime_panda"
+      ],
+      "slime_small": [
+        "slime_penguin",
+        "slime_yeti",
+        "slime_panda"
+      ]
+    },
+    "town": {
+      "skeleton_minion": [
+        "skeleton_minion",
+        "chibi_chef",
+        "chibi_gentleman",
+        "chibi_punk"
+      ],
+      "skeleton_warrior": [
+        "skeleton_warrior",
+        "chibi_sheriff"
+      ],
+      "skeleton_berserker": [
+        "skeleton_berserker",
+        "chibi_punk"
+      ],
+      "skeleton_mage": [
+        "skeleton_mage",
+        "chibi_magician"
+      ],
+      "slime": [
+        "slime_cyclops",
+        "slime_skull",
+        "slime_ghost"
+      ],
+      "slime_small": [
+        "slime_cyclops",
+        "slime_skull",
+        "slime_ghost"
+      ]
+    },
+    "throne": {
+      "skeleton_minion": [
+        "chibi_partygoer",
+        "chibi_angel",
+        "chibi_pharaoh",
+        "skeleton_minion"
+      ],
+      "skeleton_warrior": [
+        "chibi_king",
+        "chibi_pharaoh"
+      ],
+      "skeleton_berserker": [
+        "chibi_jester",
+        "chibi_clown"
+      ],
+      "skeleton_mage": [
+        "chibi_magician",
+        "chibi_angel"
+      ],
+      "skeleton_elite": [
+        "chibi_king"
+      ],
+      "slime": [
+        "slime_cthulhu",
+        "slime_greendemon",
+        "slime_skull"
+      ],
+      "slime_small": [
+        "slime_cthulhu",
+        "slime_greendemon",
+        "slime_skull"
       ]
     }
   }

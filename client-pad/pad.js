@@ -164,14 +164,15 @@ function renderShop() {
   if (!st) return;
   $('shop-wallet').textContent = `${st.wallet ?? 0} 🪙`;
   $('shop-hint').textContent = st.shop
-    ? '¡Tienda abierta! Compra antes de cruzar la reja (tu muñeco se queda quieto mientras miras).'
-    : 'El mercader abre cuando limpiáis la sala. Ve juntando monedas.';
+    ? '¡Hoguera! Lo que compres dura hasta la próxima hoguera. Cuando acabes, cruza la reja.'
+    : 'El mercader solo abre en la Hoguera, después de cada jefe. Ve juntando monedas.';
   const cards = Object.entries(SHOP).map(([key, it]) => {
-    const full = key === 'heal' && st.hp >= st.maxHp;
+    // Lo que ya llevas no se puede repetir (pociones: hasta 2; pluma: una).
+    const full = (key === 'heal' && (st.potions ?? 0) >= 2) || (key === 'phoenix' && st.phoenix);
     const can = st.shop && (st.wallet ?? 0) >= it.price && !full;
     return makeCard({
       img: `shop-${key}`, emoji: SHOP_EMOJI[key], title: it.label, desc: it.desc,
-      meter: `${it.price} 🪙`, button: full ? 'Vida llena' : 'Comprar', enabled: can,
+      meter: `${it.price} 🪙`, button: full ? 'Ya lo llevas' : 'Comprar', enabled: can, owned: full,
       onClick: () => { send(MSG.BUY, { item: key }); vibrate(30); },
     });
   });
@@ -196,8 +197,8 @@ function renderSkills() {
   if (!st) return;
   $('skills-points').textContent = `${st.points} punto${st.points === 1 ? '' : 's'}`;
   $('skills-hint').textContent = st.canSpend
-    ? 'Cada nivel da un punto. Gástalo aquí (ojo: mientras miras esto tu muñeco se queda quieto).'
-    : 'Ahora no se puede mejorar.';
+    ? 'Cada nivel da un punto. Gástalos aquí antes de seguir.'
+    : 'Los puntos se gastan en la Hoguera, después de cada jefe. Ve guardándolos.';
   const cards = Object.entries(STATS).map(([key, s]) => {
     const rank = st.skills?.[key] ?? 0;
     const maxed = rank >= s.max;
@@ -220,7 +221,7 @@ const STAT_LOOK = {
   speed:    { emoji: '👟', desc: (p) => `+${p} % de velocidad` },
   cooldown: { emoji: '⏳', desc: (p) => `−${p} % de espera en ataque, esquiva y especial` },
 };
-const SHOP_EMOJI = { heal: '🧪', maxhp: '🫀', sharpen: '🗡️', point: '📖' };
+const SHOP_EMOJI = { heal: '🧪', maxhp: '🫀', sharpen: '🗡️', phoenix: '🪶' };
 const cardArt = {};   // nombre -> 'ok' | 'none' (para no pedir la imagen cada vez)
 function makeCard({ img, emoji, title, desc, meter, pips, button, enabled, owned, onClick }) {
   const card = document.createElement('div');

@@ -6,10 +6,10 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, BOSS_INTRO_S,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
@@ -93,14 +93,37 @@ export class Game {
     spawnTraps(this);                // barriles explosivos y pinchos
     this.slowmo = 0;                 // segundos de cámara lenta que quedan (al caer un jefe)
     this.pickRoomEvent();
+    if (this.roomDef?.kind === 'camp') this.enterCamp();
+  }
+
+  get roomDef() { return ROOMS[this.room] ?? null; }
+
+  // La Hoguera: sin enemigos, reja abierta, todos curados. Solo aquí se compra y se gastan puntos.
+  // Lo comprado en la tienda anterior se acaba aquí (dura «hasta la próxima hoguera»).
+  enterCamp() {
+    this.phase = 'camp';
+    this.doorOpen = true;
+    this.spawnQueue = [];
+    this.traps = [];
+    this.breakables = [];
+    for (const p of this.players.values()) {
+      p.bought = { hp: 0, damage: 0 };
+      p.phoenix = false;
+      p.potions = 0;
+      this.recompute(p);
+      p.down = false;
+      p.hp = p.maxHp;
+      p.reviveProgress = 0;
+    }
+    this.event('camp', { room: this.room });
+    this.remindUnspent();
   }
 
   // Evento sorpresa de la sala (ROOM_EVENTS): solo en salas sin jefe y desde `fromRoom`.
   pickRoomEvent() {
     this.roomEvent = null;
     const room = ROOMS[this.room];
-    const hasBoss = room?.waves.some((w) => WAVES.find((x) => x.wave === w)?.boss);
-    if (!room || hasBoss || this.room < ROOM_EVENTS.fromRoom || this.random() >= ROOM_EVENTS.chance) return;
+    if (!room || room.kind !== 'waves' || this.room < ROOM_EVENTS.fromRoom || this.random() >= ROOM_EVENTS.chance) return;
     const keys = Object.keys(ROOM_EVENTS.list);
     this.roomEvent = keys[Math.floor(this.random() * keys.length)];
   }
@@ -179,7 +202,7 @@ export class Game {
     this.spawnQueue = queue;
     this.spawnTimer = 0;
     this.phase = 'fighting';
-    this.event('wave', { wave: w.wave, boss: !!w.boss, room: this.room });
+    this.event('wave', { wave: w.wave, boss: !!w.boss, room: this.room, n: this.waveIdx + 1, of: this.roomDef.waves.length });
   }
 
   // `at`: posición fija (invocados y revividos) y `hpFactor` para empezar con menos vida.
@@ -193,12 +216,13 @@ export class Game {
       name = bossDef.name;
     }
     const def = ENEMIES[type] ?? ENEMIES.skeleton_minion;
-    const sp = WAVE.spawnPoints[Math.floor(this.random() * WAVE.spawnPoints.length)];
-    const maxHp = Math.round((hpBase ?? def.hp) * (kind === 'boss' ? scaleHp(n) : scaleEnemyHp(n)) * this.difficulty().hp);
+    // Los enemigos normales pegan y aguantan más en cada acto (los jefes llevan su vida en BOSSES).
+    const act = actScale(this.currentWave?.act ?? Math.min(this.roomDef?.act ?? 0, ACTS.length - 1));
+    const maxHp = Math.round((hpBase ?? def.hp * act.hp) * (kind === 'boss' ? scaleHp(n) : scaleEnemyHp(n)) * this.difficulty().hp);
     const hp = Math.max(1, Math.round(maxHp * (at?.hpFactor ?? 1)));
-    const pos = at ? { x: at.x, z: at.z } : { x: sp.x + (this.random() - 0.5), z: this.roomZ + sp.z + (this.random() - 0.5) * 0.5 };
+    const pos = at ? { x: at.x, z: at.z } : this.randomSpawnPoint();
     const e = {
-      id: this.nextId++, type, name, boss: kind === 'boss', bossDef,
+      id: this.nextId++, type, name, boss: kind === 'boss', bossDef, dmgMult: kind === 'boss' ? 1 : act.dmg,
       ...pos,
       r: 0, hp, maxHp,
       // Ataques especiales (jefes y élites): espera hasta el siguiente, cast en curso, remolino, fase 2.
@@ -219,6 +243,25 @@ export class Game {
     }
     this.enemies.push(e);
     this.event('spawn', { id: e.id });
+  }
+
+  // Punto al azar por la sala para que salga un enemigo: lejos de los jugadores (no os sale encima)
+  // y sin caer encima de una caja. Si no encuentra uno bueno, el menos malo.
+  randomSpawnPoint() {
+    const hw = ARENA.width / 2 - 1.2, hd = ARENA.depth / 2 - 1.2;
+    const players = this.alivePlayers();
+    let best = null;
+    for (let i = 0; i < 14; i++) {
+      // La mitad de las veces pegado a un borde (salen de las paredes) y la otra mitad por la sala.
+      let x = (this.random() * 2 - 1) * hw, z = (this.random() * 2 - 1) * hd;
+      if (this.random() < 0.5) { if (this.random() < 0.5) x = Math.sign(x || 1) * hw; else z = Math.sign(z || 1) * hd; }
+      const pt = { x, z: this.roomZ + z };
+      if (this.breakables?.length && hitsBreakable(this, pt.x, pt.z, 0.6)) continue;
+      const near = players.reduce((m, p) => Math.min(m, Math.hypot(p.x - pt.x, p.z - pt.z)), 99);
+      if (near >= WAVE.spawnMinDist) return pt;
+      if (!best || near > best.near) best = { ...pt, near };
+    }
+    return best ? { x: best.x, z: best.z } : { x: 0, z: this.roomZ - hd };
   }
 
   addZone(z) {
@@ -334,28 +377,29 @@ export class Game {
     return true;
   }
 
-  // Tienda del mercader: abierta con la reja abierta (sala limpia), mientras se juega.
+  // Tienda del mercader: solo en la Hoguera.
   shopOpen() {
-    return this.state === 'playing' && this.doorOpen;
+    return this.state === 'playing' && this.roomDef?.kind === 'camp';
   }
 
   buy(token, item) {
     const p = this.players.get(token);
     const it = SHOP[item];
     if (!p || !it || !this.shopOpen() || p.down || (p.wallet ?? 0) < it.price) return false;
-    if (item === 'heal' && p.hp >= p.maxHp) return false;
+    if (item === 'heal' && (p.potions ?? 0) >= POTION.max) return false;
+    if (item === 'phoenix' && p.phoenix) return false;
     p.wallet -= it.price;
-    if (item === 'heal') p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * SHOP_HEAL));
+    if (item === 'heal') p.potions = (p.potions ?? 0) + 1;
     else if (item === 'maxhp') { p.bought.hp += it.hp; this.recompute(p); }
     else if (item === 'sharpen') { p.bought.damage += it.damage; this.recompute(p); }
-    else if (item === 'point') { p.prog.skillPoints++; p.dirty = true; }
+    else if (item === 'phoenix') p.phoenix = true;
     this.event('buy', { id: p.id, name: p.name, item, label: it.label });
     return true;
   }
 
-  // Los puntos se pueden gastar siempre (las oleadas van rápidas y no daba tiempo entre ellas).
+  // Los puntos solo se gastan en la Hoguera (y en el lobby, para preparar el personaje).
   canSpendNow() {
-    return true;
+    return this.state === 'lobby' || this.shopOpen();
   }
 
   // Avisa en la tele de quién tiene puntos sin gastar.
@@ -505,6 +549,20 @@ export class Game {
     }
     p.hp = Math.max(0, p.hp - Math.round(amount));
     this.event('hurt', { id: p.id, amount: Math.round(amount) });
+    // Poción de bolsillo (tienda): se bebe sola al bajar de POTION.below.
+    if (p.hp > 0 && p.potions > 0 && p.hp < p.maxHp * POTION.below) {
+      p.potions--;
+      p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * SHOP_HEAL));
+      this.event('potion', { id: p.id });
+    }
+    if (p.hp <= 0 && p.phoenix) {
+      // Pluma de fénix (tienda): en vez de caer, se levanta solo con media vida. Una vez.
+      p.phoenix = false;
+      p.hp = Math.round(p.maxHp * 0.5);
+      p.invuln = COMBAT.respawnInvulnS;
+      this.event('phoenix', { id: p.id, name: p.name });
+      return !blocked;
+    }
     if (p.hp <= 0) {
       p.down = true;
       p.act = null;
@@ -1119,7 +1177,6 @@ export class Game {
         this.phaseTimer = WAVE.intermissionS;
         this.grantWaveXp();
         this.event('waveCleared', { wave: this.currentWave.wave });
-        this.remindUnspent();
       } else if (this.room + 1 < ROOMS.length) {
         this.phase = 'cleared';
         this.doorOpen = true;
@@ -1131,7 +1188,6 @@ export class Game {
         for (const p of this.players.values()) if (!p.down) p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * LOOT.roomClearHeal));
         this.grantWaveXp();
         this.event('roomCleared', { room: this.room });
-        this.remindUnspent();
       } else {
         this.grantWaveXp();
         if (this.activePlayers().length >= FINALE.minPlayers) this.startFinale();
@@ -1192,6 +1248,7 @@ export class Game {
       if (p.z > edge + 0.5) Object.assign(p, this.spawnPointFor(p));
     }
     this.event('roomEnter', { room: this.room, roomEvent: this.roomEvent });
+    if (this.roomDef?.kind === 'camp') this.enterCamp();
   }
 
   updateEnemies(dt) {
@@ -1236,7 +1293,7 @@ export class Game {
           if (def.ranged) this.shoot(e, def);
           else {
             for (const p of alive) {
-              if (inArc(e.x, e.z, e.r, p.x, p.z, reach + 0.3, 120)) this.damagePlayer(p, def.damage, e);
+              if (inArc(e.x, e.z, e.r, p.x, p.z, reach + 0.3, 120)) this.damagePlayer(p, def.damage * (e.dmgMult ?? 1), e);
             }
           }
           e.state = 'recover';
@@ -1300,7 +1357,7 @@ export class Game {
     this.projectiles.push({
       id: this.nextId++, x: e.x + Math.sin(ang) * 0.6, z: e.z + Math.cos(ang) * 0.6,
       vx: Math.sin(ang) * def.projectileSpeed, vz: Math.cos(ang) * def.projectileSpeed,
-      damage: def.damage, ttl: 2.5, kind: def.projectile === 'seed' ? 'orb' : def.projectile ?? 'orb', element: def.projectile === 'seed' ? 'seed' : element,
+      damage: def.damage * (e.dmgMult ?? 1), ttl: 2.5, kind: def.projectile === 'seed' ? 'orb' : def.projectile ?? 'orb', element: def.projectile === 'seed' ? 'seed' : element,
       burnEl: element,   // la semilla del calabacero quema como el fuego
     });
     this.event('shoot', { id: e.id });
@@ -1481,6 +1538,7 @@ export class Game {
       special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
       charged: CHARGED[p.cls]?.name,
       wallet: p.wallet ?? 0, shop: this.shopOpen(),
+      potions: p.potions ?? 0, phoenix: !!p.phoenix,   // lo comprado en la tienda
       // Aguante del escudo en pasos de 5 % (para no mandar un mensaje cada fotograma).
       shield: Math.round((p.shield / COMBAT.shield.max) * 20) / 20, shieldBroken: p.shieldBroken > 0,
     };

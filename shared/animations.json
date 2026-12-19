@@ -97,5 +97,17 @@
     "death": "Death",
     "spawn": "Flying",
     "taunt": "Flying"
+  },
+  "bigMonster": {
+    "idle": "Idle",
+    "run": "Run",
+    "attack": "Punch",
+    "cast": "Weapon",
+    "block": "Duck",
+    "dodge": "Jump",
+    "hit": "HitReact",
+    "death": "Death",
+    "spawn": "Wave",
+    "taunt": "Yes"
   }
 }

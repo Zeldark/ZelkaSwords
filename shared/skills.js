@@ -4,14 +4,15 @@
 // ---------- Experiencia y niveles ----------
 export const PROGRESSION = {
   waveXpBase: 10,       // XP para todos al acabar una oleada…
-  waveXpPerWave: 2,     // …más esto por el número de oleada (la 10 da 10 + 20)
+  waveXpPerWave: 1,     // …más esto por el número de oleada (la 30 da 10 + 30)
   pointsPerLevel: 1,    // puntos de mejora por cada nivel
   maxLevel: 30,
 };
 
 // XP que hace falta para pasar del nivel `level` al siguiente.
 export function xpToNext(level) {
-  return 40 + 30 * (level - 1);
+  // Más lento que antes (19 dic): unos 3 niveles por acto, sin subir dos de golpe.
+  return 55 + 38 * (level - 1);
 }
 
 // XP de una oleada para cada jugador (la de matar va aparte, para quien mata).

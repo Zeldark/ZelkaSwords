@@ -6,7 +6,6 @@ import { SLOWMO } from '../shared/config.js';
 import { ROOMS, WAVES, ROOM_EVENTS, EMOTES } from '../shared/content.js';
 
 const ticks = (g, s) => { for (let i = 0; i < Math.round(s * 30); i++) g.tick(1 / 30); };
-const bossRoom = (i) => ROOMS[i].waves.some((w) => WAVES.find((x) => x.wave === w)?.boss);
 
 function game(random = () => 0) {
   const g = new Game({ random });
@@ -20,12 +19,12 @@ test('los eventos sorpresa solo salen en salas sin jefe y desde fromRoom', () =>
   const { g } = game(() => 0);   // random 0: siempre hay evento
   for (let i = 0; i < ROOMS.length; i++) {
     g.resetRun(i);
-    const want = i >= ROOM_EVENTS.fromRoom && !bossRoom(i);
+    const want = i >= ROOM_EVENTS.fromRoom && ROOMS[i].kind === 'waves';
     assert.equal(!!g.roomEvent, want, `sala ${i}`);
     if (g.roomEvent) assert.ok(ROOM_EVENTS.list[g.roomEvent]);
   }
   g.random = () => 0.99;   // por encima de chance: sin evento
-  g.resetRun(ROOMS.findIndex((_, i) => i >= ROOM_EVENTS.fromRoom && !bossRoom(i)));
+  g.resetRun(ROOMS.findIndex((r, i) => i >= ROOM_EVENTS.fromRoom && r.kind === 'waves'));
   assert.equal(g.roomEvent, null);
 });
 

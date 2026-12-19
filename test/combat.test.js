@@ -91,10 +91,10 @@ test('las oleadas sacan esqueletos y al limpiar la sala se abre la reja', () => 
   g.introDone();   // la tele ha terminado la historia
   g.tick(WAVE.firstDelayS + 0.1);
   assert.equal(g.phase, 'fighting');
-  for (let i = 0; i < 30 * 10; i++) g.tick(1 / 30);
+  for (let i = 0; i < 30 * 10; i++) { g.tick(1 / 30); for (const p of g.players.values()) p.hp = p.maxHp; }
   assert.ok(g.enemies.length > 0, 'deberían haber salido esqueletos');
   // Matamos todo lo que salga hasta acabar las oleadas de la sala.
-  for (let i = 0; i < 30 * 120 && !g.doorOpen; i++) {
+  for (let i = 0; i < 30 * 400 && !g.doorOpen; i++) {
     for (const e of g.enemies) if (e.state !== 'spawn') g.damageEnemy(e, 9999, null);
     g.tick(1 / 30);
     for (const p of g.players.values()) { p.hp = p.maxHp; }
@@ -125,7 +125,7 @@ test('sin reja abierta no se sale de la sala', () => {
 });
 
 test('hay jefe en las salas de jefe y la última sala gana la partida', () => {
-  assert.ok(ROOMS.some((r) => r.theme === 'boss'));
+  assert.equal(ROOMS.filter((r) => r.kind === 'boss').length, 7, '6 jefes y el jefazo final');
   const { g } = setup();
   g.room = ROOMS.length - 1;
   g.waveIdx = ROOMS[g.room].waves.length - 1;

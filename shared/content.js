@@ -1,56 +1,86 @@
 // Contenido del juego: jefes, oleadas y frases. Ajusta aquí sin tocar la lógica.
 
-// Un jefe cada 5 oleadas. `model` es una clave de ENEMIES (shared/config.js) y de shared/models.json.
+// Jefes: uno al final de cada acto y el jefazo final. `act` es el acto (0 a 5; 6 = jefazo final).
+// `model` es una clave de ENEMIES (shared/config.js) y de shared/models.json.
 // `attacks` son claves de ABILITIES (abajo). A mitad de vida entra en la fase 2: dice `phaseLine`,
 // va más rápido y ataca más a menudo; los ataques de `phase2Attacks` solo los usa entonces.
-// `weakTo`: los combos con ese elemento le hacen el doble. `resists`: la mitad.
+// `wave` se calcula solo (más abajo) a partir de las salas.
 export const BOSSES = [
   {
-    wave: 5,
+    act: 0,
     name: 'Huesitos el Portero',
     title: 'Guardián de la Cripta y de la lista de invitados',   // sale en la presentación
     model: 'boss_porter',
     hp: 900,                 // con 1 jugador; se multiplica por scaleHp(jugadores)
-    weakTo: 'fire', resists: 'ice',
     attackEvery: 4.5,        // segundos entre ataques especiales (fase 1); el primero llega a los 2,5 s
     attacks: ['slam', 'charge'],
     phase2Attacks: ['summon'],
     phaseLine: '¡Sin invitación no se pasa! ¡Seguridad!',
   },
   {
-    wave: 10,
+    act: 1,
+    name: 'El Rey Champiñón',
+    title: 'Se comió una seta que no era y ahora manda en el bosque',
+    model: 'boss_mushroom',
+    hp: 1250,
+    attackEvery: 4.2,
+    attacks: ['bellyflop', 'spores'],
+    phase2Attacks: ['mushrooms'],
+    phaseLine: '¡Esto no es un hongo, es un estilo de vida!',
+  },
+  {
+    act: 2,
     name: 'La Archimaga de las Campanadas',
     title: 'Señora del Reloj de Medianoche',
     model: 'boss_archmage',
-    hp: 1300,
-    weakTo: 'earth', resists: 'lightning',
+    hp: 1600,
     attackEvery: 4,
     attacks: ['bells', 'ray'],
     phase2Attacks: ['blink'],
     phaseLine: '¡Aún quedan campanadas, mortales!',
   },
   {
-    // Jefe sorpresa en las cocinas: un dragón que se ha zampado las uvas.
-    wave: 12,
+    act: 3,
+    name: 'El Yeti Cuñado',
+    title: 'Sabe más que tú de todo, sobre todo de nieve',
+    model: 'boss_yeti',
+    hp: 2000,
+    attackEvery: 3.9,
+    attacks: ['snowcharge', 'avalanche'],
+    phase2Attacks: ['blizzard'],
+    phaseLine: '¡Yo esto lo arreglaba en dos días!',
+  },
+  {
+    act: 4,
+    name: 'Belcebú del Cotillón',
+    title: 'Organizador de fiestas del inframundo',
+    model: 'boss_demon',
+    hp: 2400,
+    attackEvery: 3.6,
+    attacks: ['hellrain', 'infernoray'],
+    phase2Attacks: ['blink', 'imps'],
+    phaseLine: '¡Que alguien suba la calefacción!',
+  },
+  {
+    act: 5,
     name: 'Tragauvas el Dragón',
     title: 'Se ha zampado las uvas de la cocina',
     model: 'boss_dragon',
-    hp: 1500,
-    attackEvery: 3.8,
+    hp: 2800,
+    attackEvery: 3.5,
     attacks: ['breath', 'dive'],
     phase2Attacks: ['embers', 'slimes'],
     phaseLine: '¡Me sientan fatal las uvas! ¡BUUURP!',
   },
   {
-    wave: 15,
+    act: 6,
     name: 'El Último Hueso del Año',
     title: 'Rey de la Resaca Eterna',
     model: 'boss_final',
-    hp: 2000,
-    weakTo: 'lightning', resists: 'fire',
-    attackEvery: 4,
-    attacks: ['spin', 'quake'],
-    phase2Attacks: ['revive'],
+    hp: 3600,
+    attackEvery: 3.5,
+    attacks: ['spin', 'quake', 'charge'],
+    phase2Attacks: ['bells', 'revive'],
     phaseLine: '¡Este año no se acaba sin mí!',
   },
 ];
@@ -75,6 +105,18 @@ export const ABILITIES = {
   dive:   { name: 'Picado en plancha',  as: 'charge', telegraphS: 0.9, damage: 28, length: 10, width: 2.2 },
   embers: { name: 'Lluvia de pasas',    as: 'bells',  telegraphS: 1.1, damage: 18, radius: 1.5, count: 10, stepS: 0.15 },
   slimes: { name: 'Babas de dragón',    as: 'summon', telegraphS: 1.2, count: 2, enemy: 'slime' },
+  // El Rey Champiñón
+  bellyflop: { name: 'Panzazo real',      as: 'slam',   telegraphS: 1.0, damage: 26, radius: 3.8 },
+  spores:    { name: 'Lluvia de esporas', as: 'bells',  telegraphS: 1.1, damage: 18, radius: 1.5, count: 9, stepS: 0.2 },
+  mushrooms: { name: 'Setas que no son',  as: 'summon', telegraphS: 1.3, count: 3, enemy: 'slime' },
+  // El Yeti Cuñado
+  snowcharge: { name: 'Embestida de cuñado', as: 'charge', telegraphS: 0.8, damage: 30, length: 11, width: 2.2 },
+  avalanche:  { name: 'Avalancha',         as: 'quake',  telegraphS: 1.6, damage: 28, radius: 15 },
+  blizzard:   { name: 'Ventisca',          as: 'spin',   telegraphS: 1.0, damage: 12, radius: 2.6, durationS: 3.5, tickS: 0.5, speed: 3.8 },
+  // Belcebú del Cotillón
+  hellrain:   { name: 'Lluvia de petardos', as: 'bells', telegraphS: 1.0, damage: 20, radius: 1.6, count: 14, stepS: 0.14 },
+  infernoray: { name: 'Rayo de matasuegras', as: 'ray',  telegraphS: 0.9, damage: 24, length: 13, width: 1.4, spreadDeg: 30 },
+  imps:       { name: 'Diablillos de fiesta', as: 'summon', telegraphS: 1.2, count: 3, enemy: 'skeleton_ghost' },
   // Esqueleto élite
   stomp:  { name: 'Pisotón',            telegraphS: 0.9, damage: 18, radius: 2.6 },
   // Esqueleto bombardero
@@ -82,43 +124,141 @@ export const ABILITIES = {
   fan:    { name: 'Abanico elemental',  telegraphS: 0.7, count: 3, spreadDeg: 20, elements: ['fire', 'ice'] },
 };
 
-// Oleadas pensadas para 4 jugadores. La cantidad se escala con scaleCount().
+// ---------- La campaña: 6 actos y el jefazo final ----------
+// Cada acto: 3 salas con 3 oleadas cada una, la sala del jefe y la Hoguera (descanso: solo allí se
+// compra en la tienda y se gastan los puntos de mejora). Después del acto 6, el jefazo final.
+// `pool`: qué enemigos salen en el acto y cuánto pesa cada uno. [clave, peso, desde la sala (0-2)].
 // Cada clave es un tipo de ENEMIES (slime…) o, si no existe, skeleton_<clave> (minion → skeleton_minion).
-export const WAVES = [
-  { wave: 1,  minion: 4 },
-  { wave: 2,  minion: 5,  berserker: 2 },
-  { wave: 3,  minion: 3,  warrior: 2, archer: 1, slime: 2 },
-  { wave: 4,  minion: 4,  warrior: 1, mage: 1, tank: 1, bomber: 1 },
-  { wave: 5,  minion: 3,  boss: true },
-  { wave: 6,  minion: 3,  warrior: 2, mage: 1, berserker: 2, ghost: 3 },
-  { wave: 7,  minion: 3,  warrior: 2, mage: 1, archer: 1, tank: 1, ghost: 2, pumpkin: 1, slime: 2 },
-  { wave: 8,  minion: 3,  warrior: 2, mage: 1, berserker: 2, tank: 1, pumpkin: 3 },
-  { wave: 9,  minion: 4,  warrior: 2, mage: 1, archer: 1, tank: 2, elite: 1, pumpkin: 2, ghost: 2 },
-  { wave: 10, minion: 4,  warrior: 2, boss: true },
-  { wave: 11, minion: 5,  warrior: 3, mage: 2, berserker: 3, archer: 2, bomber: 2 },
-  { wave: 12, minion: 3,  slime: 2, boss: true },
-  { wave: 13, minion: 4,  warrior: 4, mage: 2, berserker: 4, tank: 2, elite: 1, bomber: 2, ghost: 2, slime: 3 },
-  { wave: 14, minion: 6,  warrior: 4, mage: 2, archer: 2, tank: 3, elite: 2, bomber: 3, pumpkin: 2, ghost: 2 },
-  { wave: 15, minion: 6,  warrior: 3, mage: 2, boss: true },
+// `rooms`: [nombre, decoración (client-host/scene.js), lo que dice el narrador al entrar].
+export const ACTS = [
+  {
+    name: 'Las Mazmorras', biome: 'dungeon',
+    rooms: [
+      ['La Entrada', 'entrance', 'Las mazmorras huelen a humedad y a calcetín de esqueleto.'],
+      ['La Cripta', 'crypt', 'Aquí descansaban los muertos. Descansaban, en pasado.'],
+      ['El Almacén de Cava', 'storage', 'Cajas y cajas de cava. Vacías. Alguien ha empezado la fiesta sin vosotros.'],
+    ],
+    bossRoom: ['La Puerta del Portero', 'Para salir hay que pasar por la puerta. Y la puerta tiene portero.'],
+    pool: [['minion', 5, 0], ['warrior', 2, 0], ['berserker', 2, 1], ['archer', 1, 1], ['slime', 2, 2], ['bomber', 1, 2]],
+  },
+  {
+    name: 'El Bosque de las Setas', biome: 'forest',
+    rooms: [
+      ['El Sendero', 'glade', 'Por fin aire libre. Huele a pino y a esqueleto que no se ducha.'],
+      ['El Claro de las Setas', 'mushrooms', 'No comáis ninguna seta. Lo digo por experiencia.'],
+      ['El Campamento Abandonado', 'camp_ruins', 'Alguien acampó aquí. A juzgar por los huesos, no le fue bien.'],
+    ],
+    bossRoom: ['El Trono de Musgo', 'En el centro del bosque reina un champiñón con muchos humos.'],
+    pool: [['minion', 3, 0], ['berserker', 3, 0], ['slime', 3, 0], ['archer', 2, 0], ['warrior', 2, 1], ['bomber', 1, 1], ['tank', 1, 2]],
+  },
+  {
+    name: 'El Cementerio Olvidado', biome: 'graveyard',
+    rooms: [
+      ['Las Tumbas', 'cemetery', 'Un cementerio de noche. ¿Qué podría salir mal?'],
+      ['El Huerto de las Calabazas', 'pumpkins', 'Alguien se ha equivocado de fiesta y ha montado Halloween. Ha sido un esqueleto.'],
+      ['El Mausoleo', 'mausoleum', 'Aquí descansan los ricos. Con lápida de mármol y todo.'],
+    ],
+    bossRoom: ['La Torre de la Maga', 'En esa torre vive la Archimaga, la que convierte las uvas en pasas.'],
+    pool: [['minion', 3, 0], ['ghost', 3, 0], ['pumpkin', 2, 0], ['warrior', 2, 0], ['mage', 1, 1], ['tank', 1, 1], ['elite', 1, 2]],
+  },
+  {
+    name: 'Las Montañas Nevadas', biome: 'snow',
+    rooms: [
+      ['El Paso Helado', 'snowfield', 'Hace un frío que hiela los huesos. Los esqueletos no lo notan, claro.'],
+      ['La Aldea de los Muñecos', 'snowmen', 'Esos muñecos de nieve os están mirando. Sí, a vosotros.'],
+      ['La Pista de Esquí', 'slopes', 'Alguien ha dejado los esquís. Mejor no preguntar de quién eran.'],
+    ],
+    bossRoom: ['La Cueva del Yeti', 'En esta cueva vive el Yeti. Dicen que es el cuñado de alguien.'],
+    pool: [['minion', 3, 0], ['berserker', 3, 0], ['slime', 2, 0], ['tank', 2, 0], ['archer', 2, 1], ['mage', 2, 1], ['elite', 1, 2]],
+  },
+  {
+    name: 'El Pueblo en Fiestas', biome: 'town',
+    rooms: [
+      ['La Plaza Mayor', 'square', 'El pueblo tenía verbena. Ahora tiene esqueletos. Más o menos lo mismo.'],
+      ['El Mercado', 'market', 'Hay de todo menos uvas. Qué casualidad.'],
+      ['La Taberna', 'tavern', 'La taberna está llena. De esqueletos borrachos, pero llena.'],
+    ],
+    bossRoom: ['El Escenario de la Verbena', 'Alguien ha contratado a un demonio de orquesta. Y no sabe tocar.'],
+    pool: [['minion', 3, 0], ['warrior', 3, 0], ['bomber', 2, 0], ['mage', 2, 0], ['ghost', 2, 1], ['tank', 2, 1], ['archer', 2, 1], ['elite', 1, 1]],
+  },
+  {
+    name: 'El Castillo en Fiesta', biome: 'castle',
+    rooms: [
+      ['Las Cocinas del Castillo', 'kitchen', 'Huele a cordero asado. Los esqueletos no pueden comer, pero lo intentan.'],
+      ['El Salón del Banquete', 'banquet', 'Mesas puestas, cuñados esqueleto y ni una uva a la vista.'],
+      ['El Salón de Baile', 'newyear', 'Música, confeti y esqueletos bailando. Sería bonito si no quisieran mataros.'],
+    ],
+    bossRoom: ['La Despensa del Dragón', 'Huele a uva fermentada. Y a dragón con indigestión.'],
+    pool: [['minion', 3, 0], ['warrior', 3, 0], ['berserker', 2, 0], ['mage', 2, 0], ['tank', 2, 0], ['bomber', 2, 0], ['slime', 2, 0],
+      ['pumpkin', 1, 1], ['ghost', 1, 1], ['elite', 1, 0]],
+  },
 ];
 
-// Salas encadenadas: limpias sus oleadas, se abre la reja del norte y pasáis a la siguiente.
-// `waves` son números de WAVES. `biome` es la zona (suelo, muros, luz) y `theme` la decoración
-// de la sala (client-host/scene.js).
-export const ROOMS = [
-  // Zona 1: las mazmorras
-  { name: 'La Entrada',                biome: 'dungeon',   theme: 'entrance', waves: [1, 2] },
-  { name: 'La Cripta',                 biome: 'dungeon',   theme: 'crypt',    waves: [3, 4] },
-  { name: 'La Puerta del Portero',     biome: 'dungeon',   theme: 'boss',     waves: [5] },
-  // Zona 2: el cementerio del bosque (de noche)
-  { name: 'El Cementerio Olvidado',    biome: 'graveyard', theme: 'cemetery', waves: [6, 7] },
-  { name: 'El Huerto de las Calabazas', biome: 'graveyard', theme: 'pumpkins', waves: [8, 9] },
-  { name: 'La Torre de la Maga',       biome: 'graveyard', theme: 'tower',    waves: [10] },
-  // Zona 3: el castillo en fiesta
-  { name: 'Las Cocinas del Castillo',  biome: 'castle',    theme: 'kitchen',  waves: [11, 12] },
-  { name: 'El Salón del Banquete',     biome: 'castle',    theme: 'banquet',  waves: [13, 14] },
-  { name: 'El Fin de Año',             biome: 'castle',    theme: 'newyear',  waves: [15] },
+// La sala del jefazo final (después de la sexta Hoguera).
+export const FINAL_ROOM = ['El Fin de Año', 'Quedan minutos para las doce. El Último Hueso tiene las uvas.'];
+
+// Lo que dice el narrador al llegar a la Hoguera (sale una al azar… por número de acto).
+export const CAMP_LINES = [
+  'Una hoguera. Calentaos, comprad algo y gastad los puntos. Cuando estéis listos, cruzad la reja.',
+  'Descanso. El mercader esqueleto os hace precio de amigo. De amigo esqueleto.',
+  'Hoguera y mercader. Aprovechad: lo que compréis dura hasta la próxima hoguera.',
+  'Un respiro junto al fuego. Los esqueletos también descansan. Mentira, os están esperando.',
+  'La última tienda antes del castillo. O la penúltima. Ya no me acuerdo.',
+  'Última hoguera. Lo siguiente es el jefazo final. Comprad todo lo que podáis.',
 ];
+
+// Cuántos enemigos tiene una oleada (pensado para 4 jugadores; se escala con scaleCount).
+// act: 0-5, room: 0-2, wave: 0-2. El primer acto ya aprieta y cada acto aprieta más.
+export const waveSize = (act, room, wave) => Math.round(5 + 2.2 * act + 1.2 * room + 1 * wave);
+// Más vida y daño a los enemigos normales según el acto (los jefes llevan su vida en BOSSES).
+export const ACT_SCALE = { hp: 0.15, dmg: 0.1 };
+export const actScale = (act) => ({ hp: 1 + ACT_SCALE.hp * act, dmg: 1 + ACT_SCALE.dmg * act });
+
+// Reparte `total` enemigos entre los tipos del acto según su peso (siempre igual, sin azar).
+function mixWave(pool, room, total) {
+  const avail = pool.filter(([, , from]) => room >= from);
+  const sum = avail.reduce((a, [, w]) => a + w, 0);
+  const out = {};
+  let given = 0;
+  const rest = [];
+  for (const [k, w] of avail) {
+    const exact = (total * w) / sum;
+    out[k] = Math.floor(exact);
+    given += out[k];
+    rest.push([exact - out[k], k]);
+  }
+  rest.sort((x, y) => y[0] - x[0]);
+  for (let i = 0; given < total; i++, given++) out[rest[i % rest.length][1]]++;
+  for (const k of Object.keys(out)) if (!out[k]) delete out[k];
+  return out;
+}
+
+// Salas (en orden) y oleadas, generadas a partir de ACTS. Cada sala:
+// { name, act, kind: 'waves' | 'boss' | 'camp', biome, theme, label, waves: [números de WAVES] }
+export const ROOMS = [];
+export const WAVES = [];
+{
+  let n = 0;
+  const addWave = (w) => { WAVES.push({ wave: ++n, ...w }); return n; };
+  ACTS.forEach((A, act) => {
+    A.rooms.forEach(([name, theme, line], r) => {
+      const waves = [0, 1, 2].map((w) => addWave({ act, ...mixWave(A.pool, r, waveSize(act, r, w)) }));
+      ROOMS.push({ name, act, kind: 'waves', biome: A.biome, theme, line, label: `${A.name} · Sala ${r + 1} de 3`, waves });
+    });
+    const boss = BOSSES.find((b) => b.act === act);
+    boss.wave = addWave({ act, boss: true, minion: 2 + act });
+    ROOMS.push({ name: A.bossRoom[0], act, kind: 'boss', biome: A.biome, theme: 'arena', line: A.bossRoom[1],
+      label: `${A.name} · Jefe`, waves: [boss.wave] });
+    ROOMS.push({ name: 'La Hoguera', act, kind: 'camp', biome: A.biome, theme: 'camp', line: CAMP_LINES[act],
+      label: `${A.name} · Descanso`, waves: [] });
+  });
+  const final = BOSSES.find((b) => b.act === ACTS.length);
+  final.wave = addWave({ act: ACTS.length - 1, boss: true, minion: 4, warrior: 3, mage: 2 });
+  ROOMS.push({ name: FINAL_ROOM[0], act: ACTS.length, kind: 'boss', biome: 'throne', theme: 'throne', line: FINAL_ROOM[1],
+    label: 'Jefazo final', waves: [final.wave] });
+}
+// Primera sala de cada acto (para el modo prueba y la tele).
+export const actStart = (act) => ROOMS.findIndex((r) => r.act === act);
 
 // Historia en tono de humor que enlaza las salas (sale en la tele).
 // intro: carteles al empezar desde la sala 1. rooms: lo que dice el narrador al entrar en cada sala
@@ -137,20 +277,14 @@ export const STORY = {
     'Sin uvas no hay año nuevo: os quedaríais en este año para siempre. Y en lunes.',
     'Coged la espada. El cava no se va a enfriar solo.',
   ],
-  rooms: [
-    'Las mazmorras huelen a humedad y a calcetín de esqueleto.',
-    'Aquí descansaban los muertos. Descansaban, en pasado.',
-    'Para salir hay que pasar por la puerta. Y la puerta tiene portero.',
-    'Por fin aire libre. Lástima que sea un cementerio.',
-    'Alguien se ha equivocado de fiesta y ha montado Halloween. Ha sido un esqueleto.',
-    'En esa torre vive la Archimaga, la que convierte las uvas en pasas.',
-    'Huele a cordero asado. Los esqueletos no pueden comer, pero lo intentan.',
-    'Mesas puestas, cuñados esqueleto y ni una uva a la vista.',
-    'Quedan minutos para las doce. El Último Hueso tiene las uvas.',
-  ],
+  // Lo que dice el narrador al entrar en cada sala está en ROOMS[k].line (sale de ACTS, arriba).
+  rooms: ROOMS.map((r) => r.line),
   bossIntro: {
     'Huesitos el Portero': 'Con esas zapatillas no entráis. Fiesta privada.',
     'La Archimaga de las Campanadas': 'Doce uvas, doce pasas. ¡Ja, ja, ja!',
+    'El Rey Champiñón': 'Bienvenidos a mi reino. Cuidado, que todo es comestible. Más o menos.',
+    'El Yeti Cuñado': 'Eso que hacéis con la espada lo estáis haciendo fatal. Mirad, yo os enseño.',
+    'Belcebú del Cotillón': 'Matasuegras, gorritos y fuego eterno. ¡Esto sí es una fiesta!',
     'Tragauvas el Dragón': '¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp!',
     'El Último Hueso del Año': 'Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna!',
   },
