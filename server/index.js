@@ -132,7 +132,9 @@ wss.on('connection', (ws) => {
         const profile = getProfile(ws.token);
         send(ws, MSG.WELCOME, {
           token: ws.token,
-          profile: profile && { name: profile.name, cls: profile.cls, level: profile.level ?? 1 },
+          // Nivel: el de la partida en curso si sigue (o acaba de caducar); si no, el guardado.
+          profile: profile && { name: profile.name, cls: profile.cls,
+            level: game.players.get(ws.token)?.prog.level ?? game.retired.get(ws.token)?.prog.level ?? profile.level ?? 1 },
         });
       }
       return;
