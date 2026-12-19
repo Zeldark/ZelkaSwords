@@ -1,8 +1,8 @@
 // Escena 3D: cámara isométrica ortográfica, luz y sala de mazmorra provisional.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { ARENA, CAMERA_YAW_DEG, ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
-import { ROOMS } from '/shared/content.js';
+import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
+import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
 
 // Escala de las piezas de la mazmorra (shared/models.json).
@@ -241,14 +241,27 @@ const BIOMES = {
 BIOMES.throne = { ...BIOMES.castle, floor: 'dungeon/floor_tile_large.gltf', floorChecker: null, floorTint: '#d8b8b0',
   bg: '#200810', sky: '#ffc8b0', hemiI: 0.95, sunI: 1.3 };
 
-const biomeOf = (k) => BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon;
+// La Hoguera: un claro del bosque de noche, con la luz del fuego. Igual en todas las zonas,
+// para que se note que es un sitio aparte (y más pequeño: CAMP_ARENA).
+BIOMES.camp = {
+  floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'resource/Wood_Log_A.gltf', gate: 'halloween/fence_gate.gltf',
+  corner: 'forest/Rock_1_A_Color1.gltf', near: 'forest/Rock_3_E_Color1.gltf', lights: 'lantern',
+  bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 0.55, sun: '#8090d0', sunI: 0.5,
+  terrain: '#1f3a24',
+  trees: ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'forest/Tree_4_A_Color1.gltf'],
+  treeStep: 1.4,
+  outside: ['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Grass_2_B_Color1.gltf'],
+  floorTint: '#d8b080',
+  ambient: 'fireflies',
+};
+
+const biomeOf = (k) => (ROOMS[k]?.kind === 'camp' ? BIOMES.camp : BIOMES[ROOMS[k]?.biome] ?? BIOMES.dungeon);
 // Luz de cada sala: la de su zona, más roja en las salas de jefe y más cálida en la Hoguera.
 const LIGHT_BY_KIND = {
-  boss: { sky: '#ffb8a8', sun: '#ff9c80', sunI: 1.25, hemiI: 0.85 },
-  camp: { sky: '#ffd8a8', sun: '#ffc890' },
+  boss: { bg: '#140608', sky: '#ff9c88', sun: '#ff8a70', sunI: 0.9, hemiI: 0.6, ambient: 'embers' },
 };
 const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}) });
-export const ambientOf = (k) => biomeOf(k).ambient;
+export const ambientOf = (k) => ambienceOf(k).ambient;
 
 // dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
 export function ensureRooms(scene, current, doorOpen, dim = 1) {
@@ -307,10 +320,37 @@ async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null 
   return obj;
 }
 
+// Llama hecha a mano (dos conos que brillan): para hogueras y braseros. Se anima en updateTorches.
+const FLAME_MATS = {
+  outer: new THREE.MeshBasicMaterial({ color: '#ff6a18', transparent: true, opacity: 0.9 }),
+  inner: new THREE.MeshBasicMaterial({ color: '#ffe070' }),
+};
+const FLAME_GEO = { outer: new THREE.ConeGeometry(0.5, 1.4, 7), inner: new THREE.ConeGeometry(0.28, 0.9, 6) };
+function makeFlame(room, x, y, z, s = 1) {
+  const g = new THREE.Group();
+  const o = new THREE.Mesh(FLAME_GEO.outer, FLAME_MATS.outer); o.position.y = 0.7;
+  const n = new THREE.Mesh(FLAME_GEO.inner, FLAME_MATS.inner); n.position.y = 0.48;
+  g.add(o, n);
+  g.position.set(x, y, z);
+  g.userData = { noMerge: true, s };
+  g.scale.setScalar(s);
+  room.group.add(g);
+  (room.flames ??= []).push(g);
+  return g;
+}
+
 // Antorchas y farolillos con luz cálida que parpadea (luces de la reserva fija de createScene).
 const TORCH_POOL = 12;   // pocas: cada luz encarece cada píxel (sobre todo en portátiles y Mac)
 const torchLights = [];
 export function updateTorches(time) {
+  // Llamas de hogueras y braseros: bailan un poco (no se juntan con el resto de la sala).
+  for (const room of rooms.values()) {
+    for (const [i, f] of (room.flames ?? []).entries()) {
+      const k = 1 + Math.sin(time * 11 + i * 2.3) * 0.12 + Math.sin(time * 27 + i) * 0.06;
+      f.scale.set(f.userData.s * (2 - k) * 0.9 + f.userData.s * 0.1, f.userData.s * k, f.userData.s * (2 - k) * 0.9 + f.userData.s * 0.1);
+      f.rotation.y = time * 1.5 + i;
+    }
+  }
   for (const [i, l] of torchLights.entries()) {
     if (!l.userData.room) continue;
     const base = l.userData.base;
@@ -348,7 +388,7 @@ function releaseLights(room) {
 }
 
 async function buildRoom(room, k) {
-  const { width, depth } = ARENA;
+  const { width, depth } = roomDims(k);
   const tile = 4 * DUNGEON_SCALE;                 // las baldosas grandes miden 4x4
   const halfW = width / 2, halfD = depth / 2;
   const { theme, kind } = ROOMS[k];
@@ -398,7 +438,8 @@ async function buildRoom(room, k) {
   // Pasillo hacia la sala siguiente (al norte), con el suelo de la sala siguiente.
   if (hasNext) {
     const nextFloor = biomeOf(k + 1).floor;
-    for (let z = -halfD - tile / 2; z > -halfD - ROOM_GAP; z -= tile) {
+    const gapN = ROOM_SPACING - halfD - roomDims(k + 1).depth / 2;   // largo del pasillo al norte
+    for (let z = -halfD - tile / 2; z > -halfD - gapN; z -= tile) {
       for (let x = -DOOR_HALF_WIDTH + tile / 2; x < DOOR_HALF_WIDTH; x += tile) P(nextFloor, x, z);
     }
   }
@@ -489,7 +530,8 @@ async function buildRoom(room, k) {
     for (let n = 0; n < 16; n++) {
       const east = n % 2 === 0;
       const x = east ? halfW + 1.2 + rand() * 5 : -halfW + rand() * width;
-      const z = east ? -halfD + rand() * depth : halfD + 1.2 + rand() * (ROOM_GAP - 1.5);
+      const gapS = ROOM_SPACING - halfD - roomDims(Math.max(0, k - 1)).depth / 2;
+      const z = east ? -halfD + rand() * depth : halfD + 1.2 + rand() * (gapS - 1.5);
       if (!east && k > 0 && Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;   // pasillo de la sala anterior
       P(out[Math.floor(rand() * out.length)], x, z, { scale: (B.outsideScale ?? 1) * (1 + rand() * 0.8), rot: rand() * 360 });
     }
@@ -498,7 +540,8 @@ async function buildRoom(room, k) {
   // Ayudas para los temas: luz extra y objetos hechos a mano (la llama de la hoguera).
   const light = (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base);
   const add = (obj) => room.group.add(obj);
-  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, rand, B, k, hasNext });
+  const flame = (x, y, z, s) => makeFlame(room, x, y, z, s);
+  THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, flame, rand, B, k, hasNext });
   await Promise.all(jobs);
   mergeStatic(room);
 }
@@ -769,43 +812,74 @@ const THEMES = {
     P('medieval/barrel.gltf', halfW - 4, -halfD + 0.7, { scale: 2 });
   },
 
-  // --- Salas de jefe (todas las zonas): columnas, braseros rojos, alfombra y huesos ---
-  arena(P, halfW, halfD, wallZ, wallX, { light, B }) {
-    for (const [x, z] of [[-halfW + 1.2, -halfD + 1.2], [halfW - 1.2, -halfD + 1.2], [-halfW + 1.2, halfD - 1.2]]) {
-      P('dungeon/pillar_decorated.gltf', x, z);
+  // --- Salas de jefe (todas las zonas): épicas. Columnas altas, cuatro piras de fuego,
+  // círculo de runas doradas en el suelo (dorado, para no confundirlo con las zonas rojas),
+  // calaveras, estandartes y ascuas en el aire (ambientOf).
+  arena(P, halfW, halfD, wallZ, wallX, { light, add, flame, B }) {
+    // Columnas a lo largo de los muros del fondo.
+    for (let x = -halfW + 1.2; x < halfW; x += 3.2) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 1.2) continue;
+      P('dungeon/pillar_decorated.gltf', x, -halfD + 0.9, { scale: 1.3 });
     }
-    // Braseros con luz roja (el jefe se presenta entre ellos).
-    for (const [x, z] of [[-DOOR_HALF_WIDTH - 1.6, -halfD + 0.9], [DOOR_HALF_WIDTH + 1.6, -halfD + 0.9], [-halfW + 0.9, 0]]) {
-      P('dungeon/candle_triple.gltf', x, z, { scale: 1.6 });
-      light(x, 1.4, z + 0.4, '#ff4a30', 7);
+    for (let z = -halfD + 4; z < halfD - 1; z += 3.2) P('dungeon/pillar_decorated.gltf', -halfW + 0.9, z, { scale: 1.3 });
+    // Cuatro piras en las esquinas, con luz de fuego.
+    for (const [x, z] of [[-halfW + 2.6, -halfD + 2.6], [halfW - 2.6, -halfD + 2.6], [-halfW + 2.6, halfD - 2.6], [halfW - 2.6, halfD - 2.6]]) {
+      for (let r = 0; r < 6; r++) {
+        const a = (r / 6) * Math.PI * 2;
+        P('forest/Rock_1_A_Color1.gltf', x + Math.cos(a) * 0.8, z + Math.sin(a) * 0.8, { scale: 0.45, rot: r * 60, tint: '#5a4a48' });
+      }
+      flame(x, 0.05, z, 1.25);
+      light(x, 1.8, z, '#ff6a30', 9);
     }
-    // Sin alfombra roja en el centro: se confundiría con las zonas de peligro de los jefes.
+    // Círculo de runas: dos anillos dorados que brillan y ocho marcas.
+    const gold = new THREE.MeshBasicMaterial({ color: '#ffcc55', transparent: true, opacity: 0.55, depthWrite: false });
+    for (const [r0, r1] of [[5.6, 5.9], [4.2, 4.35]]) {
+      const ring = new THREE.Mesh(new THREE.RingGeometry(r0, r1, 64), gold);
+      ring.rotation.x = -Math.PI / 2;
+      ring.position.y = 0.04;
+      add(ring);
+    }
     for (let n = 0; n < 8; n++) {
-      const a = (n / 8) * Math.PI * 2;
-      P(n % 2 ? 'halloween/bone_A.gltf' : 'halloween/skull.gltf', Math.cos(a) * 5.4, Math.sin(a) * 4.2, { rot: n * 45 });
+      const a = (n / 8) * Math.PI * 2 + Math.PI / 8;
+      const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.9), gold);
+      mark.rotation.set(-Math.PI / 2, 0, -a);
+      mark.position.set(Math.cos(a) * 5, 0.045, Math.sin(a) * 5);
+      add(mark);
     }
-    for (let x = -halfW + 3; x < halfW - 1; x += 4) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
-      P('dungeon/banner_shield_red.gltf', x, wallZ + 0.05);
+    // Calaveras y huesos por los bordes, y postes con calavera junto a la reja.
+    for (let n = 0; n < 14; n++) {
+      const a = (n / 14) * Math.PI * 2;
+      P(n % 3 ? 'halloween/bone_B.gltf' : 'halloween/skull.gltf', Math.cos(a) * (halfW - 1.6), Math.sin(a) * (halfD - 1.4), { rot: n * 53 });
     }
+    P('halloween/post_skull.gltf', -DOOR_HALF_WIDTH - 0.8, -halfD + 1.2, { scale: 1.3 });
+    P('halloween/post_skull.gltf', DOOR_HALF_WIDTH + 0.8, -halfD + 1.2, { scale: 1.3 });
+    // Estandartes rojos largos en los muros.
+    for (let x = -halfW + 2.8; x < halfW - 1; x += 3.2) {
+      if (Math.abs(x) < DOOR_HALF_WIDTH + 1.5) continue;
+      P('dungeon/banner_triple_red.gltf', x, wallZ + 0.05);
+    }
+    for (let z = -halfD + 2.4; z < halfD - 1; z += 3.2) P('dungeon/banner_shield_red.gltf', wallX + 0.05, z, { rot: 90 });
     // El jefe del pueblo toca en un escenario.
     if (B === BIOMES.town) P('medieval/building_stage_A.gltf', wallX - 2.6, 0, { scale: 3.2, rot: 90 });
   },
 
   // --- La Hoguera: fuego en el centro, tienda de campaña y el puesto del mercader ---
-  camp(P, halfW, halfD, wallZ, wallX, { light, add }) {
+  camp(P, halfW, halfD, wallZ, wallX, { light, flame }) {
     for (const r of [0, 60, 120]) P('resource/Wood_Log_A.gltf', 0, 0, { rot: r, scale: 0.8 });
-    const flame = new THREE.Mesh(new THREE.ConeGeometry(0.6, 1.8, 8),
-      new THREE.MeshStandardMaterial({ color: '#ffb040', emissive: '#ff6a10', emissiveIntensity: 2.2 }));
-    flame.position.set(0, 0.95, 0);
-    add(flame);
-    light(0, 1.6, 0, '#ff9a40', 10);
-    for (const [x, z, r] of [[-2.6, 0.4, 90], [2.6, -0.3, 90], [0.2, 2.6, 0]]) P('resource/Wood_Log_B.gltf', x, z, { rot: r });
-    P('medieval/tent.gltf', -halfW + 2, -halfD + 2.2, { scale: 2.8, rot: 40 });
-    P('medieval/building_market_red.gltf', wallX - 2.2, 2, { scale: 3, rot: 90 });
-    P('dungeon/chest_gold.gltf', -halfW + 1, 0.5, { rot: 90 });
-    P('medieval/sack.gltf', -halfW + 0.9, 1.8, { scale: 2 });
-    P('resource/Wood_Log_Stack.gltf', halfW - 2, -halfD + 1);
+    for (let r = 0; r < 8; r++) {
+      const a = (r / 8) * Math.PI * 2;
+      P('forest/Rock_1_A_Color1.gltf', Math.cos(a) * 0.95, Math.sin(a) * 0.95, { scale: 0.4, rot: r * 45 });
+    }
+    flame(0, 0.1, 0, 1.5);
+    light(0, 1.8, 0, '#ff9a40', 14);
+    // Troncos para sentarse alrededor del fuego.
+    for (const [x, z, r] of [[-2.2, 0.3, 90], [2.2, -0.2, 90], [0.3, -2, 0]]) P('resource/Wood_Log_B.gltf', x, z, { rot: r });
+    // Tienda de campaña y el puesto del mercader, con su cofre y sus sacos.
+    P('medieval/tent.gltf', -halfW + 1.5, -halfD + 1.4, { scale: 2.4, rot: 40 });
+    P('medieval/building_market_red.gltf', halfW - 1.4, -halfD + 1.5, { scale: 2.4, rot: -30 });
+    P('dungeon/chest_gold.gltf', halfW - 1, 0.4, { rot: -90 });
+    P('medieval/sack.gltf', halfW - 0.8, 1.5, { scale: 2 });
+    P('resource/Wood_Log_Stack.gltf', -halfW + 0.9, 1.2, { rot: 90 });
   },
 
   // --- El Fin de Año: trono rojo al fondo, alfombra y fiesta ---

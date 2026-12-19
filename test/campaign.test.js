@@ -114,3 +114,20 @@ test('los bots usan su especial cuando les rodean', () => {
   for (let i = 0; i < 60 && !used; i++) { g.time += 0.5; used = !!botInput(g, b).special; }
   assert.ok(used);
 });
+
+test('la Hoguera es más pequeña: no se puede salir de su claro y se cruza a la sala siguiente', async () => {
+  const { CAMP_ARENA, roomCenterZ } = await import('../shared/config.js');
+  const { roomDims } = await import('../shared/content.js');
+  const { g, p } = game();
+  const k = campRoom(0);
+  g.resetRun(k);
+  assert.deepEqual(roomDims(k), CAMP_ARENA);
+  // Andando hacia el este no pasa del borde del claro.
+  for (let i = 0; i < 30 * 4; i++) { g.applyInput('t0', { mx: 1, my: -1 }); g.tick(1 / 30); }
+  assert.ok(p.x <= CAMP_ARENA.width / 2 + 1e-6, `x = ${p.x}`);
+  // Hacia el norte cruza el pasillo (más largo) y llega a la sala siguiente.
+  p.x = 0;
+  for (let i = 0; i < 30 * 10 && g.room === k; i++) { g.applyInput('t0', { mx: Math.SQRT1_2, my: Math.SQRT1_2 }); g.tick(1 / 30); }
+  assert.equal(g.room, k + 1);
+  assert.ok(p.z < roomCenterZ(k + 1) + 8);
+});

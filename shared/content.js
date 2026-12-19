@@ -1,3 +1,4 @@
+import { ARENA, CAMP_ARENA } from './config.js';
 // Contenido del juego: jefes, oleadas y frases. Ajusta aquí sin tocar la lógica.
 
 // Jefes: uno al final de cada acto y el jefazo final. `act` es el acto (0 a 5; 6 = jefazo final).
@@ -257,6 +258,8 @@ export const WAVES = [];
   ROOMS.push({ name: FINAL_ROOM[0], act: ACTS.length, kind: 'boss', biome: 'throne', theme: 'throne', line: FINAL_ROOM[1],
     label: 'Jefazo final', waves: [final.wave] });
 }
+// Tamaño de cada sala: la Hoguera es más pequeña que el resto.
+export const roomDims = (k) => (ROOMS[k]?.kind === 'camp' ? CAMP_ARENA : ARENA);
 // Primera sala de cada acto (para el modo prueba y la tele).
 export const actStart = (act) => ROOMS.findIndex((r) => r.act === act);
 

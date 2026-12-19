@@ -550,7 +550,8 @@ renderer.setAnimationLoop((time) => {
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     // Presentación del jefe: la cámara se acerca a él unos segundos.
     if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
-    else follow(0, fz, dt);
+    // En la Hoguera (más pequeña) la cámara se acerca un poco: más recogido.
+    else follow(0, fz, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.35 : 1);
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
   updateBombs(dt);

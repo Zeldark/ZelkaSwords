@@ -10,6 +10,8 @@ const LOOKS = {
   dust:      { color: '#ffe2b8', size: 0.12, opacity: 0.45, additive: true,  fall: 0.05, sway: 0.25, blink: false },
   fireflies: { color: '#d6ff7a', size: 0.22, opacity: 0.95, additive: true,  fall: 0,    sway: 0.6,  blink: true },
   snow:      { color: '#ffffff', size: 0.16, opacity: 0.85, additive: false, fall: 1.1,  sway: 0.4,  blink: false },
+  // Salas de jefe: ascuas que suben.
+  embers:    { color: '#ff8a3a', size: 0.17, opacity: 0.9,  additive: true,  fall: -0.7, sway: 0.5,  blink: true },
 };
 
 let points, mat, pos, seeds, look = null, center = new THREE.Vector3();

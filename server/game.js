@@ -9,7 +9,7 @@ import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S,
   ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
 } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
@@ -147,13 +147,16 @@ export class Game {
   // Rectángulos por los que se puede andar ahora: la sala actual y, si la reja está abierta,
   // el pasillo y la sala siguiente.
   walkable(radius) {
-    const hw = ARENA.width / 2 - radius, hd = ARENA.depth / 2 - radius;
+    const A = roomDims(this.room);
+    const hw = A.width / 2 - radius, hd = A.depth / 2 - radius;
     const rects = [{ x0: -hw, x1: hw, z0: this.roomZ - hd, z1: this.roomZ + hd }];
     if (this.doorOpen && this.room + 1 < ROOMS.length) {
       const nz = roomCenterZ(this.room + 1);
+      const N = roomDims(this.room + 1);
       const dw = DOOR_HALF_WIDTH - radius;
-      rects.push({ x0: -dw, x1: dw, z0: nz + ARENA.depth / 2 - radius - 1, z1: this.roomZ - ARENA.depth / 2 + radius + 1 });
-      rects.push({ x0: -hw, x1: hw, z0: nz - hd, z1: nz + hd });
+      rects.push({ x0: -dw, x1: dw, z0: nz + N.depth / 2 - radius - 1, z1: this.roomZ - A.depth / 2 + radius + 1 });
+      const nw = N.width / 2 - radius, nd = N.depth / 2 - radius;
+      rects.push({ x0: -nw, x1: nw, z0: nz - nd, z1: nz + nd });
     }
     return rects;
   }
@@ -177,7 +180,8 @@ export class Game {
 
   // Punto de entrada de la sala actual (lado sur), repartido por color.
   spawnPointFor(p) {
-    return { x: (p.colorIndex - (MAX_PLAYERS_LIMIT - 1) / 2) * 1.5, z: this.roomZ + ARENA.depth / 2 - 2 };
+    const A = roomDims(this.room);
+    return { x: (p.colorIndex - (MAX_PLAYERS_LIMIT - 1) / 2) * Math.min(1.5, (A.width - 2) / MAX_PLAYERS_LIMIT), z: this.roomZ + A.depth / 2 - Math.min(2, A.depth / 4) };
   }
 
   startNextWave() {
@@ -1231,7 +1235,7 @@ export class Game {
   updateRoomTransition() {
     if (!this.doorOpen) return;
     const nextZ = roomCenterZ(this.room + 1);
-    const edge = nextZ + ARENA.depth / 2 - PLAYER.radius - 0.5;
+    const edge = nextZ + roomDims(this.room + 1).depth / 2 - PLAYER.radius - 0.5;
     const alive = this.alivePlayers();
     if (!alive.length || !alive.every((p) => p.z <= edge)) return;
     this.room++;
