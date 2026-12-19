@@ -22,7 +22,7 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
   background:
     radial-gradient(ellipse at 20% 70%, rgba(255,255,255,0.05), transparent 45%),
     radial-gradient(ellipse at 82% 70%, rgba(255,255,255,0.05), transparent 45%),
-    linear-gradient(180deg, rgba(20,16,24,0.82), rgba(20,16,24,0.96)),
+    linear-gradient(180deg, rgba(20,16,24,0.6), rgba(20,16,24,0.88)),
     url('/assets/ui/lobby-bg.jpg') center / cover;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
@@ -34,13 +34,14 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 #me { font-weight: 800; font-size: 1.1rem; color: var(--pc); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 #lvl { font-weight: 800; font-size: 0.85rem; color: #141018; background: #ffd166; border-radius: 6px; padding: 0.05rem 0.4rem; }
 #bars { display: flex; flex-direction: column; gap: 4px; }
+#hpbar { display: none !important; }
 #hpbar { position: relative; height: 18px; background: rgba(0,0,0,0.65); border: 2px solid rgba(255,255,255,0.35); border-radius: 10px; overflow: hidden; }
 #hpfill { height: 100%; width: 100%; background: linear-gradient(180deg, #8af58f, #3fbf4a); transition: width 0.2s; }
 #hpfill.low { background: linear-gradient(180deg, #ff7a7a, #d62f2f); animation: lowhp 0.8s infinite; }
 @keyframes lowhp { 50% { filter: brightness(1.5); } }
 #hptext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 0.75rem; font-weight: 800;
   text-shadow: 0 1px 2px #000; }
-#xpbar { height: 6px; background: rgba(0,0,0,0.6); border-radius: 3px; overflow: hidden; }
+#xpbar { height: 8px; border: 1px solid rgba(255,209,102,0.35); background: rgba(0,0,0,0.6); border-radius: 3px; overflow: hidden; }
 #xpfill { height: 100%; width: 0; background: linear-gradient(90deg, #ffd166, #ffef9e); transition: width 0.3s; }
 .right { display: flex; justify-content: flex-end; align-items: center; gap: 0.6rem; }
 #pad-status { font-size: 0.85rem; opacity: 0.85; text-align: right; }
@@ -52,14 +53,14 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 
 /* Joystick: siempre visible en su sitio; si pones el dedo en otro punto de la mitad izquierda, va ahí. */
 #stick-zone { position: absolute; left: 0; top: 0; bottom: 0; width: 42%; }
-#stick-base { position: absolute; width: 40vh; height: 40vh; max-width: 190px; max-height: 190px; transform: translate(-50%, -50%);
-  left: calc(max(22%, min(20vh, 95px) + 1.2rem) + env(safe-area-inset-left)); top: 64%; border-radius: 50%;
+#stick-base { position: absolute; width: 54vh; height: 54vh; max-width: 250px; max-height: 250px; transform: translate(-50%, -50%);
+  left: calc(max(22%, min(27vh, 125px) + 1.2rem) + env(safe-area-inset-left)); top: 60%; border-radius: 50%;
   background: radial-gradient(circle, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.04) 60%, rgba(0,0,0,0.3) 100%);
   border: 3px solid rgba(255,255,255,0.22); box-shadow: inset 0 0 25px rgba(0,0,0,0.6), 0 6px 18px rgba(0,0,0,0.4); }
 #stick-knob { position: absolute; left: 50%; top: 50%; width: 42%; height: 42%; margin: -21% 0 0 -21%; border-radius: 50%;
   background: radial-gradient(circle at 35% 30%, #ffffff, #b9b4c2 55%, #6d6779 100%);
   box-shadow: 0 4px 10px rgba(0,0,0,0.6), 0 0 0 3px var(--pc); }
-.stick-hint { position: absolute; left: calc(max(22%, min(20vh, 95px) + 1.2rem) + env(safe-area-inset-left)); bottom: 4%; transform: translateX(-50%);
+.stick-hint { position: absolute; left: calc(max(22%, min(27vh, 125px) + 1.2rem) + env(safe-area-inset-left)); bottom: 4%; transform: translateX(-50%);
   font-size: 0.75rem; opacity: 0.4; letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none; }
 
 /* Elementos: cuadrícula 2x2 justo a la izquierda de los botones, al alcance del pulgar derecho */
@@ -78,7 +79,7 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 #queue img { height: 100%; filter: drop-shadow(0 0 6px #ffd166); }
 
 /* Botones de acción en rombo: Atacar grande abajo a la derecha */
-#actions { position: absolute; right: max(1.2rem, env(safe-area-inset-right)); bottom: 3vh; width: 64vh; height: 64vh; max-width: 330px; max-height: 330px; }
+#actions { position: absolute; right: max(1.2rem, env(safe-area-inset-right)); bottom: 2vh; width: 84vh; height: 84vh; max-width: 440px; max-height: 440px; }
 /* La caja de los botones es invisible: que no se coma los toques de lo que tenga al lado */
 #actions { pointer-events: none; }
 #actions .act { pointer-events: auto; }
@@ -90,14 +91,14 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 /* Sin texto: solo icono (el nombre queda para lectores de pantalla) */
 .act > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .attack .ico { width: 64%; height: 64%; }
-.attack { width: 46%; height: 46%; right: 0; bottom: 0; font-size: 1rem;
+.attack { width: 48%; height: 48%; right: 0; bottom: 0; font-size: 1rem;
   background: radial-gradient(circle at 35% 30%, #ff5a6e, #c41a30 70%); }
 .attack .ico { background-image: url('/assets/ui/icons/atk-knight.svg'); }
-.dodge { width: 30%; height: 30%; right: 52%; bottom: 2%; background: radial-gradient(circle at 35% 30%, #5ab8e0, #1f6f93 70%); }
+.dodge { width: 33%; height: 33%; right: 52%; bottom: 1%; background: radial-gradient(circle at 35% 30%, #5ab8e0, #1f6f93 70%); }
 .dodge .ico { background-image: url('/assets/ui/btn-dodge.png'); }
-.special { width: 30%; height: 30%; right: 4%; bottom: 52%; background: radial-gradient(circle at 35% 30%, #a77cf2, #5a2fb3 70%); }
+.special { width: 33%; height: 33%; right: 3%; bottom: 52%; background: radial-gradient(circle at 35% 30%, #a77cf2, #5a2fb3 70%); }
 .special .ico { background-image: url('/assets/ui/icons/sp-knight.svg'); }
-.block { width: 30%; height: 30%; right: 45%; bottom: 40%; background: radial-gradient(circle at 35% 30%, #a3abb3, #545b62 70%); }
+.block { width: 33%; height: 33%; right: 44%; bottom: 41%; background: radial-gradient(circle at 35% 30%, #a3abb3, #545b62 70%); }
 .block .ico { background-image: url('/assets/ui/btn-block.png'); }
 /* Anillo de aguante del escudo alrededor de Bloquear (--sh de 0 a 1). */
 .block::after { content: ''; position: absolute; inset: -8px; border-radius: 50%; pointer-events: none;
@@ -210,3 +211,12 @@ body.hurt #pad { animation: hurt 0.25s; }
   .card-desc { font-size: 0.68rem; -webkit-line-clamp: 2; }
   .card button { padding: 0.3rem; font-size: 0.85rem; }
 }
+
+/* Poca vida: viñeta roja que palpita en los bordes */
+#pad::after { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 4; opacity: 0; transition: opacity 0.3s;
+  box-shadow: inset 0 0 60px 18px rgba(255, 30, 40, 0.75); }
+body.lowhp #pad::after { opacity: 1; animation: lowhpEdge 0.9s ease-in-out infinite; }
+@keyframes lowhpEdge { 50% { box-shadow: inset 0 0 26px 6px rgba(255, 30, 40, 0.45); } }
+/* Brillo del color de tu héroe al pie del mando */
+#pad::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 55%; pointer-events: none; opacity: 0.22;
+  background: radial-gradient(ellipse at 50% 100%, var(--pc), transparent 70%); }
