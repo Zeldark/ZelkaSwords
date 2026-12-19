@@ -14,7 +14,7 @@ export const BOSSES = [
     model: 'boss_porter',
     hp: 900,                 // con 1 jugador; se multiplica por scaleHp(jugadores)
     attackEvery: 4.5,        // segundos entre ataques especiales (fase 1); el primero llega a los 2,5 s
-    attacks: ['slam', 'charge'],
+    attacks: ['slam', 'charge', 'cross'],
     phase2Attacks: ['summon'],
     phaseLine: '¡Sin invitación no se pasa! ¡Seguridad!',
   },
@@ -25,7 +25,7 @@ export const BOSSES = [
     model: 'boss_mushroom',
     hp: 1250,
     attackEvery: 4.2,
-    attacks: ['bellyflop', 'spores'],
+    attacks: ['bellyflop', 'spores', 'donut'],
     phase2Attacks: ['mushrooms'],
     phaseLine: '¡Esto no es un hongo, es un estilo de vida!',
   },
@@ -36,7 +36,7 @@ export const BOSSES = [
     model: 'boss_archmage',
     hp: 1600,
     attackEvery: 4,
-    attacks: ['bells', 'ray'],
+    attacks: ['bells', 'ray', 'clock'],
     phase2Attacks: ['blink'],
     phaseLine: '¡Aún quedan campanadas, mortales!',
   },
@@ -47,7 +47,7 @@ export const BOSSES = [
     model: 'boss_yeti',
     hp: 2000,
     attackEvery: 3.9,
-    attacks: ['snowcharge', 'avalanche'],
+    attacks: ['snowcharge', 'avalanche', 'waves'],
     phase2Attacks: ['blizzard'],
     phaseLine: '¡Yo esto lo arreglaba en dos días!',
   },
@@ -58,7 +58,7 @@ export const BOSSES = [
     model: 'boss_demon',
     hp: 2400,
     attackEvery: 3.6,
-    attacks: ['hellrain', 'infernoray'],
+    attacks: ['hellrain', 'infernoray', 'checker'],
     phase2Attacks: ['blink', 'imps'],
     phaseLine: '¡Que alguien suba la calefacción!',
   },
@@ -69,7 +69,7 @@ export const BOSSES = [
     model: 'boss_dragon',
     hp: 2800,
     attackEvery: 3.5,
-    attacks: ['breath', 'dive'],
+    attacks: ['breath', 'dive', 'puddles'],
     phase2Attacks: ['embers', 'slimes'],
     phaseLine: '¡Me sientan fatal las uvas! ¡BUUURP!',
   },
@@ -80,15 +80,15 @@ export const BOSSES = [
     model: 'boss_final',
     hp: 3600,
     attackEvery: 3.5,
-    attacks: ['spin', 'quake', 'charge'],
+    attacks: ['spin', 'quake', 'charge', 'refuge'],
     phase2Attacks: ['bells', 'revive'],
     phaseLine: '¡Este año no se acaba sin mí!',
     // Tres fases: al bajar de cada umbral de vida (`at`, fracción) se transforma en otro modelo,
     // con más ataques. Sustituye a la fase 2 normal (la de mitad de vida).
     forms: [
-      { at: 0.66, model: 'boss_final_king', name: 'El Rey de la Resaca', attacks: ['bells', 'revive'],
+      { at: 0.66, model: 'boss_final_king', name: 'El Rey de la Resaca', attacks: ['bells', 'revive', 'cross', 'donut'],
         line: '¿Creíais que era solo un hueso? ¡Soy el REY de la resaca!' },
-      { at: 0.33, model: 'boss_final_demon', name: 'El Demonio de las Doce', attacks: ['bells', 'revive', 'ray', 'summon'],
+      { at: 0.33, model: 'boss_final_demon', name: 'El Demonio de las Doce', attacks: ['bells', 'revive', 'ray', 'summon', 'clock', 'checker'],
         line: '¡Se acabó la broma! ¡Que suenen las doce… en vuestro funeral!' },
     ],
   },
@@ -127,6 +127,14 @@ export const ABILITIES = {
   infernoray: { name: 'Rayo de matasuegras', as: 'ray',  telegraphS: 0.9, damage: 24, length: 13, width: 1.4, spreadDeg: 30 },
   imps:       { name: 'Diablillos de fiesta', as: 'summon', telegraphS: 1.2, count: 3, enemy: 'skeleton_ghost' },
   // Esqueleto élite
+  // Formas propias de cada jefe (una por jefe; el jefazo las mezcla en sus formas)
+  cross:   { name: 'Cola de discoteca',  telegraphS: 1.0, damage: 26, length: 10, width: 1.7, secondS: 0.7 },      // cruz +, luego ×
+  donut:   { name: 'Anillo de setas',    telegraphS: 1.3, damage: 26, r0: 3.0, r: 8.5 },                           // pegado a él o lejos: a salvo
+  clock:   { name: 'Aguja de medianoche', telegraphS: 0.9, damage: 22, length: 9.5, width: 1.5, steps: 12, stepDeg: 30, stepS: 0.22 },
+  waves:   { name: 'Ondas de cuñadismo', telegraphS: 1.0, damage: 18, count: 4, firstR: 2.6, gap: 2.4, width: 1.3, stepS: 0.5 },
+  checker: { name: 'Pista de baile',     telegraphS: 1.4, damage: 22, tile: 3, secondS: 1.3 },                      // casillas de un color y luego del otro
+  puddles: { name: 'Charcos de mosto',   telegraphS: 1.0, damage: 14, radius: 1.8, count: 5, lingerS: 6, tickS: 0.6, tickDamage: 6 },
+  refuge:  { name: '¡Al refugio!',       telegraphS: 2.3, damage: 40, holes: 2, holeR: 1.9 },                     // toda la sala menos los huecos
   stomp:  { name: 'Pisotón',            telegraphS: 0.9, damage: 18, radius: 2.6 },
   // Esqueleto bombardero
   bomb:   { name: 'Bomba',              telegraphS: 1.1, damage: 16, radius: 1.6, maxDist: 9 },

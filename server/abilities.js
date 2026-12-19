@@ -13,7 +13,16 @@ const DEG = Math.PI / 180;
 
 // ¿Está el punto (px, pz) dentro de la zona?
 export function inZone(z, px, pz, pad = PLAYER.radius) {
-  if (z.shape === 'circle') return Math.hypot(px - z.x, pz - z.z) <= z.r + pad;
+  if (z.shape === 'circle') {
+    if (Math.hypot(px - z.x, pz - z.z) > z.r + pad) return false;
+    // Huecos seguros (refugio): dentro de un hueso no te da.
+    return !(z.holes ?? []).some((h) => Math.hypot(px - h.x, pz - h.z) <= h.r);
+  }
+  if (z.shape === 'ring') {
+    const d = Math.hypot(px - z.x, pz - z.z);
+    return d <= z.r + pad && d >= z.r0 - pad;
+  }
+  if (z.shape === 'rect') return Math.abs(px - z.x) <= z.s / 2 + pad && Math.abs(pz - z.z) <= z.s / 2 + pad;
   // Línea: rectángulo desde (x, z) en la dirección `ang`, de largo `len` y ancho `w`.
   const dx = px - z.x, dz = pz - z.z;
   const along = dx * Math.sin(z.ang) + dz * Math.cos(z.ang);
@@ -73,10 +82,79 @@ export function startAbility(game, e, target) {
       game.event('bomb', { id: e.id, x: +e.x.toFixed(2), z: +e.z.toFixed(2), x2: +x.toFixed(2), z2: +z.toFixed(2), s: a.telegraphS });
       break;
     }
+    case 'cross':
+      // Cruz de rayos desde el jefe; un momento después, otra en aspa.
+      for (let k = 0; k < 8; k++) {
+        zone({ shape: 'line', x: e.x, z: e.z, ang: e.cast.ang + k * 45 * DEG, len: a.length, w: a.width, show: a.telegraphS }, k % 2 ? a.secondS : 0);
+      }
+      break;
+    case 'donut':
+      zone({ shape: 'ring', x: e.x, z: e.z, r0: a.r0, r: a.r });
+      break;
+    case 'clock': {
+      // Una aguja que sale del centro de la sala y gira paso a paso.
+      const cx = 0, cz = game.roomZ;
+      const start = Math.atan2(target.x - cx, target.z - cz);
+      const dir = game.random() < 0.5 ? 1 : -1;
+      for (let i = 0; i < a.steps; i++) {
+        zone({ shape: 'line', x: cx, z: cz, ang: start + dir * i * a.stepDeg * DEG, len: a.length, w: a.width, show: a.telegraphS }, i * a.stepS);
+      }
+      break;
+    }
+    case 'waves':
+      // Ondas que se alejan del jefe: anillos uno detrás de otro (salta con la voltereta).
+      for (let i = 0; i < a.count; i++) {
+        const r = a.firstR + i * a.gap;
+        zone({ shape: 'ring', x: e.x, z: e.z, r0: r - a.width, r, show: a.telegraphS }, i * a.stepS);
+      }
+      break;
+    case 'checker': {
+      // Tablero de ajedrez sobre toda la sala: primero un color, luego el otro.
+      const R = roomDims(game.room).width / 2, t = a.tile, n = Math.ceil(R / t);
+      for (let i = -n; i < n; i++) for (let j = -n; j < n; j++) {
+        const x = (i + 0.5) * t, z = (j + 0.5) * t;
+        if (Math.hypot(x, z) > R) continue;
+        zone({ shape: 'rect', x, z: game.roomZ + z, s: t - 0.1 }, ((i + j) & 1) ? a.secondS : 0);
+      }
+      break;
+    }
+    case 'puddles': {
+      // Charcos que caen junto a los jugadores y se quedan un rato quemando.
+      const players = game.alivePlayers();
+      for (let i = 0; i < a.count; i++) {
+        const p = players[i % Math.max(1, players.length)];
+        const pt = clampToRoom(game, (p?.x ?? 0) + (game.random() - 0.5) * 5, (p?.z ?? game.roomZ) + (game.random() - 0.5) * 5, a.radius);
+        zone({ shape: 'circle', x: pt.x, z: pt.z, r: a.radius, linger: a.lingerS, tickS: a.tickS, tickDamage: a.tickDamage }, i * 0.15);
+      }
+      break;
+    }
+    case 'refuge': {
+      // Toda la sala en rojo salvo unos huecos seguros lejos del jefe.
+      const R = roomDims(game.room).width / 2;
+      const holes = [];
+      for (let tries = 0; holes.length < a.holes && tries < 60; tries++) {
+        const ang = game.random() * Math.PI * 2, d = 2 + game.random() * (R - 2 - a.holeR);
+        const x = Math.sin(ang) * d, z = game.roomZ + Math.cos(ang) * d;
+        if (Math.hypot(x - e.x, z - e.z) < 4) continue;
+        if (holes.some((h) => Math.hypot(h.x - x, h.z - z) < 5)) continue;
+        holes.push({ x: +x.toFixed(2), z: +z.toFixed(2), r: a.holeR });
+      }
+      zone({ shape: 'circle', x: 0, z: game.roomZ, r: R + 1, holes });
+      break;
+    }
     // summon, blink, revive, spin, fan: sin zona al principio (el PC muestra el nombre del ataque).
   }
   game.event('bossAttack', { id: e.id, name: a.name, ability: id, boss: e.boss });
   return true;
+}
+
+// Mete un punto dentro de la sala (redonda o rectangular), dejando `margin` al borde.
+function clampToRoom(game, x, z, margin = 1) {
+  const { width, depth } = roomDims(game.room);
+  const R = width / 2 - margin, dz = z - game.roomZ, d = Math.hypot(x, dz);
+  if (d > R) { x *= R / d; z = game.roomZ + dz * (R / d); }
+  z = Math.max(game.roomZ - depth / 2 + margin, Math.min(game.roomZ + depth / 2 - margin, z));
+  return { x, z };
 }
 
 // Ataques que puede usar ahora (los de fase 2 solo con la mitad de vida).
