@@ -69,6 +69,7 @@ export const COMBAT = {
   attackHitDelay: 0.12,   // s desde que pulsas hasta que el golpe cuenta
   inputBufferS: 0.3,      // una pulsación se recuerda este tiempo (si aún hay enfriamiento, sale después)
   aimAssistExtra: 0.6,    // al atacar, te giras solo hacia un esqueleto a tu alcance + esto
+  shotHitExtra: 0.65,     // margen extra para que una bola o flecha de jugador «toque» a alguien (antes 0,3)
   aimAssistDeg: 140,      // ...si está dentro de este ángulo hacia donde mueves el joystick
   attackMoveFactor: 0.5,  // velocidad mientras atacas
   dodgeSpeed: 15,         // unidades/s durante el esquive (eres invulnerable)

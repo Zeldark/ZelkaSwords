@@ -1335,7 +1335,7 @@ export class Game {
       if (this.phase === 'finale') {
         for (const o of this.players.values()) {
           if (b.ttl <= 0 || o === b.owner || o.down || !o.connected || b.hit.has(o)) continue;
-          if (Math.hypot(o.x - b.x, o.z - b.z) > PLAYER.radius + 0.3) continue;
+          if (Math.hypot(o.x - b.x, o.z - b.z) > PLAYER.radius + COMBAT.shotHitExtra) continue;
           b.hit.add(o);
           if (b.kind === 'arrow') { this.damagePlayer(o, b.damage * FINALE.damageFactor, b.owner); b.ttl = 0; }
           else b.ttl = Math.min(b.ttl, 0.0001);
@@ -1343,7 +1343,7 @@ export class Game {
       }
       for (const e of this.enemies) {
         if (b.ttl <= 0 || e.hp <= 0 || b.hit.has(e) || e.state === 'spawn') continue;
-        if (Math.hypot(e.x - b.x, e.z - b.z) > ENEMIES[e.type].radius + 0.3) continue;
+        if (Math.hypot(e.x - b.x, e.z - b.z) > ENEMIES[e.type].radius + COMBAT.shotHitExtra) continue;
         if (b.kind === 'arrow') {
           b.hit.add(e);
           this.damageEnemy(e, b.damage, b.owner);
