@@ -89,14 +89,14 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
 .act .ico { width: 66%; height: 66%; background: center / contain no-repeat; }
 /* Sin texto: solo icono (el nombre queda para lectores de pantalla) */
 .act > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.attack .ico { width: 60%; height: 60%; }
+.attack .ico { width: 64%; height: 64%; }
 .attack { width: 46%; height: 46%; right: 0; bottom: 0; font-size: 1rem;
   background: radial-gradient(circle at 35% 30%, #ff5a6e, #c41a30 70%); }
-.attack .ico { background-image: url('/assets/ui/btn-attack.png'); }
+.attack .ico { background-image: url('/assets/ui/icons/atk-knight.svg'); }
 .dodge { width: 30%; height: 30%; right: 52%; bottom: 2%; background: radial-gradient(circle at 35% 30%, #5ab8e0, #1f6f93 70%); }
 .dodge .ico { background-image: url('/assets/ui/btn-dodge.png'); }
 .special { width: 30%; height: 30%; right: 4%; bottom: 52%; background: radial-gradient(circle at 35% 30%, #a77cf2, #5a2fb3 70%); }
-.special .ico { background-image: url('/assets/ui/btn-special.png'); }
+.special .ico { background-image: url('/assets/ui/icons/sp-knight.svg'); }
 .block { width: 30%; height: 30%; right: 45%; bottom: 40%; background: radial-gradient(circle at 35% 30%, #a3abb3, #545b62 70%); }
 .block .ico { background-image: url('/assets/ui/btn-block.png'); }
 button.down, .act.down { transform: translateY(4px) scale(0.95); box-shadow: 0 2px 0 rgba(0,0,0,0.35), 0 3px 8px rgba(0,0,0,0.45); filter: brightness(1.25); }
@@ -122,7 +122,13 @@ body.hurt #pad { animation: hurt 0.25s; }
 #shop.hidden { display: none; }
 #skills { position: absolute; inset: 0; z-index: 10; background: rgba(20, 16, 24, 0.96); padding: 0.6rem 1.2rem; overflow-y: auto; touch-action: pan-y; }
 .skills-head { display: flex; justify-content: space-between; align-items: center; }
-#skills-close { font-size: 1.4rem; background: none; padding: 0.3rem 0.8rem; }
+/* Cerrar: X roja dibujada con CSS (el carácter ✕ sale como un cuadrado en algunos Android) */
+#skills-close, #shop-close { position: relative; width: 44px; height: 44px; flex: none; border-radius: 50%; padding: 0;
+  background: #c41a30; border: 3px solid #ff8a96; box-shadow: 0 3px 0 rgba(0,0,0,0.4); font-size: 0; color: transparent; }
+#skills-close::before, #skills-close::after, #shop-close::before, #shop-close::after { content: ''; position: absolute; left: 50%; top: 50%;
+  width: 60%; height: 5px; border-radius: 3px; background: #fff; transform: translate(-50%, -50%) rotate(45deg); }
+#skills-close::after, #shop-close::after { transform: translate(-50%, -50%) rotate(-45deg); }
+.skill .desc { color: #ffd166; font-size: 0.9rem; }
 #skills-hint { margin: 0 0 0.5rem; opacity: 0.8; }
 #skills-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
 .skill { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; background: #2c2633; border-radius: 10px; padding: 0.45rem 0.7rem; }
