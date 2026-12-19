@@ -142,9 +142,40 @@ function ensurePlayer(scene, p) {
   a.orbs = new THREE.Group();
   a.orbs.position.y = 3.0;
   a.orbKey = '';
-  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs);
+  // Ataque cargado: arco dorado en el suelo que se va cerrando, y «¡LISTO!» encima al completarse.
+  a.chargeRing = new THREE.Mesh(new THREE.BufferGeometry(),
+    new THREE.MeshBasicMaterial({ color: '#ffd23f', side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthWrite: false }));
+  a.chargeRing.rotation.x = -Math.PI / 2;
+  a.chargeRing.position.y = 0.06;
+  a.chargeRing.visible = false;
+  a.chargeStep = -1;
+  a.readyTag = makeNameTag('¡LISTO!', '#ffe680');
+  a.readyTag.position.y = 3.5;
+  a.readyTag.scale.multiplyScalar(1.3);
+  a.readyTag.visible = false;
+  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs, a.chargeRing, a.readyTag);
   players.set(p.id, a);
   return a;
+}
+
+// Anillo del ataque cargado: el arco crece con la carga (en 20 pasos, para no rehacer la
+// geometría cada fotograma). Lleno: late, cambia a blanco dorado y sale «¡LISTO!» encima.
+function updateChargeRing(av, charge, now) {
+  const on = charge > 0;
+  av.chargeRing.visible = on;
+  const ready = charge >= 1;
+  av.readyTag.visible = ready;
+  if (!on) { av.chargeStep = -1; return; }
+  const step = Math.ceil(charge * 20);
+  if (step !== av.chargeStep) {
+    av.chargeStep = step;
+    av.chargeRing.geometry.dispose();
+    av.chargeRing.geometry = new THREE.RingGeometry(1.05, 1.4, 48, 1, Math.PI / 2, -(step / 20) * Math.PI * 2);
+  }
+  const pulse = ready ? 1 + Math.sin(now / 70) * 0.12 : 1;
+  av.chargeRing.scale.setScalar(pulse);
+  av.chargeRing.material.color.set(ready ? (Math.floor(now / 120) % 2 ? '#ffffff' : '#ffd23f') : '#ffd23f');
+  if (ready) av.readyTag.position.y = 3.5 + Math.sin(now / 150) * 0.12;
 }
 
 function ensureEnemy(scene, e, room) {
@@ -245,6 +276,7 @@ export function updateActors(scene, a, b, t, dt, now) {
       });
     }
     statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
+    updateChargeRing(av, pb.charge, now);
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
     else if (now >= av.lockUntil && !pb.down) av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
     // Desconectado: se oculta el modelo (los materiales se comparten entre clones, así que no

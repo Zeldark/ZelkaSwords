@@ -62,6 +62,7 @@ export class Game {
     this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false, difficulty: 'normal' };
     this.paused = false;   // el anfitrión pulsa P
     this.players = new Map();        // token -> jugador
+    this.retired = new Map();        // token -> progreso de quien se desconectó demasiado rato
     this.enemies = [];
     this.projectiles = [];
     this.events = [];                // sucesos desde el último snapshot (sonidos, animaciones)
@@ -275,6 +276,10 @@ export class Game {
     const colorIndex = this.freeColorIndex();
     if (colorIndex < 0) return null;
     const c = CLASSES[cls] ? cls : 'knight';
+    // ¿Se le caducó la plaza hace poco? Recupera lo que llevaba en esta sesión.
+    const back = !reset && this.retired.get(token)?.cls === c ? this.retired.get(token) : null;
+    this.retired.delete(token);
+    if (back) progress = back.prog;
     const p = {
       id: this.nextId++,
       token, name, colorIndex, cls: c,
@@ -294,6 +299,7 @@ export class Game {
       prog: freshProgress(progress), mult: statMultipliers(), waveXp: 0, dirty: false,
       specialCd: 0, shadow: 0, shadowStrike: false, holdT: 0,   // holdT: segundos manteniendo Atacar (ataque cargado)
     };
+    if (back) { p.wallet = back.wallet; p.bought = back.bought; }
     this.recompute(p, true);
     Object.assign(p, this.spawnPointFor(p));
     this.players.set(token, p);
@@ -628,7 +634,12 @@ export class Game {
   updateConnections() {
     for (const [token, p] of this.players) {
       // Libera el hueco de quien lleva demasiado tiempo desconectado.
-      if (!p.connected && this.time - p.disconnectedAt > RECONNECT_GRACE_S) this.players.delete(token);
+      if (!p.connected && this.time - p.disconnectedAt > RECONNECT_GRACE_S) {
+        // Guardamos su progreso en memoria: si vuelve (aunque sea en modo prueba, que no
+        // escribe en disco) recupera nivel, puntos, mejoras y monedas.
+        this.retired.set(token, { cls: p.cls, prog: p.prog, wallet: p.wallet, bought: p.bought });
+        this.players.delete(token);
+      }
     }
   }
 
@@ -1386,6 +1397,8 @@ export class Game {
           p.holdT >= CHARGED.holdS ? 'charged' : p.holdT >= CHARGED.startS && 'charging'].filter(Boolean),
         level: p.prog.level,
         chain: p.chain || undefined,
+        // Carga del ataque cargado (0..1) para el anillo de la tele.
+        charge: p.holdT >= CHARGED.startS ? n(Math.min(1, (p.holdT - CHARGED.startS) / (CHARGED.holdS - CHARGED.startS))) : undefined,
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
         id: e.id, type: e.type, name: e.name, boss: e.boss,
