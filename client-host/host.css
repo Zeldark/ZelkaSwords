@@ -8,9 +8,9 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: #141018; col
   justify-content: center; background: rgba(15, 10, 20, 0.82); }
 #lobby { background: linear-gradient(rgba(15, 10, 20, 0.55), rgba(15, 10, 20, 0.75)), url('/assets/ui/lobby-bg.jpg') center / cover; }
 #summary { background: linear-gradient(rgba(15, 10, 20, 0.6), rgba(15, 10, 20, 0.8)), url('/assets/ui/summary-bg.jpg') center / cover; z-index: 20; }
-.logo { width: 440px; margin: -1rem 0 0.4rem; filter: drop-shadow(0 8px 22px rgba(0,0,0,0.7));
+.logo { width: 420px; margin: 1rem 0 0.4rem; filter: drop-shadow(0 8px 22px rgba(0,0,0,0.7));
   animation: logo-float 5s ease-in-out infinite; }
-@keyframes logo-float { 50% { transform: translateY(-6px) scale(1.01); } }
+@keyframes logo-float { 50% { transform: translateY(5px) scale(1.01); } }
 .overlay h1 { font-size: 4rem; margin: 0 0 1.5rem; letter-spacing: 0.05em; }
 kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; padding: 0 0.4rem; font-family: inherit;
   background: rgba(0,0,0,0.35); }
