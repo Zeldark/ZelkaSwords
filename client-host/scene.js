@@ -617,7 +617,7 @@ const BOSS_LOOKS = [
     extra: ['medieval/barrel.gltf', 'dungeon/keg.gltf', 'holiday/present_sphere_A_red.gltf'],
     light: { bg: '#14061a', sky: '#ffb0f0', sun: '#ff9ae0', sunI: 0.9, hemiI: 0.7, ambient: 'confetti' },
   },
-  { // 6. Tragauvas, el dragón: su despensa, rodeada de un río de mosto morado.
+  { // 6. Tragauvas, la dragona: su despensa, rodeada de un río de mosto morado.
     moat: '#8a1a6a', glow: '#e070c0', disc: '#3a2a22', floor: 'dungeon/floor_wood_large.gltf', tiles: ['#a07858', '#c8a070'],
     back: (i) => [i % 2 ? 'dungeon/wall_shelves.gltf' : 'dungeon/wall.gltf'], front: 'dungeon/barrier_column.gltf',
     banner: 'dungeon/banner_shield_yellow.gltf',
