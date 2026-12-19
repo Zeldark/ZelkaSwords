@@ -20,38 +20,55 @@
 
   <!-- Lobby: QR, URL y jugadores unidos -->
   <section id="lobby" class="overlay">
+    <div class="lobby-inner" id="lobby-inner">
     <img class="logo" src="/assets/ui/logo.png" alt="Caos Elemental">
     <div class="lobby-grid">
-      <div class="join">
-        <img id="qr" alt="Código QR para unirse">
-        <p>Escanea el QR con el móvil o abre:</p>
+      <!-- Unirse -->
+      <div class="panel join">
+        <h2 class="panel-title">¡Únete!</h2>
+        <div class="qr-frame"><img id="qr" alt="Código QR para unirse"></div>
+        <p class="join-help">Escanea el QR con el móvil o abre:</p>
         <p id="url" class="url">…</p>
+        <ol class="steps">
+          <li><span>1</span>Escanea el QR</li>
+          <li><span>2</span>Pon tu nombre y elige clase</li>
+          <li><span>3</span>¡A repartir espadazos!</li>
+        </ol>
         <p id="net-pick" class="net hidden">¿Los móviles no conectan? Prueba otra red:
           <select id="net"></select>
         </p>
       </div>
-      <div class="roster">
-        <h2>Jugadores <span id="count">0</span></h2>
+      <!-- Héroes y opciones -->
+      <div class="panel roster">
+        <h2 class="panel-title">Héroes <span id="count" class="count">0</span></h2>
         <ul id="players"></ul>
-        <label class="option"><input type="checkbox" id="ff"> Fuego amigo</label>
-        <label class="option"><input type="checkbox" id="extra"> Plaza extra (<span id="limit">7</span> jugadores)</label>
-        <label class="option">Dificultad <select id="difficulty"></select></label>
-        <label class="option"><input type="checkbox" id="test"> Modo prueba (para probar solo)</label>
-        <p class="hint">Pulsa <kbd>Enter</kbd> para empezar</p>
+        <div class="options">
+          <label class="toggle"><input type="checkbox" id="ff"><span class="sw"></span><span>Fuego amigo</span></label>
+          <label class="toggle"><input type="checkbox" id="extra"><span class="sw"></span><span>Plaza extra (<span id="limit">7</span>)</span></label>
+          <label class="toggle"><input type="checkbox" id="test"><span class="sw"></span><span>Modo prueba</span></label>
+          <label class="select">Dificultad <select id="difficulty"></select></label>
+        </div>
+        <button id="start-btn" class="start-btn" type="button">
+          <span class="start-label">¡A JUGAR!</span>
+          <span class="start-key">pulsa <kbd>Enter</kbd></span>
+        </button>
         <p class="sound-hint">Haz clic o pulsa una tecla para activar el sonido</p>
-        <p class="keys"><kbd>P</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
       </div>
-      <!-- Chuleta rápida para los que llegan nuevos -->
-      <div class="howto">
-        <div><b>🕹️ Joystick</b> moverse</div>
-        <div><b>⚔️ Atacar</b> hacia donde miras · mantén 2 s y suelta: ataque cargado</div>
-        <div><b>🛡️ Bloquear</b> (mantén) para lo de delante</div>
-        <div><b>💨 Esquivar</b> no te pueden dar</div>
-        <div><b>⚔🪓🔥🏹</b> cada clase ataca a su manera: espada, hacha, bolas de fuego, dagas o flechas</div>
-        <div><b>✨ Especial</b> la habilidad de tu clase</div>
-        <div><b>🔴 Suelo rojo</b> ¡fuera de ahí!</div>
-        <div><b>🤝 Caído</b> quédate a su lado 3 s para levantarlo</div>
+      <!-- Chuleta rápida con los mismos iconos que el mando -->
+      <div class="panel howto">
+        <h2 class="panel-title">Cómo se juega</h2>
+        <div class="how"><span class="how-ico emoji">🕹️</span><div><b>Joystick</b>moverse</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/btn-attack-knight.png" alt=""><div><b>Atacar</b>machaca · mantén 2 s y suelta: cargado</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/btn-special-mage.png" alt=""><div><b>Especial</b>la habilidad de tu clase</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/btn-block.png" alt=""><div><b>Bloquear</b>mantén: burbuja que se gasta</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/btn-dodge.png" alt=""><div><b>Esquivar</b>voltereta, no te pueden dar</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/upg-damage.png" alt=""><div><b>★ Mejoras</b>al subir de nivel</div></div>
+        <div class="how"><img class="how-ico" src="/assets/ui/shop-heal.png" alt=""><div><b>Tienda</b>al limpiar sala, con monedas</div></div>
+        <div class="how"><span class="how-ico emoji">🔴</span><div><b>Suelo rojo</b>¡fuera de ahí!</div></div>
+        <div class="how"><span class="how-ico emoji">🤝</span><div><b>Caído</b>quédate a su lado 3 s</div></div>
       </div>
+    </div>
+    <p class="keys"><kbd>P</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
     </div>
   </section>
 
