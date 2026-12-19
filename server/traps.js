@@ -1,5 +1,6 @@
 // Trampas de las salas: barriles explosivos y pinchos del suelo. Ajustes en TRAPS (shared/config.js).
 import { TRAPS, ARENA, DOOR_HALF_WIDTH, ENEMIES, PLAYER, roomCenterZ } from '../shared/config.js';
+import { inRoomShape } from '../shared/content.js';
 
 // Coloca los barriles (como cajas que se rompen) y los pinchos de la sala.
 export function spawnTraps(game) {
@@ -12,6 +13,7 @@ export function spawnTraps(game) {
     for (let tries = 0; tries < 60; tries++) {
       const x = (game.random() * 2 - 1) * hw, z = cz + (game.random() * 2 - 1) * hd;
       if (Math.abs(x) < DOOR_HALF_WIDTH + 1 && Math.abs(z - cz) > hd - 2) continue;   // reja y entrada
+      if (!inRoomShape(game.room, x, z - cz, 2)) continue;                            // sala redonda del jefe
       if (free(x, z, gap)) return { x, z };
     }
     return null;

@@ -2,6 +2,7 @@
 // y la racha de golpes. Ajustes en LOOT y CHAIN (shared/config.js).
 import { explodeKeg } from './traps.js';
 import { LOOT, CHAIN, ARENA, DOOR_HALF_WIDTH, PLAYER, COMBAT, roomCenterZ } from '../shared/config.js';
+import { inRoomShape } from '../shared/content.js';
 
 // Elige un objeto según una tabla { tipo: peso }.
 export function pickWeighted(table, random) {
@@ -33,6 +34,7 @@ export function spawnBreakables(game) {
   for (let tries = 0; game.breakables.length < LOOT.breakables.perRoom && tries < 60; tries++) {
     const x = (game.random() * 2 - 1) * hw, z = (game.random() * 2 - 1) * hd;
     if (Math.abs(x) < 4 && Math.abs(z) < 3) continue;                       // centro: zona de pelea
+    if (!inRoomShape(game.room, x, z, 1.5)) continue;                          // sala redonda del jefe
     if (Math.abs(x) < DOOR_HALF_WIDTH + 1 && Math.abs(z) > hd - 2) continue;  // reja y entrada
     if (game.breakables.some((b) => Math.hypot(b.x - x, b.z - cz - z) < 2)) continue;
     game.breakables.push({ id: game.nextId++, kind: game.random() < 0.5 ? 'barrel' : 'crate', x, z: cz + z });

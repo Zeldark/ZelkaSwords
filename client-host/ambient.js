@@ -12,6 +12,11 @@ const LOOKS = {
   snow:      { color: '#ffffff', size: 0.16, opacity: 0.85, additive: false, fall: 1.1,  sway: 0.4,  blink: false },
   // Salas de jefe: ascuas que suben.
   embers:    { color: '#ff8a3a', size: 0.17, opacity: 0.9,  additive: true,  fall: -0.7, sway: 0.5,  blink: true },
+  // Cada jefe con su ambiente: esporas del bosque, chispas de magia, confeti y oro del jefazo.
+  spores:    { color: '#c8ff60', size: 0.2,  opacity: 0.85, additive: true,  fall: -0.25, sway: 0.7, blink: true },
+  arcane:    { color: '#c890ff', size: 0.18, opacity: 0.9,  additive: true,  fall: -0.5, sway: 0.6,  blink: true },
+  confetti:  { color: '#ffd84a', size: 0.2,  opacity: 0.95, additive: false, fall: 0.9,  sway: 0.9,  blink: true },
+  gold:      { color: '#ffe080', size: 0.16, opacity: 0.95, additive: true,  fall: -0.4, sway: 0.4,  blink: true },
 };
 
 let points, mat, pos, seeds, look = null, center = new THREE.Vector3();

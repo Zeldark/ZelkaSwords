@@ -144,3 +144,20 @@ test('el jefe surge en el centro y aparta a quien esté encima', async () => {
   assert.equal(b.z, g.roomZ);
   assert.ok(Math.hypot(p.x - b.x, p.z - b.z) >= BOSS_PUSH_R - 0.01);
 });
+
+test('la sala del jefe es redonda: no se sale del círculo y se cruza a la Hoguera', async () => {
+  const { BOSS_ARENA, PLAYER } = await import('../shared/config.js');
+  const { g, p } = game();
+  const k = ROOMS.findIndex((r) => r.kind === 'boss');
+  g.resetRun(k);
+  g.phaseTimer = 999;
+  // Hacia la esquina de abajo a la derecha: se queda en el borde del círculo.
+  for (let i = 0; i < 30 * 5; i++) { g.applyInput('t0', { mx: 1, my: -1 }); g.tick(1 / 30); }
+  assert.ok(Math.hypot(p.x, p.z - g.roomZ) <= BOSS_ARENA.width / 2 - PLAYER.radius + 1e-6);
+  // Con la reja abierta se sale por el norte.
+  g.doorOpen = true; g.phase = 'cleared';
+  g.breakables = [];   // que ninguna caja estorbe el camino recto
+  p.x = 0; p.z = g.roomZ;
+  for (let i = 0; i < 30 * 10 && g.room === k; i++) { g.applyInput('t0', { mx: Math.SQRT1_2, my: Math.SQRT1_2 }); g.tick(1 / 30); }
+  assert.equal(g.room, k + 1);
+});

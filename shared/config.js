@@ -30,6 +30,8 @@ export const DOOR_HALF_WIDTH = 2;                // la reja va de x = -2 a x = 2
 export const roomCenterZ = (k) => -k * ROOM_SPACING;
 // La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).
 export const CAMP_ARENA = { width: 12, depth: 8 };
+// Las salas de jefe son redondas (rodeadas de un foso de lava): círculo de este diámetro.
+export const BOSS_ARENA = { width: 18, depth: 18, round: true };
 
 export const PLAYER = {
   speed: 5,        // unidades por segundo
