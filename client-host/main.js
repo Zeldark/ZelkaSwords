@@ -155,7 +155,7 @@ window.addEventListener('keydown', (e) => {
   if (testMode) {
     if (/^[1-7]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'act', room: Number(e.key) - 1 });
     if (k === 'j' || k === 'h') net.send(MSG.TEST, { cmd: 'goto', room: k === 'h' ? 'camp' : 'boss' });
-    const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points', e: 'event' }[k];
+    const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points', e: 'event', k: 'hurtboss' }[k];
     if (cmd) net.send(MSG.TEST, { cmd });
   }
   if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
@@ -320,6 +320,16 @@ function onEvent(ev, snap) {
     case 'bossAttack':
       if (ev.boss) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
       break;
+    case 'bossEvolve':
+      // El jefazo se transforma: columna de luz, runas encendidas, temblor y su nueva frase.
+      bossCam = { x: ev.x, z: ev.z, until: performance.now() + ev.s * 1000 };
+      bossEntranceFx(ev);
+      flareRunes(ev.s);
+      shake(0.6);
+      playSfx('bossRoar');
+      setTimeout(() => { shake(0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.6);
+      banner(`¡${ev.name}!`, ev.line, 3500);
+      break;
     case 'bossPhase':
       playSfx('bossRoar');
       shake(0.5);
@@ -398,7 +408,8 @@ function updateHud(snap) {
   document.body.classList.toggle('boss-fight', !!boss);   // viñeta roja que late (host.css)
   if (boss) {
     lastBossName = boss.name;
-    $('boss-name').textContent = boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
+    $('boss-name').textContent = boss.forms ? `${boss.name} · Fase ${(boss.form ?? 0) + 1}/${boss.forms}`
+      : boss.phase2 ? `${boss.name} · ¡Furioso!` : boss.name;
     $('boss-fill').style.width = `${(100 * boss.hp) / boss.maxHp}%`;
     $('boss-bar').classList.toggle('phase2', !!boss.phase2);
   }

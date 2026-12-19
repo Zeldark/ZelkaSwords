@@ -100,7 +100,7 @@ test('Resaca eterna levanta esqueletos caídos', () => {
   }
   g.enemies = g.enemies.filter((e) => e.hp > 0);
   assert.equal(g.fallen.length, 3);
-  b.enraged = true; b.abilityCd = 99;
+  b.enraged = true; b.form = 1; b.abilityCd = 99;   // forma 2: ya puede levantar caídos
   g.random = () => 0.99;   // revive
   startAbility(g, b, p);
   assert.equal(b.cast.id, 'revive');
@@ -150,4 +150,26 @@ test('el élite usa sus habilidades', () => {
   }
   assert.ok(seen.size >= 1, `habilidades: ${[...seen]}`);
   for (const id of seen) assert.ok(ENEMIES.skeleton_elite.abilities.includes(id));
+});
+
+test('el jefazo tiene tres fases: se transforma al 66 % y al 33 % de vida', () => {
+  const { g, p, b } = bossFight(FINAL);
+  const forms = BOSSES[FINAL].forms;
+  assert.equal(forms.length, 2);
+  b.state = 'chase';
+  g.damageEnemy(b, Math.ceil(b.maxHp * (1 - forms[0].at)) + 1, p);
+  assert.equal(b.form, 1);
+  assert.equal(b.type, forms[0].model);
+  assert.equal(b.name, forms[0].name);
+  const ev = g.snapshot().events.find((e) => e.k === 'bossEvolve');
+  assert.equal(ev.form, 1);
+  // Mientras se transforma no recibe daño.
+  const hp = b.hp;
+  g.damageEnemy(b, 50, p);
+  assert.equal(b.hp, hp);
+  b.state = 'chase';
+  g.damageEnemy(b, b.hp - Math.floor(b.maxHp * forms[1].at) + 1, p);
+  assert.equal(b.form, 2);
+  assert.equal(b.type, forms[1].model);
+  assert.ok(ENEMIES[b.type], 'tiene estadísticas');
 });

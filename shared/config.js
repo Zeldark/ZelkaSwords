@@ -136,6 +136,9 @@ export const ENEMIES = {
   boss_demon:       { hp: 1000, speed: 2.6, damage: 18, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.0, xp: 120,
                       ranged: true, keepDistance: 5, projectileSpeed: 9, elements: ['fire'] },
   boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.2, xp: 150 },
+  // Formas 2 y 3 del jefazo (ver `forms` en content.js): más rápido y pega más en cada una.
+  boss_final_king:  { hp: 1400, speed: 2.8, damage: 34, range: 2.6, windup: 0.8, cooldown: 1.4, radius: 1.2, xp: 150 },
+  boss_final_demon: { hp: 1400, speed: 3.2, damage: 38, range: 2.8, windup: 0.7, cooldown: 1.2, radius: 1.3, xp: 150 },
 };
 
 export const WAVE = {
@@ -204,7 +207,9 @@ export const LOOT = {
 
 // Presentación del jefe: surge del suelo en el centro de la sala, la cámara se acerca y nadie
 // (ni él ni sus esbirros) ataca durante estos segundos.
-export const BOSS_INTRO_S = 4;      // segundos de presentación del jefe (surge del suelo en el centro)
+export const BOSS_INTRO_S = 4;
+// Transformación del jefazo entre fases: se queda quieto y no recibe daño estos segundos.
+export const BOSS_EVOLVE_S = 2.2;      // segundos de presentación del jefe (surge del suelo en el centro)
 export const BOSS_PUSH_R = 4.5;     // al surgir, aparta hasta aquí a los que estén en el centro
 
 // ---------- Trampas ----------
