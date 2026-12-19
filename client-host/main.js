@@ -267,13 +267,13 @@ function onEvent(ev, snap) {
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
       if (ROOMS[ev.room].kind !== 'camp') playMusic('battle');
-      narrate(STORY.rooms[ev.room]);
       // Evento sorpresa: se anuncia después del nombre de la sala.
       if (ev.roomEvent) {
         const re = ROOM_EVENTS.list[ev.roomEvent];
         setTimeout(() => { banner(`⚡ ${re.name}`, re.text, 3500); playSfx('bossRoar', 0.25); }, 2700);
-        narrate(`${re.name} ${re.text}`);
       }
+      if (ROOMS[ev.room].kind === 'camp') narrate(STORY.rooms[ev.room]);
+      else narrateRoom([STORY.rooms[ev.room], ev.roomEvent && `${ROOM_EVENTS.list[ev.roomEvent].name} ${ROOM_EVENTS.list[ev.roomEvent].text}`]);
       break;
     case 'emote': {
       const sfx = { dance: 'start', taunt: 'join', fart: 'fart', love: 'revive' }[ev.emote];
@@ -419,15 +419,35 @@ function updateHud(snap) {
 // Narrador: un cuadro abajo con la frase de la sala o del jefe.
 let narrateTimer = 0;
 // say: lo que dice la voz si es distinto del texto (para no decir nombres de jugadores).
-function narrate(text, who = 'Narrador', say = null) {
-  if (!text) return;
-  $('narrator-who').textContent = who;
-  $('narrator-text').textContent = text;
-  $('narrator').classList.remove('hidden');
+// onend: se llama cuando acaba de hablar (o tras el tiempo de leerlo si no hay voz).
+function narrate(text, who = 'Narrador', say = null, onend = null) {
+  if (!text) { onend?.(); return; }
+  const show = () => {
+    $('narrator-who').textContent = who;
+    $('narrator-text').textContent = text;
+    $('narrator').classList.remove('hidden');
+    clearTimeout(narrateTimer);
+  };
+  const hideLater = (ms) => { clearTimeout(narrateTimer); narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), ms); };
+  // El cartel sale cuando empieza a decirlo (si va en cola, espera su turno) y se quita al acabar.
   // Los jefes hablan con voz grave; el narrador, normal.
-  speak(text, { who: who === 'Narrador' || who.startsWith('⭐') ? 'narrator' : 'boss', say });
-  clearTimeout(narrateTimer);
-  narrateTimer = setTimeout(() => $('narrator').classList.add('hidden'), 6500);
+  const talks = speak(text, {
+    who: who === 'Narrador' || who.startsWith('⭐') ? 'narrator' : 'boss', say,
+    onstart: show,
+    onend: () => { hideLater(1800); onend?.(); },
+  });
+  if (!talks) {
+    show();
+    const ms = 1500 + text.length * 55;   // tiempo de leerlo
+    hideLater(ms);
+    if (onend) setTimeout(onend, ms - 1000);
+  }
+}
+// Frases de la sala una detrás de otra; al acabar avisa al servidor para que salga la oleada.
+function narrateRoom(lines) {
+  const todo = lines.filter(Boolean);
+  const next = () => (todo.length ? narrate(todo.shift(), 'Narrador', null, next) : net.send(MSG.INTRO_DONE));
+  next();
 }
 
 // Intro: un cartel con imagen por frase, al ritmo de la voz (cada cartel espera a que acabe de hablar).
@@ -484,8 +504,7 @@ function endIntro(skipped = false) {
   introTimers.forEach(clearTimeout);
   if (skipped) stopVoice();
   $('intro').classList.add('hidden');
-  net.send(MSG.INTRO_DONE);
-  narrate(STORY.rooms[0]);
+  narrateRoom([STORY.rooms[0]]);   // al acabar la frase de la primera sala, llega la oleada
 }
 
 // ---------- Resumen final ----------

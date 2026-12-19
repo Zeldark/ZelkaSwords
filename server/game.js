@@ -506,11 +506,13 @@ export class Game {
     this.event('intro', {});
   }
 
-  // La tele ha terminado de contar la intro (o se ha saltado): la primera oleada llega enseguida.
+  // La tele ha terminado de contar la intro o la frase de la sala (o se ha saltado):
+  // la primera oleada llega enseguida.
   introDone() {
-    if (!this.inIntro) return;
+    if (!this.inIntro && !this.inTalk) return;
     this.inIntro = false;
-    this.phaseTimer = Math.min(this.phaseTimer, WAVE.firstDelayS);
+    this.inTalk = false;
+    this.phaseTimer = Math.min(this.phaseTimer, WAVE.afterTalkS);
   }
 
   // Tras perder: se repite la sala actual con todos a tope de vida.
@@ -1290,6 +1292,8 @@ export class Game {
     }
     this.event('roomEnter', { room: this.room, roomEvent: this.roomEvent });
     if (this.roomDef?.kind === 'camp') this.enterCamp();
+    // Mientras el narrador presenta la sala no salen enemigos (para que se le oiga).
+    else { this.inTalk = true; this.phaseTimer = WAVE.talkMaxS; }
   }
 
   updateEnemies(dt) {

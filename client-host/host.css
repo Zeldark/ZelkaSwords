@@ -178,10 +178,13 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 @keyframes kenBurns { from { background-size: 100%; } to { background-size: 115%; } }
 @keyframes bob { 50% { transform: translateY(-10px) rotate(-3deg); } }
 @keyframes introIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-#narrator { position: fixed; left: 50%; bottom: 1.2rem; transform: translateX(-50%); max-width: 760px;
-  background: rgba(20, 12, 24, 0.85); border: 2px solid #ffd166; border-radius: 10px; padding: 0.6rem 1rem; z-index: 18; }
-#narrator-who { color: #ffd166; font-weight: bold; font-size: 0.9rem; margin-bottom: 0.2rem; }
-#narrator-text { font-size: 1.25rem; }
+#narrator { position: fixed; left: 50%; bottom: 1.6rem; transform: translateX(-50%); max-width: 1000px; width: max-content;
+  background: rgba(20, 12, 24, 0.9); border: 3px solid #ffd166; border-radius: 14px; padding: 0.8rem 1.4rem; z-index: 18;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.6); animation: narratorIn 0.35s cubic-bezier(.2,1.4,.4,1) both; }
+#narrator.hidden { animation: none; }
+#narrator-who { color: #ffd166; font-weight: bold; font-size: 1.05rem; margin-bottom: 0.25rem; }
+#narrator-text { font-size: 1.7rem; line-height: 1.3; }
+@keyframes narratorIn { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 
 /* Presentación de jefe */
 #cinema-top, #cinema-bottom { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 20; transition: height 0.45s ease; pointer-events: none; }

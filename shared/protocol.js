@@ -18,7 +18,7 @@ export const MSG = {
   // --- Pantalla del PC -> servidor ---
   PAUSE: 'pause',        // {}  el anfitrión pulsa P: pausa o reanuda la partida
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
-  INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro: empieza la primera oleada
+  INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro o la frase de la sala: llega la primera oleada
   SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat' | 'testMode', value: boolean } o { key: 'difficulty', value: 'normal' | 'dificil' | 'locura' }
   TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'act' | 'goto' | 'bot' | 'nobots' | 'points' | 'event', room? }  solo con el modo prueba activo
   SET_NETWORK: 'set_network', // { ip }  elige otra IP para el QR si los móviles no conectan

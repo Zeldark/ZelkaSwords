@@ -144,6 +144,10 @@ export const ENEMIES = {
 export const WAVE = {
   firstDelayS: 3,         // tras pulsar Enter
   intermissionS: 7,       // descanso entre oleadas
+  // Al entrar en una sala, la primera oleada espera a que el narrador acabe de hablar
+  // (como mucho talkMaxS) y llega afterTalkS segundos después.
+  talkMaxS: 16,
+  afterTalkS: 2,
   spawnEveryS: 0.6,       // un esqueleto cada…
   maxAlive: 24,           // tope de esqueletos a la vez (rendimiento)
   // Los enemigos salen en sitios al azar de la sala, como mínimo a esta distancia de los jugadores.
