@@ -152,3 +152,26 @@ test('con la vida llena el orbe no se mueve ni se gasta', async () => {
   const orb = g.pickups.find((it) => it.id === 998);
   assert.ok(orb && Math.abs(orb.x - (p.x + 2)) < 0.01);
 });
+
+test('en la pelea por la uva, la maga apunta sola al otro jugador', async () => {
+  const { ROOMS } = await import('../shared/content.js');
+  const g = new Game({ random: seeded() });
+  const m = g.addPlayer('m', { name: 'Zel', cls: 'mage' });
+  const r = g.addPlayer('r', { name: 'Senka', cls: 'rogue' });
+  g.start(); g.introDone();
+  g.resetRun(ROOMS.length - 1);
+  g.waveIdx = ROOMS[g.room].waves.length - 1; g.phase = 'fighting'; g.spawnQueue = []; g.enemies = [];
+  g.tick(1 / 30);
+  assert.equal(g.phase, 'finale');
+  g.breakables = []; g.traps = [];
+  // La maga mira hacia el norte y el pícaro está a su derecha (este), a 5 m.
+  m.x = 0; m.z = g.roomZ; m.r = Math.PI; r.x = 5; r.z = g.roomZ;
+  m.invuln = 0; r.invuln = 0;
+  const hp = r.hp;
+  for (let i = 0; i < 40; i++) {
+    r.x = 5; r.z = g.roomZ; r.r = 0;
+    g.applyInput('m', { attack: true }); g.tick(1 / 30); g.applyInput('m', {});
+    for (let k = 0; k < 8; k++) { r.x = 5; r.z = g.roomZ; g.tick(1 / 30); }
+  }
+  assert.ok(r.hp < hp, 'las bolas de fuego le dan');
+});

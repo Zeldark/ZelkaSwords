@@ -751,13 +751,21 @@ export class Game {
   // alcance; si mueves el joystick, solo hacia uno que esté más o menos hacia ese lado.
   aimFor(p, cls, dir, moving) {
     const want = moving ? Math.atan2(dir.x, dir.z) : p.r;
-    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    // Blancos: los esqueletos y, en la pelea por la última uva, también los demás jugadores
+    // (sin esto la maga y el arquero disparaban al aire contra otro jugador).
+    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn')
+      .map((e) => ({ x: e.x, z: e.z, radius: ENEMIES[e.type].radius }));
+    if (this.phase === 'finale') {
+      for (const o of this.players.values()) {
+        if (o !== p && !o.down && o.connected) alive.push({ x: o.x, z: o.z, radius: PLAYER.radius });
+      }
+    }
     // Si ya hay alguien delante a tiro, no se toca la dirección.
-    if (alive.some((e) => inArc(p.x, p.z, want, e.x, e.z, cls.range + ENEMIES[e.type].radius, COMBAT.attackArcDeg))) return want;
+    if (alive.some((e) => inArc(p.x, p.z, want, e.x, e.z, cls.range + e.radius, COMBAT.attackArcDeg))) return want;
     let best = null, bestD = Infinity;
     for (const e of alive) {
       const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
-      if (d > cls.range + ENEMIES[e.type].radius + COMBAT.aimAssistExtra || d >= bestD) continue;
+      if (d > cls.range + e.radius + COMBAT.aimAssistExtra || d >= bestD) continue;
       if (moving && Math.abs(angleDiff(Math.atan2(dx, dz), want)) > (COMBAT.aimAssistDeg * DEG) / 2) continue;
       best = e; bestD = d;
     }
