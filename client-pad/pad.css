@@ -187,3 +187,26 @@ body.hurt #pad { animation: hurt 0.25s; }
 #emotes.hidden { display: none; }
 #emotes button { font-size: 2rem; width: 3.4rem; height: 3.4rem; border-radius: 12px; background: #2a2340; border: none; }
 #emotes button:active { transform: scale(0.9); }
+
+/* Tienda y mejoras en 2x2 a la derecha: a la izquierda se ve el dibujo del fondo
+   (el mercader esqueleto en la tienda, la biblioteca en las mejoras).
+   Cada carta va en horizontal: dibujo a la izquierda y texto y botón a la derecha. */
+#shop-list, #skills-list { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); width: 64%; margin-left: auto; gap: 0.5rem; }
+#shop-hint, #skills-hint { width: 64%; margin-left: auto; }
+.card { display: grid; grid-template-columns: 40% 1fr; grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'art title' 'art desc' 'art meter' 'art btn'; align-items: center; column-gap: 0.4rem; row-gap: 0.1rem;
+  text-align: left; padding: 0.4rem 0.5rem; }
+.card-art { grid-area: art; height: 100%; min-height: 0; }
+.card-title { grid-area: title; font-size: 0.98rem; }
+.card-desc { grid-area: desc; font-size: 0.74rem; align-self: start; }
+.card-meter { grid-area: meter; }
+.card button { grid-area: btn; padding: 0.4rem 0.3rem; font-size: 0.92rem; margin-top: 0.1rem; }
+.card { overflow: hidden; min-height: 0; }
+.card-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+/* Móviles bajitos: sin la frase de ayuda y con letra algo más pequeña para que quepa todo. */
+@media (max-height: 430px) {
+  #shop-hint, #skills-hint { display: none; }
+  .card-title { font-size: 0.88rem; }
+  .card-desc { font-size: 0.68rem; -webkit-line-clamp: 2; }
+  .card button { padding: 0.3rem; font-size: 0.85rem; }
+}
