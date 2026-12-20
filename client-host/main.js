@@ -266,7 +266,8 @@ function onEvent(ev, snap) {
       introTimers.forEach(clearTimeout);
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
-      if (ROOMS[ev.room].kind !== 'camp') playMusic('battle');
+      // En la Hoguera suena la música navideña tranquila del menú; en el resto, la de batalla.
+      playMusic(ROOMS[ev.room].kind === 'camp' ? 'lobby' : 'battle');
       // Evento sorpresa: se anuncia después del nombre de la sala.
       if (ev.roomEvent) {
         const re = ROOM_EVENTS.list[ev.roomEvent];

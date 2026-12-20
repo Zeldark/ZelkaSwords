@@ -1,7 +1,7 @@
 // Efectos de sonido sintetizados con Web Audio: no hacen falta archivos ni licencias.
 // Si más adelante metes sonidos de Kenney o freesound en assets/audio/sfx-<nombre>.mp3
 // (por ejemplo sfx-hit.mp3), se usan esos en lugar del sintetizado.
-// Y la música: assets/audio/music-lobby.mp3 y music-battle.mp3 (Pixabay Music).
+// Y la música: assets/audio/music-lobby.mp3 (menú y Hoguera), music-battle.mp3 y music-boss.mp3 (ver CREDITS.md).
 import { voiceLines } from '/shared/voice.js';
 
 let ctx = null;
