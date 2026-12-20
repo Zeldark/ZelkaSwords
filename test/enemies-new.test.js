@@ -112,3 +112,57 @@ test('Tragauvas la Dragona: jefe sorpresa con ataques que reutilizan otros', asy
   for (let i = 0; i < Math.round((ABILITIES.slimes.telegraphS + 0.2) * 30); i++) g.tick(1 / 30);
   assert.ok(g.enemies.some((e) => e.type === 'slime'));
 });
+
+test('el kamikaze enciende la mecha al tocar a un héroe y explota a los 2 s', async () => {
+  const { Game } = await import('../server/game.js');
+  const { ENEMIES } = await import('../shared/config.js');
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start(); g.phaseTimer = 999; g.random = () => 0.99;
+  p.x = 0; p.z = g.roomZ; p.invuln = 0;
+  g.spawnEnemy('kamikaze', { x: 0, z: g.roomZ + 0.9 });
+  const k = g.enemies.at(-1); k.state = 'chase';
+  const hp0 = p.hp;
+  for (let i = 0; i < 10; i++) g.tick(1 / 30);
+  assert.ok(g.zones.some((z) => z.owner === k.id && z.follow), 'zona roja de la mecha');
+  assert.equal(p.hp, hp0, 'no golpea antes de explotar');
+  for (let i = 0; i < 70; i++) { p.invuln = 0; g.tick(1 / 30); }
+  assert.ok(k.hp <= 0, 'ha explotado');
+  assert.ok(p.hp < hp0, 'la explosión hace daño');
+  assert.ok(ENEMIES.kamikaze.fuse.s === 2);
+});
+
+test('si matas al kamikaze antes, su mecha se apaga', async () => {
+  const { Game } = await import('../server/game.js');
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start(); g.phaseTimer = 999; g.random = () => 0.99;
+  p.x = 0; p.z = g.roomZ;
+  g.spawnEnemy('kamikaze', { x: 0, z: g.roomZ + 0.9 });
+  const k = g.enemies.at(-1); k.state = 'chase';
+  for (let i = 0; i < 5; i++) g.tick(1 / 30);
+  g.damageEnemy(k, 999, p);
+  assert.ok(!g.zones.some((z) => z.owner === k.id));
+});
+
+test('los voladores esquivan parte de los golpes y los gigantes tienen más vida', async () => {
+  const { Game } = await import('../server/game.js');
+  const { BIG_ENEMY } = await import('../shared/config.js');
+  const g = new Game();
+  const p = g.addPlayer('t', { name: 'P', cls: 'knight' });
+  g.start(); g.phaseTimer = 999;
+  g.random = () => 0.1;                       // esquiva segura
+  g.spawnEnemy('bat', { x: 0, z: g.roomZ + 3 });
+  const b = g.enemies.at(-1); b.state = 'chase';
+  g.damageEnemy(b, 5, p);
+  assert.equal(b.hp, b.maxHp);
+  assert.ok(g.events.some((e) => e.k === 'miss'));
+  g.random = () => 0.05;                      // menos que BIG_ENEMY.chance: gigante
+  g.spawnEnemy('skeleton_warrior');
+  const big = g.enemies.at(-1);
+  g.random = () => 0.99;
+  g.spawnEnemy('skeleton_warrior');
+  const normal = g.enemies.at(-1);
+  assert.ok(big.big && !normal.big);
+  assert.equal(big.maxHp, Math.round(normal.maxHp * BIG_ENEMY.hp));
+});

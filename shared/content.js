@@ -78,17 +78,17 @@ export const BOSSES = [
     name: 'El Último Hueso del Año',
     title: 'Rey de la Resaca Eterna',
     model: 'boss_final',
-    hp: 12600,
+    hp: 6300,                // vida de cada forma (ver `forms`)
     attackEvery: 3.5,
     attacks: ['spin', 'quake', 'charge', 'refuge'],
     phase2Attacks: ['bells', 'revive'],
     phaseLine: '¡Este año no se acaba sin mí!',
-    // Tres fases: al bajar de cada umbral de vida (`at`, fracción) se transforma en otro modelo,
-    // con más ataques. Sustituye a la fase 2 normal (la de mitad de vida).
+    // Tres formas: cuando se le acaba la vida se transforma en otro modelo, con más ataques y la
+    // barra llena otra vez (`hp` multiplica la vida de la primera forma). Sustituye a la fase 2.
     forms: [
-      { at: 0.66, model: 'boss_final_king', name: 'El Rey de la Resaca', attacks: ['bells', 'revive', 'cross', 'donut'],
+      { hp: 1.1, model: 'boss_final_king', name: 'El Rey de la Resaca', attacks: ['bells', 'revive', 'cross', 'donut'],
         line: '¿Creíais que era solo un hueso? ¡Soy el REY de la resaca!' },
-      { at: 0.33, model: 'boss_final_demon', name: 'El Demonio de las Doce', attacks: ['bells', 'revive', 'ray', 'summon', 'clock', 'checker'],
+      { hp: 1.25, model: 'boss_final_demon', name: 'El Demonio de las Doce', attacks: ['bells', 'revive', 'ray', 'summon', 'clock', 'checker'],
         line: '¡Se acabó la broma! ¡Que suenen las doce… en vuestro funeral!' },
     ],
   },
@@ -156,7 +156,7 @@ export const ACTS = [
       ['El Almacén de Cava', 'storage', 'Cajas y cajas de cava. Vacías. Alguien ha empezado la fiesta sin vosotros.'],
     ],
     bossRoom: ['La Puerta del Portero', 'Para salir hay que pasar por la puerta. Y la puerta tiene portero.'],
-    pool: [['minion', 5, 0], ['warrior', 2, 0], ['berserker', 2, 1], ['archer', 1, 1], ['slime', 2, 2], ['bomber', 1, 2]],
+    pool: [['minion', 4, 0], ['critter', 2, 0], ['warrior', 2, 0], ['berserker', 2, 1], ['bat', 2, 1], ['archer', 1, 1], ['slime', 2, 2], ['bomber', 1, 2], ['kamikaze', 1, 2]],
   },
   {
     name: 'El Bosque de las Setas', biome: 'forest',
@@ -166,7 +166,7 @@ export const ACTS = [
       ['El Campamento Abandonado', 'camp_ruins', 'Alguien acampó aquí. A juzgar por los huesos, no le fue bien.'],
     ],
     bossRoom: ['El Trono de Musgo', 'En el centro del bosque reina un champiñón con muchos humos.'],
-    pool: [['minion', 3, 0], ['berserker', 3, 0], ['slime', 3, 0], ['archer', 2, 0], ['warrior', 2, 1], ['bomber', 1, 1], ['tank', 1, 2]],
+    pool: [['minion', 2, 0], ['critter', 3, 0], ['bat', 3, 0], ['berserker', 2, 0], ['slime', 3, 0], ['archer', 2, 0], ['warrior', 2, 1], ['bomber', 1, 1], ['kamikaze', 1, 1], ['tank', 1, 2]],
   },
   {
     name: 'El Cementerio Olvidado', biome: 'graveyard',
@@ -176,7 +176,7 @@ export const ACTS = [
       ['El Mausoleo', 'mausoleum', 'Aquí descansan los ricos. Con lápida de mármol y todo.'],
     ],
     bossRoom: ['La Torre de la Maga', 'En esa torre vive la Archimaga, la que convierte las uvas en pasas.'],
-    pool: [['minion', 3, 0], ['ghost', 3, 0], ['pumpkin', 2, 0], ['warrior', 2, 0], ['mage', 1, 1], ['tank', 1, 1], ['elite', 1, 2]],
+    pool: [['minion', 3, 0], ['ghost', 3, 0], ['bat', 3, 0], ['pumpkin', 2, 0], ['critter', 2, 0], ['warrior', 2, 0], ['mage', 1, 1], ['kamikaze', 1, 1], ['tank', 1, 1], ['elite', 1, 2]],
   },
   {
     name: 'Las Montañas Nevadas', biome: 'snow',
@@ -186,7 +186,7 @@ export const ACTS = [
       ['La Pista de Esquí', 'slopes', 'Alguien ha dejado los esquís. Mejor no preguntar de quién eran.'],
     ],
     bossRoom: ['La Cueva del Yeti', 'En esta cueva vive el Yeti. Dicen que es el cuñado de alguien.'],
-    pool: [['minion', 3, 0], ['berserker', 3, 0], ['slime', 2, 0], ['tank', 2, 0], ['archer', 2, 1], ['mage', 2, 1], ['elite', 1, 2]],
+    pool: [['minion', 2, 0], ['critter', 3, 0], ['bat', 3, 0], ['berserker', 2, 0], ['slime', 2, 0], ['tank', 2, 0], ['kamikaze', 2, 0], ['archer', 2, 1], ['mage', 2, 1], ['elite', 1, 2]],
   },
   {
     name: 'El Pueblo en Fiestas', biome: 'town',
@@ -196,7 +196,7 @@ export const ACTS = [
       ['La Taberna', 'tavern', 'La taberna está llena. De esqueletos borrachos, pero llena.'],
     ],
     bossRoom: ['El Escenario de la Verbena', 'Alguien ha contratado a un demonio de orquesta. Y no sabe tocar.'],
-    pool: [['minion', 3, 0], ['warrior', 3, 0], ['bomber', 2, 0], ['mage', 2, 0], ['ghost', 2, 1], ['tank', 2, 1], ['archer', 2, 1], ['elite', 1, 1]],
+    pool: [['minion', 2, 0], ['critter', 3, 0], ['bat', 3, 0], ['warrior', 2, 0], ['bomber', 2, 0], ['kamikaze', 2, 0], ['mage', 2, 0], ['ghost', 2, 1], ['tank', 2, 1], ['archer', 2, 1], ['elite', 1, 1]],
   },
   {
     name: 'El Castillo en Fiesta', biome: 'castle',
@@ -206,7 +206,7 @@ export const ACTS = [
       ['El Salón de Baile', 'newyear', 'Música, confeti y esqueletos bailando. Sería bonito si no quisieran mataros.'],
     ],
     bossRoom: ['La Despensa de la Dragona', 'Huele a uva fermentada. Y a dragona con indigestión.'],
-    pool: [['minion', 3, 0], ['warrior', 3, 0], ['berserker', 2, 0], ['mage', 2, 0], ['tank', 2, 0], ['bomber', 2, 0], ['slime', 2, 0],
+    pool: [['minion', 2, 0], ['critter', 2, 0], ['bat', 3, 0], ['kamikaze', 2, 0], ['warrior', 3, 0], ['berserker', 2, 0], ['mage', 2, 0], ['tank', 2, 0], ['bomber', 2, 0], ['slime', 2, 0],
       ['pumpkin', 1, 1], ['ghost', 1, 1], ['elite', 1, 0]],
   },
 ];

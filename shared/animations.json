@@ -109,5 +109,17 @@
     "death": "Death",
     "spawn": "Wave",
     "taunt": "Yes"
+  },
+  "flyer": {
+    "idle": "Flying_Idle",
+    "run": "Fast_Flying",
+    "attack": "Headbutt",
+    "cast": "Punch",
+    "block": "Flying_Idle",
+    "dodge": "Fast_Flying",
+    "hit": "HitReact",
+    "death": "Death",
+    "spawn": "Flying_Idle",
+    "taunt": "Yes"
   }
 }
