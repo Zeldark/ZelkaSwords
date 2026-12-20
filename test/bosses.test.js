@@ -153,24 +153,34 @@ test('el élite usa sus habilidades', () => {
   for (const id of seen) assert.ok(ENEMIES.skeleton_elite.abilities.includes(id));
 });
 
-test('el jefazo tiene tres fases: se transforma al 66 % y al 33 % de vida', () => {
+test('el jefazo tiene tres formas: al acabarse la vida se transforma con la barra llena', () => {
   const { g, p, b } = bossFight(FINAL);
   const forms = BOSSES[FINAL].forms;
   assert.equal(forms.length, 2);
   b.state = 'chase';
-  g.damageEnemy(b, Math.ceil(b.maxHp * (1 - forms[0].at)) + 1, p);
+  const base = b.maxHp;
+  g.damageEnemy(b, b.hp - 1, p);
+  assert.equal(b.form ?? 0, 0, 'con vida no cambia');
+  g.damageEnemy(b, 5, p);
   assert.equal(b.form, 1);
   assert.equal(b.type, forms[0].model);
   assert.equal(b.name, forms[0].name);
+  assert.equal(b.maxHp, Math.round(base * forms[0].hp));
+  assert.equal(b.hp, b.maxHp, 'barra llena');
   const ev = g.snapshot().events.find((e) => e.k === 'bossEvolve');
   assert.equal(ev.form, 1);
+  assert.ok(!g.snapshot().events.some((e) => e.k === 'death'), 'no muere al transformarse');
   // Mientras se transforma no recibe daño.
-  const hp = b.hp;
   g.damageEnemy(b, 50, p);
-  assert.equal(b.hp, hp);
+  assert.equal(b.hp, b.maxHp);
   b.state = 'chase';
-  g.damageEnemy(b, b.hp - Math.floor(b.maxHp * forms[1].at) + 1, p);
+  g.damageEnemy(b, b.hp + 10, p);
   assert.equal(b.form, 2);
   assert.equal(b.type, forms[1].model);
+  assert.equal(b.hp, Math.round(base * forms[1].hp));
   assert.ok(ENEMIES[b.type], 'tiene estadísticas');
+  // La última forma sí muere.
+  b.state = 'chase';
+  g.damageEnemy(b, b.hp + 10, p);
+  assert.ok(b.hp <= 0);
 });

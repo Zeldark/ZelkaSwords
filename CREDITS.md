@@ -28,7 +28,7 @@ Todo de **Kay Lousberg** ([kaylousberg.com](https://www.kaylousberg.com), [itch.
 | --- | --- | --- |
 | Chibi Skeletons v2.1 (22 de los 30) | **Chibi Skeletons by Sneznyj 3D ([sneznyj.com](https://sneznyj.com)), CC BY 4.0**. Hay que dar este crédito (`assets/chibi/LICENSE.txt`). | `assets/chibi/` |
 | Cute Animated Monsters (limos) | **Quaternius** ([quaternius.com](https://quaternius.com)). El zip no traía licencia; Quaternius publica sus packs como CC0, confirmar en su web. | `assets/monsters/Slime_*.gltf` |
-| Ultimate Monsters (dragón, Rey Champiñón, Yeti y Belcebú) | **Quaternius**, CC0 (`assets/monsters/LICENSE-Ultimate-Monsters.txt`) | `assets/monsters/Dragon.gltf`, `MushroomKing.gltf`, `Yeti.gltf`, `Demon.gltf` |
+| Ultimate Monsters (dragón, Rey Champiñón, Yeti y Belcebú) | **Quaternius**, CC0 (`assets/monsters/LICENSE-Ultimate-Monsters.txt`) | `assets/monsters/Dragon.gltf`, `MushroomKing.gltf`, `Yeti.gltf`, `Demon.gltf`, voladores `Flying_*.gltf` y bichos `Blob_*.gltf` |
 
 ## Sonido y música
 

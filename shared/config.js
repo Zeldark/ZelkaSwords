@@ -125,6 +125,17 @@ export const ENEMIES = {
   slime:            { hp: 45,  speed: 2.2, damage: 10, range: 1.2, windup: 0.45, cooldown: 1.3, radius: 0.55, xp: 6,
                       split: { into: 'slime_small', count: 2 } },
   slime_small:      { hp: 14,  speed: 3.3, damage: 5,  range: 1.0, windup: 0.35, cooldown: 1.0, radius: 0.35, xp: 2 },
+  // Kamikaze (Petardo): corre hacia el héroe más cercano y, al tocarlo, enciende la mecha:
+  // sale una zona roja que le sigue y a los `fuse.s` segundos explota (daña a jugadores y esqueletos).
+  // Si lo matas antes, no explota.
+  kamikaze:         { hp: 26,  speed: 4.4, damage: 0,  range: 1.0, windup: 0,    cooldown: 0,   radius: 0.45, xp: 8,
+                      fuse: { s: 2, radius: 2.6, damage: 32, enemyDamage: 40, speedFactor: 0.55 } },
+  // Calavera voladora: rápida, revolotea en zigzag y esquiva muchos golpes (`evade`, probabilidad;
+  // las áreas como meteoros o torbellinos la esquivan la mitad de veces).
+  // Bichos (gallinas, gatos, perros, setas y limos de colores): rápidos y mordedores.
+  critter:          { hp: 32,  speed: 3.0, damage: 8,  range: 1.2, windup: 0.4,  cooldown: 1.1, radius: 0.45, xp: 6 },
+  bat:              { hp: 24,  speed: 3.6, damage: 7,  range: 1.3, windup: 0.35, cooldown: 1.0, radius: 0.4, xp: 9,
+                      evade: 0.45, flying: true },
   // Jefes: cuerpo y golpe normal. Sus ataques especiales y su vida están en BOSSES (shared/content.js).
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
   boss_dragon:      { hp: 900, speed: 3.0, damage: 20, range: 2.6, windup: 0.8, cooldown: 1.6, radius: 1.1, xp: 90 },
@@ -153,6 +164,10 @@ export const WAVE = {
   // Los enemigos salen en sitios al azar de la sala, como mínimo a esta distancia de los jugadores.
   spawnMinDist: 6,
 };
+
+// Enemigos gigantes: cada enemigo normal tiene `chance` de salir más grande, con más vida,
+// más daño, sin retroceso al golpearle y más XP al matarlo.
+export const BIG_ENEMY = { chance: 0.2, hp: 2.2, damage: 1.3, xp: 2.5, scale: 1.45 };
 
 // Estados que los magos elementales ponen a los jugadores.
 export const PLAYER_STATUS = {

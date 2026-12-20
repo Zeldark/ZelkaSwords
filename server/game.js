@@ -7,8 +7,7 @@ import {
 } from './loot.js';
 import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
-  ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld,
-} from '../shared/config.js';
+  ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
@@ -240,6 +239,10 @@ export class Game {
   evolveBoss(e) {
     const f = e.bossDef.forms[e.form ?? 0];
     e.form = (e.form ?? 0) + 1;
+    // Cada forma empieza con la barra llena (más vida cuanto más avanzada).
+    e.baseHp ??= e.maxHp;
+    e.maxHp = Math.round(e.baseHp * (f.hp ?? 1));
+    e.hp = e.maxHp;
     e.type = f.model;
     e.name = f.name;
     e.enraged = true;
@@ -268,12 +271,16 @@ export class Game {
     // Los enemigos normales pegan y aguantan más en cada acto (los jefes llevan su vida en BOSSES).
     const act = actScale(this.currentWave?.act ?? Math.min(this.roomDef?.act ?? 0, ACTS.length - 1));
     const maxHp = Math.round((hpBase ?? def.hp * act.hp) * (kind === 'boss' ? scaleHp(n) : scaleEnemyHp(n)) * this.difficulty().hp);
-    const hp = Math.max(1, Math.round(maxHp * (at?.hpFactor ?? 1)));
+    // Gigante: a veces un enemigo normal sale más grande (BIG_ENEMY en config.js).
+    const big = kind !== 'boss' && !at && this.random() < BIG_ENEMY.chance;
+    const fullHp = big ? Math.round(maxHp * BIG_ENEMY.hp) : maxHp;
+    const hp = Math.max(1, Math.round(fullHp * (at?.hpFactor ?? 1)));
     const pos = at ? { x: at.x, z: at.z } : this.randomSpawnPoint();
     const e = {
-      id: this.nextId++, type, name, boss: kind === 'boss', bossDef, dmgMult: kind === 'boss' ? 1 : act.dmg,
+      id: this.nextId++, type, name, boss: kind === 'boss', bossDef, big,
+      dmgMult: kind === 'boss' ? 1 : act.dmg * (big ? BIG_ENEMY.damage : 1),
       ...pos,
-      r: 0, hp, maxHp,
+      r: 0, hp, maxHp: fullHp,
       // Ataques especiales (jefes y élites): espera hasta el siguiente, cast en curso, remolino, fase 2.
       abilityCd: bossDef ? 2.5 : def.abilityEvery ?? 0, cast: null, spin: 0, spinTick: 0, enraged: false,
       state: 'spawn', timer: 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
@@ -328,6 +335,8 @@ export class Game {
   // Cuenta atrás de las zonas: al llegar a 0 dañan a los que estén dentro.
   updateZones(dt) {
     for (const z of this.zones) {
+      // Zona que sigue a su dueño (mecha del kamikaze).
+      if (z.follow) { const o = this.enemies.find((e) => e.id === z.owner && e.hp > 0); if (o) { z.x = o.x; z.z = o.z; } }
       z.left -= dt;
       if (z.left > 0) continue;
       const owner = this.enemies.find((e) => e.id === z.owner) ?? { x: z.x, z: z.z };
@@ -344,6 +353,8 @@ export class Game {
       if (z.damage) {
         for (const p of this.alivePlayers()) if (inZone(z, p.x, p.z)) this.damagePlayer(p, z.damage, owner);
       }
+      // Fin de la mecha: el kamikaze explota.
+      if (z.follow && owner.hp > 0 && ENEMIES[owner.type]?.fuse) this.explodeKamikaze(owner, ENEMIES[owner.type].fuse);
       const n = (v) => (v == null ? undefined : +v.toFixed(2));
       this.event('zoneHit', { shape: z.shape, x: n(z.x), z: n(z.z), r: n(z.r), r0: n(z.r0), s: n(z.s), ang: n(z.ang), len: n(z.len), w: n(z.w),
         holes: z.holes });
@@ -674,6 +685,9 @@ export class Game {
   damageEnemy(e, amount, attacker, { silent = false, pierce = false, elements = null } = {}) {
     if (e.hp <= 0 || e.state === 'spawn') return;
     if (e.ethereal) { if (!silent) this.event('ethereal', { id: e.id }); return; }   // fantasma etéreo: no se le puede dañar
+    // Voladores: esquivan parte de los golpes (las áreas, la mitad de veces).
+    const evade = ENEMIES[e.type].evade;
+    if (evade && !silent && attacker && this.random() < (pierce ? evade / 2 : evade)) { this.event('miss', { id: e.id }); return; }
     if (elements && !silent) amount = Math.round(amount * this.elementFactor(e, elements));
     if (e.frozen > 0) amount = Math.round(amount * e.frozenBonus);   // congelado: recibe más
     const shield = ENEMIES[e.type].shield;
@@ -687,10 +701,10 @@ export class Game {
     }
     e.hp -= amount;
     if (attacker) { attacker.stats.damage += amount; if (!silent) addChain(this, attacker); }
-    // Jefe con varias formas (el jefazo): al bajar de cada umbral se transforma.
+    // Jefe con varias formas (el jefazo): cuando se le acaba la vida, se transforma en la siguiente.
     const forms = e.bossDef?.forms;
     const next = forms?.[e.form ?? 0];
-    if (next && e.hp > 0 && e.hp <= e.maxHp * next.at) this.evolveBoss(e);
+    if (next && e.hp <= 0) this.evolveBoss(e);
     // Fase 2 del jefe a mitad de vida.
     else if (e.bossDef && !forms && !e.enraged && e.hp > 0 && e.hp <= e.maxHp / 2) {
       e.enraged = true;
@@ -699,20 +713,20 @@ export class Game {
     }
     this.event('hit', { id: e.id, amount, dot: silent || undefined });
     // Empujón (los jefes no se mueven).
-    if (attacker && !e.boss && !silent) {
+    if (attacker && !e.boss && !e.big && !silent) {
       const dx = e.x - attacker.x, dz = e.z - attacker.z, d = Math.hypot(dx, dz) || 1;
       this.moveWithin(e, (dx / d) * COMBAT.knockback, (dz / d) * COMBAT.knockback, ENEMIES[e.type].radius);
       if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; } // golpear interrumpe
     }
     if (e.hp <= 0) {
-      if (attacker) { attacker.stats.kills++; attacker.waveXp += ENEMIES[e.type].xp ?? 0; }
+      if (attacker) { attacker.stats.kills++; attacker.waveXp += Math.round((ENEMIES[e.type].xp ?? 0) * (e.big ? BIG_ENEMY.xp : 1)); }
       if (!e.boss && !ENEMIES[e.type].abilities) {
         this.fallen.push({ type: e.type, x: e.x, z: e.z });
         if (this.fallen.length > 12) this.fallen.shift();
       }
       e.cast = null;
-      // Si muere el jefe, sus zonas desaparecen.
-      if (e.boss) this.zones = this.zones.filter((z) => z.owner !== e.id);
+      // Si muere el jefe, sus zonas desaparecen (y la mecha de un kamikaze se apaga).
+      this.zones = this.zones.filter((z) => z.owner !== e.id || !(e.boss || z.follow));
       this.event('death', { id: e.id, x: e.x, z: e.z, boss: e.boss, by: e.boss ? attacker?.name : undefined });
       // Jefe derrotado: cámara lenta un momento (no en la pelea final).
       if (e.boss && this.phase !== 'finale') this.slowmo = SLOWMO.durationS;
@@ -1252,7 +1266,7 @@ export class Game {
   }
 
   push(e, from, force) {
-    if (e.boss || e.hp <= 0) return;
+    if (e.boss || e.big || e.hp <= 0) return;
     const dx = e.x - from.x, dz = e.z - from.z, d = Math.hypot(dx, dz) || 1;
     this.moveWithin(e, (dx / d) * force * 0.5, (dz / d) * force * 0.5, ENEMIES[e.type].radius);
     if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
@@ -1429,6 +1443,22 @@ export class Game {
       const dx = target.x - e.x, dz = target.z - e.z;
       const reach = def.range + PLAYER.radius;
 
+      // Kamikaze: al tocar a un héroe enciende la mecha y, pasado `fuse.s`, explota.
+      if (def.fuse) {
+        // (la explosión la lanza su zona al acabar, en updateZones, aunque esté aturdido)
+        if (!(e.fuseT > 0) && best <= reach) {
+          e.fuseT = def.fuse.s;
+          this.zones.push({ id: this.nextId++, owner: e.id, follow: true, shape: 'circle', x: e.x, z: e.z, r: def.fuse.radius,
+            left: def.fuse.s, total: def.fuse.s, damage: Math.round(def.fuse.damage * (e.dmgMult ?? 1)) });
+          this.event('fuse', { id: e.id });
+        }
+        // Sigue persiguiendo (más despacio con la mecha encendida); nunca golpea.
+        e.r = Math.atan2(dx, dz);
+        const sp = def.speed * (1 - e.slowFactor) * (e.fuseT > 0 ? def.fuse.speedFactor : 1);
+        if (best > PLAYER.radius + def.radius) this.moveWithin(e, (dx / best) * sp * dt, (dz / best) * sp * dt, def.radius);
+        continue;
+      }
+
       if (e.state === 'windup') {
         e.timer -= dt;
         if (e.timer <= 0) {
@@ -1480,6 +1510,11 @@ export class Game {
         const minD = def.radius + ENEMIES[o.type].radius;
         if (od > 0 && od < minD) { mx += (ox / od) * 0.8; mz += (oz / od) * 0.8; }
       }
+      // Voladores: revolotean en zigzag mientras se acercan.
+      if (def.flying && (mx || mz)) {
+        const a = Math.sin(this.time * 4 + e.id * 2.1) * 0.9;
+        [mx, mz] = [mx * Math.cos(a) - mz * Math.sin(a), mx * Math.sin(a) + mz * Math.cos(a)];
+      }
       // Esqueletos de fiesta: van haciendo eses (el jefe no, que tiene dignidad).
       const drunk = this.roomEventDef?.wobble;
       if (drunk && !e.boss && (mx || mz)) {
@@ -1491,6 +1526,18 @@ export class Game {
         * (drunk && !e.boss ? this.roomEventDef.speedFactor : 1);
       if (ml > 0) this.moveWithin(e, (mx / ml) * speed * dt, (mz / ml) * speed * dt, def.radius);
     }
+  }
+
+  // Explosión del kamikaze: el daño a los jugadores lo pone su zona roja (que acaba a la vez);
+  // aquí daña a los esqueletos de alrededor y desaparece sin dar XP.
+  explodeKamikaze(e, fuse) {
+    for (const o of this.enemies) {
+      if (o === e || o.hp <= 0 || o.boss) continue;
+      if (Math.hypot(o.x - e.x, o.z - e.z) <= fuse.radius + ENEMIES[o.type].radius) this.damageEnemy(o, fuse.enemyDamage, null, { pierce: true });
+    }
+    e.hp = 0;
+    this.event('explode', { x: +e.x.toFixed(2), z: +e.z.toFixed(2), r: fuse.radius, big: true });
+    this.event('death', { id: e.id, x: e.x, z: e.z, boss: false });
   }
 
   shoot(e, def, ang = e.r) {
@@ -1623,10 +1670,10 @@ export class Game {
         charge: p.holdT >= CHARGED.startS ? n(Math.min(1, (p.holdT - CHARGED.startS) / (CHARGED.holdS - CHARGED.startS))) : undefined,
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({
-        id: e.id, type: e.type, name: e.name, boss: e.boss,
+        id: e.id, type: e.type, name: e.name, boss: e.boss, big: e.big || undefined,
         x: n(e.x), z: n(e.z), r: n(e.r), hp: e.hp, maxHp: e.maxHp, state: e.state,
         fx: [e.burn > 0 && 'burn', e.slow > 0 && 'slow', e.frozen > 0 && 'frozen', e.stun > 0 && 'stun', e.blind > 0 && 'blind',
-          e.spin > 0 && 'spin', e.cast && 'cast', e.ethereal && 'ethereal'].filter(Boolean),
+          e.spin > 0 && 'spin', e.cast && 'cast', e.ethereal && 'ethereal', e.fuseT > 0 && 'fuse'].filter(Boolean),
         phase2: e.enraged || undefined,
         form: e.form || undefined,           // forma del jefazo (1 y 2 = transformado)
         forms: e.bossDef?.forms ? e.bossDef.forms.length + 1 : undefined,

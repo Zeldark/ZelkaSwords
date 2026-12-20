@@ -364,6 +364,130 @@
       "ownAnims": true,
       "animSet": "bigMonster",
       "scale": 1.5
+    },
+    "fly_ghost_skull": {
+      "file": "/assets/monsters/Flying_Ghost_Skull.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_armabee": {
+      "file": "/assets/monsters/Flying_Armabee.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_ghost": {
+      "file": "/assets/monsters/Flying_Ghost.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_hywirl": {
+      "file": "/assets/monsters/Flying_Hywirl.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_goleling": {
+      "file": "/assets/monsters/Flying_Goleling.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_pigeon": {
+      "file": "/assets/monsters/Flying_Pigeon.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_squidle": {
+      "file": "/assets/monsters/Flying_Squidle.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_glub": {
+      "file": "/assets/monsters/Flying_Glub.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "fly_alpaking": {
+      "file": "/assets/monsters/Flying_Alpaking.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "blob_greenblob": {
+      "file": "/assets/monsters/Blob_GreenBlob.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_pinkblob": {
+      "file": "/assets/monsters/Blob_PinkBlob.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_mushnub": {
+      "file": "/assets/monsters/Blob_Mushnub.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_chicken": {
+      "file": "/assets/monsters/Blob_Chicken.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_cat": {
+      "file": "/assets/monsters/Blob_Cat.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_dog": {
+      "file": "/assets/monsters/Blob_Dog.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "blob_birb": {
+      "file": "/assets/monsters/Blob_Birb.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "bat": {
+      "file": "/assets/monsters/Flying_Ghost_Skull.gltf",
+      "ownAnims": true,
+      "animSet": "flyer",
+      "scale": 0.8,
+      "lift": 0.9
+    },
+    "critter": {
+      "file": "/assets/monsters/Blob_Chicken.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.75
+    },
+    "kamikaze": {
+      "file": "/assets/monsters/Blob_GreenSpikyBlob.gltf",
+      "ownAnims": true,
+      "animSet": "slime",
+      "scale": 0.7
     }
   },
   "variants": {
@@ -391,6 +515,14 @@
         "slime_cyclops",
         "slime_greendemon",
         "slime_skull"
+      ],
+      "bat": [
+        "fly_ghost_skull",
+        "fly_goleling"
+      ],
+      "critter": [
+        "blob_greenblob",
+        "blob_mushnub"
       ]
     },
     "graveyard": {
@@ -416,6 +548,15 @@
         "slime_mushroom",
         "slime_ghost",
         "slime_cthulhu"
+      ],
+      "bat": [
+        "fly_ghost",
+        "fly_ghost_skull",
+        "fly_squidle"
+      ],
+      "critter": [
+        "blob_cat",
+        "blob_greenblob"
       ]
     },
     "castle": {
@@ -449,6 +590,16 @@
         "slime_penguin",
         "slime_yeti",
         "slime_panda"
+      ],
+      "bat": [
+        "fly_alpaking",
+        "fly_hywirl",
+        "fly_ghost"
+      ],
+      "critter": [
+        "blob_pinkblob",
+        "blob_birb",
+        "blob_chicken"
       ]
     },
     "forest": {
@@ -474,6 +625,16 @@
         "slime_mushroom",
         "slime_greendemon",
         "slime_cyclops"
+      ],
+      "bat": [
+        "fly_armabee",
+        "fly_hywirl",
+        "fly_pigeon"
+      ],
+      "critter": [
+        "blob_chicken",
+        "blob_mushnub",
+        "blob_birb"
       ]
     },
     "snow": {
@@ -499,6 +660,15 @@
         "slime_penguin",
         "slime_yeti",
         "slime_panda"
+      ],
+      "bat": [
+        "fly_glub",
+        "fly_alpaking",
+        "fly_pigeon"
+      ],
+      "critter": [
+        "blob_dog",
+        "blob_pinkblob"
       ]
     },
     "town": {
@@ -529,6 +699,16 @@
         "slime_cyclops",
         "slime_skull",
         "slime_ghost"
+      ],
+      "bat": [
+        "fly_pigeon",
+        "fly_armabee",
+        "fly_glub"
+      ],
+      "critter": [
+        "blob_chicken",
+        "blob_dog",
+        "blob_cat"
       ]
     },
     "throne": {
@@ -562,6 +742,14 @@
         "slime_cthulhu",
         "slime_greendemon",
         "slime_skull"
+      ],
+      "bat": [
+        "fly_ghost_skull",
+        "fly_ghost"
+      ],
+      "critter": [
+        "blob_pinkblob",
+        "blob_greenblob"
       ]
     }
   }

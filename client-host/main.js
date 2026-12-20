@@ -300,6 +300,8 @@ function onEvent(ev, snap) {
     }
     case 'bomb': bombFx(ev); playSfx('dodge', 0.3); break;
     case 'ethereal': break;
+    case 'miss': playSfx('dodge', 0.25); break;
+    case 'fuse': playSfx('fire', 0.4); break;   // se enciende la mecha del kamikaze
     case 'spikes': playSfx('block', 0.25); break;
     case 'charged':
       chargedFx(ev);

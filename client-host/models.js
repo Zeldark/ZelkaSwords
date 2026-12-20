@@ -121,6 +121,8 @@ export async function loadCharacterModel(id, opts = {}) {
     const group = new THREE.Group();
     group.userData.ghostMats = ghostMats;
     group.scale.setScalar(d.scale.character * (def.scale ?? 1));
+    // Voladores: el modelo flota `lift` metros por encima del suelo (la sombra se queda abajo).
+    if (def.lift) model.position.y = def.lift / group.scale.y;
     group.add(model);
 
     // Animaciones: el conjunto del personaje hereda de 'default'.

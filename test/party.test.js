@@ -62,6 +62,7 @@ test('la dificultad del lobby multiplica cuántos salen, su vida y su daño', as
     const g = new Game();
     g.options.difficulty = difficulty;
     g.addPlayer('t', { name: 'P', cls: 'knight' });
+    for (let i = 0; i < 3; i++) g.addPlayer(`o${i}`, { name: `O${i}`, cls: 'knight' });   // oleadas grandes
     g.start();
     g.resetRun(6);           // una sala con oleadas grandes
     g.startNextWave();
@@ -69,6 +70,7 @@ test('la dificultad del lobby multiplica cuántos salen, su vida y su daño', as
   };
   const normal = make('normal'), locura = make('locura');
   assert.ok(locura.spawnQueue.length > normal.spawnQueue.length);
+  normal.random = locura.random = () => 0.99;   // sin gigantes, para comparar
   normal.spawnEnemy('skeleton_warrior'); locura.spawnEnemy('skeleton_warrior');
   assert.ok(locura.enemies.at(-1).maxHp > normal.enemies.at(-1).maxHp);
   const p1 = [...normal.players.values()][0], p2 = [...locura.players.values()][0];

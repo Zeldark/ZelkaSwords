@@ -1,7 +1,7 @@
 // Jugadores, esqueletos y proyectiles en la escena: crea los modelos, interpola posiciones
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
-import { PLAYER_COLORS, CLASSES } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES, BIG_ENEMY } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeColorRing, makeNameTag, makePlayerRing, makePlayerBadge } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
@@ -270,6 +270,8 @@ function ensureEnemy(scene, e, room) {
   a.warn.position.y = 0.04;
   a.warn.visible = false;
   a.root.add(a.bar, a.warn);
+  // Gigante: todo más grande (modelo, barra y aviso).
+  if (e.big) a.root.scale.setScalar(BIG_ENEMY.scale);
   enemies.set(e.id, a);
   return a;
 }
@@ -451,6 +453,8 @@ export function handleActorEvent(scene, ev, now) {
       }
       break;
     case 'dodge': if (p) { playOnce(p, 'dodge', now); p.rollStart = now; } break;
+    // Volador que esquiva el golpe.
+    case 'miss': if (e) floatText(scene, '¡Fallo!', '#cfd8ff', e.root.position.x, 2.4, e.root.position.z, 0.55); break;
     case 'hurt':
       if (p && !ev.dot) { punch(p, 0.7); shake(0.12); }
       if (p) {
