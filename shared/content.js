@@ -313,6 +313,17 @@ export const STORY = {
     'Tragauvas la Dragona': '¿Uvas? ¿Qué uvas? Yo no he visto ninguna uva. ¡Burp!',
     'El Último Hueso del Año': 'Sin campanadas, la fiesta no acaba nunca. ¡Resaca eterna!',
   },
+  // Epílogo al ganar: carteles con voz antes del resumen (Esc lo salta). Imágenes en assets/ui/;
+  // si no existen, sale el fondo con el dibujo de emojis.
+  endingImages: ['final-1.jpg', 'final-2.jpg', 'final-3.jpg', 'final-4.jpg', 'final-5.jpg'],
+  endingEmoji: ['💥💀', '🍇✨', '🏃🕛', '🔔🍇', '🎆💃'],
+  ending: [
+    'El Último Hueso del Año se deshace en mil huesecillos. Huele a cava y a victoria.',
+    'Entre sus costillas aparecen las uvas robadas. Todas. Contadas. Y ni una pasa.',
+    'Corréis a la plaza del reino con los bolsillos llenos de uvas. Faltan diez segundos.',
+    'Doce campanadas, doce uvas, y nadie se atraganta. Bueno, uno. Pero poco.',
+    'Fuegos artificiales, abrazos y un esqueleto arrepentido bailando la conga. ¡Feliz año nuevo, héroes!',
+  ],
   victory: 'Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo!',
   gameover: [
     'Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen.',

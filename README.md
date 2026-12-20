@@ -117,7 +117,8 @@ WebSocket en `/ws`. Cada mensaje es JSON `{ "t": TIPO, ...datos }`. Definido en 
 | PC → servidor | `intro_done` | `{}` la intro o la frase del narrador al entrar en una sala ha terminado (o se ha saltado con Escape): llega la primera oleada (`WAVE.afterTalkS` después; como mucho `WAVE.talkMaxS`) |
 | PC → servidor | `set_option` | `{ key: 'friendlyFire' \| 'extraSeat' \| 'testMode', value }` o `{ key: 'difficulty', value: 'normal' \| 'dificil' \| 'locura' }` (plaza extra: de `MAX_PLAYERS` a `MAX_PLAYERS_LIMIT`) |
 | PC → servidor | `test` | `{ cmd: 'god' \| 'skip' \| 'room' \| 'act' \| 'goto' \| 'bot' \| 'nobots' \| 'points' \| 'event', room? }` atajos del modo prueba (solo si está activo; con `act`, `room` es el acto; con `goto`, `'boss'` o `'camp'`) |
-| PC → servidor | `pause` | `{}` tecla P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
+| PC → servidor | `pause` | `{}` tecla Esc o P: pausa o reanuda (el snapshot y `pad_state` llevan `paused`) |
+| PC → servidor | `pause_action` | `{ action }` menú de pausa: `restart` repite la sala (tecla R), `lobby` vuelve al menú (tecla Q) con los héroes dentro |
 | PC → servidor | `set_network` | `{ ip }` cambia la IP del QR (desplegable del lobby) |
 | servidor → móvil | `welcome` | `{ token, profile: { name, cls, level } \| null }` |
 | servidor → móvil | `joined` | `{ id, colorIndex, name, cls }` |

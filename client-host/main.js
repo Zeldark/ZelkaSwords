@@ -63,7 +63,7 @@ const net = connectHost({
   onStatus: (s) => { $('status').textContent = s; },
   onMessage(msg) {
     if (msg.t === MSG.LOBBY) renderLobby(msg);
-    if (msg.t === MSG.SUMMARY) showSummary(msg);
+    if (msg.t === MSG.SUMMARY) (msg.result === 'victory' ? showEnding : showSummary)(msg);
     if (msg.t === MSG.SNAPSHOT) {
       const snap = { ...msg, at: performance.now(), players: toMap(msg.players), enemies: toMap(msg.enemies), projectiles: toMap(msg.projectiles) };
       snapshots.push(snap);
@@ -85,6 +85,7 @@ function renderLobby(msg) {
   for (const p of msg.players) if (!knownPlayers.has(p.id)) playSfx('join');
   knownPlayers = new Set(msg.players.map((p) => p.id));
   if (gameState === 'lobby' && msg.state === 'playing') playMusic('battle');
+  if (gameState !== 'lobby' && msg.state === 'lobby') backToLobby();
   gameState = msg.state;
   if (gameState === 'playing') $('summary').classList.add('hidden');
   $('qr').src = msg.qr;
@@ -144,13 +145,26 @@ window.addEventListener('pointerdown', onFirstGesture, { once: true });
 window.addEventListener('keydown', onFirstGesture, { once: true });
 
 // Enter: empezar en el lobby, o reintentar tras perder/ganar.
-// P: pausa. M: silencio. F: pantalla completa (para la tele).
+// Esc: salta la intro o el epílogo; si no, pausa (con menú). P: pausa. M: silencio. F: pantalla completa.
+// En pausa: R repite la sala y Q vuelve al menú.
+const isPaused = () => !$('paused').classList.contains('hidden');
+function pauseAction(action) {
+  if (!isPaused()) return;
+  net.send(MSG.PAUSE_ACTION, { action });
+  $('paused').classList.add('hidden');   // el siguiente snapshot lo confirma
+}
+$('pause-resume').addEventListener('click', () => isPaused() && net.send(MSG.PAUSE));
+$('pause-restart').addEventListener('click', () => pauseAction('restart'));
+$('pause-lobby').addEventListener('click', () => pauseAction('lobby'));
 window.addEventListener('keydown', (e) => {
   if (e.target.tagName === 'SELECT') return;
-  if (e.key === 'Enter' && gameState !== 'playing') net.send(MSG.START);
-  if (e.key === 'Escape') endIntro(true);
+  // Durante los carteles Enter no hace nada (si no, al ganar volvería a empezar debajo del epílogo).
+  if (e.key === 'Enter' && gameState !== 'playing' && !slidesOn() && e.target.tagName !== 'BUTTON') net.send(MSG.START);
   const k = e.key.toLowerCase();
+  if (e.key === 'Escape' && !endSlides(true) && gameState === 'playing') net.send(MSG.PAUSE);
   if (k === 'p' && gameState === 'playing') net.send(MSG.PAUSE);
+  if (k === 'r') pauseAction('restart');
+  if (k === 'q') pauseAction('lobby');
   // Atajos del modo prueba (el servidor los ignora si no está activo).
   if (testMode) {
     if (/^[1-7]$/.test(e.key)) net.send(MSG.TEST, { cmd: 'act', room: Number(e.key) - 1 });
@@ -187,6 +201,14 @@ $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.tar
 $('ff').addEventListener('change', (e) => {
   net.send(MSG.SET_OPTION, { key: 'friendlyFire', value: e.target.checked });
 });
+
+// Desde el menú de pausa se vuelve al lobby: se quita todo lo de la partida.
+function backToLobby() {
+  stopVoice();
+  introRun++; introTimers.forEach(clearTimeout); slidesDone = null;
+  for (const id of ['intro', 'narrator', 'summary', 'paused', 'boss-bar']) $(id)?.classList.add('hidden');
+  playMusic('lobby');
+}
 
 // ---------- Avisos (banner grande y mensajes pequeños) ----------
 let bannerTimer = 0;
@@ -262,8 +284,9 @@ function onEvent(ev, snap) {
     case 'potion': playSfx('levelUp', 0.3); toast(`🧪 ${snap?.players.get(ev.id)?.name ?? 'Alguien'} se bebe su poción`); break;
     case 'phoenix': playSfx('levelUp'); toast(`🪶 ¡${ev.name} renace de sus cenizas!`); break;
     case 'roomEnter':
-      if (!$('intro').classList.contains('hidden')) { stopVoice(); introRun++; }
+      if (slidesOn()) { stopVoice(); introRun++; }
       introTimers.forEach(clearTimeout);
+      slidesDone = null;
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
       // En la Hoguera suena la música navideña tranquila del menú; en el resto, la de batalla.
@@ -457,14 +480,14 @@ function narrateRoom(lines) {
   next();
 }
 
-// Intro: un cartel con imagen por frase, al ritmo de la voz (cada cartel espera a que acabe de hablar).
-// Escape la salta. Al terminar se avisa al servidor y empieza la primera oleada.
+// Carteles con imagen y voz, al ritmo de la voz (cada cartel espera a que acabe de hablar):
+// la intro al empezar y el epílogo al ganar. Escape los salta. Al acabar se llama a su onDone.
 let introTimers = [];
-let introRun = 0;   // para ignorar los avisos de una intro anterior
+let introRun = 0;        // para ignorar los avisos de unos carteles anteriores
+let slidesDone = null;   // qué hacer al acabar los carteles que se están viendo
 const introImgOk = new Map();
 const uiFiles = fetch('/api/ui').then((r) => r.json()).catch(() => []);
-async function introImage(i) {
-  const file = STORY.introImages?.[i];
+async function slideImage(file) {
   if (!file || !(await uiFiles).includes(file)) return null;
   if (!introImgOk.has(file)) {
     introImgOk.set(file, new Promise((res) => {
@@ -476,48 +499,71 @@ async function introImage(i) {
   }
   return introImgOk.get(file);
 }
-STORY.intro.forEach((_, i) => introImage(i));   // se cargan antes de empezar
+[...STORY.introImages, ...(STORY.endingImages ?? [])].forEach(slideImage);   // se cargan antes de empezar
+const slidesOn = () => !$('intro').classList.contains('hidden');
 
-function showIntro() {
+// firstSay: lo que dice la voz en el primer cartel, si no es el texto tal cual.
+function playSlides({ title, lines, images = [], emoji = [], firstSay = null, onDone = null }) {
   introTimers.forEach(clearTimeout);
   const run = ++introRun;
+  slidesDone = onDone;
   $('narrator').classList.add('hidden');
-  $('intro-title').textContent = STORY.title;
+  $('intro-title').textContent = title;
   $('intro').classList.remove('hidden');
   stopVoice();
   const card = async (i) => {
     if (run !== introRun) return;
-    if (i >= STORY.intro.length) return endIntro();
-    const line = STORY.intro[i];
-    const src = await introImage(i);
+    if (i >= lines.length) return endSlides();
+    const line = lines[i];
+    const src = await slideImage(images[i]);
     if (run !== introRun) return;
     // Imagen del cartel (o el fondo con un dibujo de emojis si aún no hay imagen).
     $('intro-pic').style.backgroundImage = `url('${src ?? (i % 2 ? '/assets/ui/summary-bg.jpg' : '/assets/ui/lobby-bg.jpg')}')`;
-    $('intro-emoji').textContent = src ? '' : (STORY.introEmoji?.[i] ?? '');
+    $('intro-emoji').textContent = src ? '' : (emoji[i] ?? '');
     for (const id of ['intro-pic', 'intro-text']) { $(id).classList.remove('pop'); void $(id).offsetWidth; $(id).classList.add('pop'); }
     $('intro-text').textContent = line;
     const next = () => introTimers.push(setTimeout(() => card(i + 1), 700));
     // Con voz: pasa al acabar de hablar. Sin voz: tiempo según lo largo que sea el texto.
-    if (!speak(i === 0 ? `${STORY.title}. ${line}` : line, { onend: next })) {
+    if (!speak(i === 0 && firstSay ? firstSay : line, { onend: next })) {
       introTimers.push(setTimeout(() => card(i + 1), 1800 + line.length * 55));
     }
   };
   card(0);
 }
 
-function endIntro(skipped = false) {
-  if ($('intro').classList.contains('hidden')) return;
+// Cierra los carteles (skipped: con Escape, corta la voz). Devuelve false si no había ninguno.
+function endSlides(skipped = false) {
+  if (!slidesOn()) return false;
   introRun++;
   introTimers.forEach(clearTimeout);
   if (skipped) stopVoice();
   $('intro').classList.add('hidden');
-  narrateRoom([STORY.rooms[0]]);   // al acabar la frase de la primera sala, llega la oleada
+  const done = slidesDone;
+  slidesDone = null;
+  done?.();
+  return true;
+}
+
+function showIntro() {
+  playSlides({
+    title: STORY.title, lines: STORY.intro, images: STORY.introImages, emoji: STORY.introEmoji,
+    firstSay: `${STORY.title}. ${STORY.intro[0]}`,
+    onDone: () => narrateRoom([STORY.rooms[0]]),   // al acabar la frase de la primera sala, llega la oleada
+  });
+}
+
+// Al ganar: el epílogo y después el resumen con las puntuaciones.
+function showEnding(msg) {
+  if (!STORY.ending?.length) return showSummary(msg);
+  playSlides({ title: '¡Lo habéis conseguido!', lines: STORY.ending, images: STORY.endingImages, emoji: STORY.endingEmoji,
+    onDone: () => showSummary(msg, true) });
 }
 
 // ---------- Resumen final ----------
 const AWARD_ICONS = { damage: '🪓', kills: '💀', revives: '💋', falls: '🧹', friendlyFire: '🤦', combos: '🧪',
   blocks: '🛡', dodges: '🧼', xp: '📚', level: '👴', coins: '🐀', bestChain: '👍' };
-function showSummary(msg) {
+// afterEnding: viene del epílogo (la voz ya ha dicho el final, no lo repite).
+function showSummary(msg, afterEnding = false) {
   const win = msg.result === 'victory';
   playSfx(win ? 'levelUp' : 'playerDown');
   $('summary-title').textContent = win ? '¡Feliz año nuevo, héroes!' : '¡Habéis caído!';
@@ -560,7 +606,7 @@ function showSummary(msg) {
   $('summary-cards').replaceChildren(...cards);
   $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter (o Reintentar en el móvil) para repetir la sala';
   $('summary').classList.remove('hidden');
-  speak($('summary-sub').textContent, { interrupt: true, say: ending });
+  if (!afterEnding) speak($('summary-sub').textContent, { interrupt: true, say: ending });
 }
 
 // ---------- Interpolación y bucle ----------

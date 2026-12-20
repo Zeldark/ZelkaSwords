@@ -18,6 +18,7 @@ export const MSG = {
   SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'special' | 'combo:<clave>' }  gasta un punto de mejora
 
   // --- Pantalla del PC -> servidor ---
+  PAUSE_ACTION: 'pause_action', // { action: 'restart' | 'lobby' }  menú de pausa de la tele: repetir la sala o volver al menú
   PAUSE: 'pause',        // {}  el anfitrión pulsa P: pausa o reanuda la partida
   START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
   INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro o la frase de la sala: llega la primera oleada

@@ -62,7 +62,12 @@ Consejos:
 | 49 | `puntos.mp3` | Narrador | En la Hoguera, si alguien tiene puntos sin gastar | Hay puntos sin gastar: pulsad la estrella del mando para mejorar antes de seguir. |
 | 50 | `uva-ultima.mp3` | Narrador | Empieza la pelea por la última uva | ¡Solo queda una uva! Todos contra todos: el último en pie se la come. |
 | 51 | `uva-ganador.mp3` | Narrador | Alguien gana la última uva | ¡Ya tenemos dueño de la última uva! ¡Que empiece el año! |
-| 52 | `final-victoria.mp3` | Narrador | Resumen final: habéis ganado | Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo! |
-| 53 | `final-derrota-1.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen. |
-| 54 | `final-derrota-2.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Este año empezará sin vosotros. Y sin uvas. |
-| 55 | `final-derrota-3.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Tranquilos: los esqueletos tampoco saben contar hasta doce. |
+| 52 | `epilogo-1.mp3` | Narrador | Final al ganar, cartel 1 | El Último Hueso del Año se deshace en mil huesecillos. Huele a cava y a victoria. |
+| 53 | `epilogo-2.mp3` | Narrador | Final al ganar, cartel 2 | Entre sus costillas aparecen las uvas robadas. Todas. Contadas. Y ni una pasa. |
+| 54 | `epilogo-3.mp3` | Narrador | Final al ganar, cartel 3 | Corréis a la plaza del reino con los bolsillos llenos de uvas. Faltan diez segundos. |
+| 55 | `epilogo-4.mp3` | Narrador | Final al ganar, cartel 4 | Doce campanadas, doce uvas, y nadie se atraganta. Bueno, uno. Pero poco. |
+| 56 | `epilogo-5.mp3` | Narrador | Final al ganar, cartel 5 | Fuegos artificiales, abrazos y un esqueleto arrepentido bailando la conga. ¡Feliz año nuevo, héroes! |
+| 57 | `final-victoria.mp3` | Narrador | Resumen final: habéis ganado | Recuperáis las uvas a las 23:59 y os las coméis a la vez, sin atragantaros. Casi. ¡Feliz año nuevo! |
+| 58 | `final-derrota-1.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Los esqueletos se comen vuestras uvas. Se les caen por las costillas, pero se las comen. |
+| 59 | `final-derrota-2.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Este año empezará sin vosotros. Y sin uvas. |
+| 60 | `final-derrota-3.mp3` | Narrador | Resumen final: habéis caído (sale una al azar) | Tranquilos: los esqueletos tampoco saben contar hasta doce. |

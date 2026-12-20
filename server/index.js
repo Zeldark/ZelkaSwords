@@ -171,6 +171,12 @@ wss.on('connection', (ws) => {
         broadcastLobby();
         broadcastPadState(true);
       }
+      if (msg.t === MSG.PAUSE_ACTION) {
+        if (msg.action === 'restart') game.restartRoom();
+        if (msg.action === 'lobby') game.toLobby();
+        broadcastLobby();
+        broadcastPadState(true);
+      }
       if (msg.t === MSG.PAUSE) {
         game.setPaused(!game.paused);
         broadcastPadState(true);

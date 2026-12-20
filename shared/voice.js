@@ -26,6 +26,7 @@ export function voiceLines() {
   add('puntos', VOICE_GENERIC.points, 'En la Hoguera, si alguien tiene puntos sin gastar');
   add('uva-ultima', VOICE_GENERIC.lastGrape, 'Empieza la pelea por la última uva');
   add('uva-ganador', VOICE_GENERIC.grapeWin, 'Alguien gana la última uva');
+  STORY.ending.forEach((t, i) => add(`epilogo-${i + 1}`, t, `Final al ganar, cartel ${i + 1}`));
   add('final-victoria', STORY.victory, 'Resumen final: habéis ganado');
   STORY.gameover.forEach((t, i) => add(`final-derrota-${i + 1}`, t, 'Resumen final: habéis caído (sale una al azar)'));
   return L;

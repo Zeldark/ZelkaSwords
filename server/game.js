@@ -568,6 +568,27 @@ export class Game {
     this.event('start', {});
   }
 
+  // Menú de pausa: repetir la sala actual desde el principio, todos curados (como al perder).
+  restartRoom() {
+    if (this.state !== 'playing') return;
+    this.inIntro = false;
+    this.inTalk = false;
+    this.state = 'gameover';
+    this.retry();
+  }
+
+  // Menú de pausa: volver al lobby. Los héroes siguen dentro y conservan nivel y mejoras.
+  toLobby() {
+    if (this.state === 'lobby') return;
+    this.resetRun(0);
+    this.state = 'lobby';
+    this.paused = false;
+    this.inIntro = false;
+    this.inTalk = false;
+    for (const p of this.players.values()) this.healAndPlace(p);
+    this.event('lobby', {});
+  }
+
   healAndPlace(p) {
     p.buffs = {}; p.chain = 0;
     p.down = false;

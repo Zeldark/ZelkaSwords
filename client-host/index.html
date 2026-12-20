@@ -69,11 +69,20 @@
         <div class="how"><img class="how-ico" src="/assets/ui/how-camp.png" alt=""><div><b>Hoguera</b><span>tienda y ★ mejoras de nivel</span></div></div>
       </div>
     </div>
-    <p class="keys"><kbd>P</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
+    <p class="keys"><kbd>Esc</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
     </div>
   </section>
 
-  <div id="paused" class="overlay hidden"><h1>Pausa</h1><p class="hint">Pulsa <kbd>P</kbd> para seguir</p></div>
+  <!-- Menú de pausa (Esc o P en la tele) -->
+  <div id="paused" class="overlay hidden">
+    <h1>Pausa</h1>
+    <div class="pause-menu">
+      <button id="pause-resume" class="pause-btn main">▶ Seguir <kbd>Esc</kbd></button>
+      <button id="pause-restart" class="pause-btn">↺ Repetir esta sala <kbd>R</kbd></button>
+      <button id="pause-lobby" class="pause-btn">🏠 Volver al menú <kbd>Q</kbd></button>
+    </div>
+    <p class="hint">Al volver al menú, los héroes conservan su nivel. Se puede empezar otra vez desde la primera sala.</p>
+  </div>
   <div id="muted" class="hidden">🔇 Silencio (M)</div>
 
   <!-- Durante la partida: QR pequeño para unirse a mitad -->
