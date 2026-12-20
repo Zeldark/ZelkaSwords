@@ -193,20 +193,22 @@ export const LOOT = {
   lifeS: 15,             // segundos antes de desaparecer del suelo
   // Probabilidad de cada objeto al morir un esqueleto normal (se tira una vez por objeto).
   // `heart` es el orbe verde de vida: pequeño, frecuente y vuela hacia quien lo necesita.
-  enemyDrops: { heart: 0.3, coin: 0.35, potion: 0.08, rage: 0.03, haste: 0.03, shield: 0.025 },
-  bossDrops: { heart: 8, coin: 12, potion: 3, rage: 1 },   // cantidades fijas al morir un jefe
+  enemyDrops: { heart: 0.18, coin: 0.35, potion: 0.04, rage: 0.03, haste: 0.03, shield: 0.025 },
+  // La moneda de los esqueletos está pensada para este número de jugadores; con más, sale menos.
+  coinRefPlayers: 2,
+  bossDrops: { heart: 4, coin: 12, potion: 1, rage: 1 },   // cantidades fijas al morir un jefe
   potionHeal: 0.35,      // fracción de la vida máxima
-  heartHeal: 0.08,       // lo que cura cada orbe (fracción de la vida máxima)
+  heartHeal: 0.06,       // lo que cura cada orbe (fracción de la vida máxima)
   heartMagnet: 3.5,      // a esta distancia el orbe vuela hacia un jugador herido
   heartSpeed: 9,
-  roomClearHeal: 0.25,   // al limpiar una sala, todos recuperan esto
+  roomClearHeal: 0.15,   // al limpiar una sala, todos recuperan esto
   buffs: {
     rage:   { label: 'Furia',      durationS: 8, damageMult: 2 },
     haste:  { label: 'Prisa',      durationS: 8, speedMult: 1.45 },
     shield: { label: 'Escudo',     durationS: 6 },
   },
   // Cajas y barriles que se rompen de un golpe y siempre llevan algo dentro.
-  breakables: { perRoom: 5, radius: 0.55, contents: { coin: 0.45, potion: 0.3, rage: 0.09, haste: 0.09, shield: 0.07 } },
+  breakables: { perRoom: 5, radius: 0.55, contents: { coin: 0.45, potion: 0.15, rage: 0.15, haste: 0.15, shield: 0.1 } },
 };
 
 // Presentación del jefe: surge del suelo en el centro de la sala, la cámara se acerca y nadie
@@ -230,10 +232,10 @@ export const TRAPS = {
 // Solo abre en la Hoguera (después de cada jefe). Se paga con las monedas del grupo.
 // Todo lo que se compra dura hasta la próxima Hoguera; allí se pierde lo que quede.
 export const SHOP = {
-  heal:    { label: 'Poción de bolsillo',   desc: 'Te la bebes solo al bajar del 25 % de vida (máx. 2)', price: 6 },
-  maxhp:   { label: 'Corazón de hierro',    desc: '+30 de vida máxima hasta la próxima hoguera', price: 12, hp: 30 },
-  sharpen: { label: 'Piedra de afilar',     desc: '+25 % de daño hasta la próxima hoguera',     price: 15, damage: 0.25 },
-  phoenix: { label: 'Pluma de fénix',       desc: 'Si caes, te levantas solo con media vida (una vez)', price: 18 },
+  heal:    { label: 'Poción de bolsillo',   desc: 'Te la bebes solo al bajar del 25 % de vida (máx. 2)', price: 8 },
+  maxhp:   { label: 'Corazón de hierro',    desc: '+30 de vida máxima hasta la próxima hoguera', price: 18, hp: 30 },
+  sharpen: { label: 'Piedra de afilar',     desc: '+25 % de daño hasta la próxima hoguera',     price: 22, damage: 0.25 },
+  phoenix: { label: 'Pluma de fénix',       desc: 'Si caes, te levantas solo con media vida (una vez)', price: 28 },
 };
 export const SHOP_HEAL = 0.6;            // lo que cura la poción de bolsillo
 export const POTION = { max: 2, below: 0.25 };   // cuántas se llevan y a qué vida se beben solas
