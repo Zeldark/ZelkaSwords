@@ -5,7 +5,7 @@ Los que hay ahora son todos **CC0** de OpenGameArt; autores en [CREDITS.md](../.
 
 | Archivo | Qué es | Dónde buscarlo |
 | --- | --- | --- |
-| `music-lobby.mp3` | Música de la pantalla del QR (tranquila, en bucle) | Pixabay Music: `medieval tavern`, `dungeon ambient` |
+| `music-lobby.mp3` | Música navideña del menú y de la Hoguera (tranquila, en bucle): piano, carillón y cascabeles | OpenGameArt: `wintery loop` (CC0) |
 | `music-battle.mp3` | Música de la partida (en bucle) | Pixabay Music: `medieval battle loop`, `epic fantasy loop` |
 | `music-boss.mp3` | Música de los jefes (en bucle; al limpiar la sala vuelve la de batalla) | `boss battle` |
 | `sfx-<nombre>.mp3` | Sustituye un efecto sintetizado | Kenney (audio), freesound.org, Pixabay |
