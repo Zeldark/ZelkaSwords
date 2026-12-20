@@ -107,3 +107,35 @@ test('«¿dónde estoy?» marca al jugador en la tele, como mucho una vez por se
   g.locate('tok'); g.locate('tok');
   assert.equal(g.events.filter((e) => e.k === 'locate' && e.id === p.id).length, 1);
 });
+
+test('menú de pausa: repetir la sala y volver al menú conservando el nivel', () => {
+  assert.equal(MSG.PAUSE_ACTION, 'pause_action');
+  const g = new Game();
+  const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.start();
+  g.resetRun(4);
+  g.setPaused(true);
+  p.prog.level = 3;
+  p.hp = 5;
+  g.restartRoom();
+  assert.equal(g.state, 'playing');
+  assert.equal(g.room, 4);
+  assert.equal(g.paused, false);
+  assert.equal(p.hp, p.maxHp);
+  g.toLobby();
+  assert.equal(g.state, 'lobby');
+  assert.equal(g.enemies.length, 0);
+  assert.equal(p.prog.level, 3);
+  assert.ok(g.players.has(p.id) || [...g.players.values()].includes(p), 'el héroe sigue dentro');
+  g.start();
+  assert.equal(g.state, 'playing');
+  assert.equal(g.room, 0);
+});
+
+test('el epílogo tiene una voz por cartel', async () => {
+  const { STORY } = await import('../shared/content.js');
+  const { voiceLines } = await import('../shared/voice.js');
+  const ids = voiceLines().map((l) => l.id);
+  STORY.ending.forEach((_, i) => assert.ok(ids.includes(`epilogo-${i + 1}`)));
+  assert.equal(STORY.endingImages.length, STORY.ending.length);
+});

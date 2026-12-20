@@ -143,6 +143,25 @@ Pásale primero a ChatGPT el bloque de estilo y luego pide las 4 imágenes **de 
 4. `intro-4.jpg` (texto: «Coged la espada. El cava no se va a enfriar solo.»):
    > Imagen 4: cinco héroes chibi en pose heroica a la entrada de una mazmorra con antorchas: un caballero con espada y escudo, un bárbaro con un hacha enorme, una maga con un báculo de fuego, un pícaro encapuchado con dos dagas y una arquera con arco. Uno de ellos lleva una botella de cava como si fuera un arma. Épico pero gracioso.
 
+## Imágenes del epílogo (5)
+
+Salen al ganar, antes de las puntuaciones. Mismo método que la intro: pega el bloque de estilo y pide las imágenes **de una en una**. Guárdalas en `assets/ui/` como `final-1.jpg` … `final-5.jpg` (o mándaselas a Claude). Mientras no estén, sale el fondo del menú con emojis.
+
+**Bloque de estilo (pegar una vez):**
+
+> Voy a pedirte 5 ilustraciones para el final feliz de un videojuego de fiesta llamado «Caos en Nochevieja». Mismo estilo que la intro: cartoon 3D tipo juguete (personajes «chibi» cabezones, como figuras de plástico de colores), colores vivos y saturados, tono gracioso. Aquí ya es celebración: mucha luz dorada, fuegos artificiales, confeti. Formato horizontal 16:9 (1920×1080). Sin texto, sin letras, sin números, sin logotipos ni marcos. Deja la franja inferior (el 25 % de abajo) más oscura y sin nada importante, porque ahí irá el subtítulo. Los héroes son siempre estos cinco: un caballero con espada y escudo, un bárbaro con un hacha enorme, una maga con báculo de fuego, un pícaro encapuchado con dos dagas y una arquera con arco.
+
+1. `final-1.jpg` (texto: «El Último Hueso del Año se deshace en mil huesecillos. Huele a cava y a victoria.»):
+   > Imagen 1: en un salón del trono oscuro con columnas doradas, un esqueleto rey gigante con corona explota en una nube de huesecillos que salen volando, como un piñata. Los cinco héroes, de espaldas a la cámara en primer plano, se tapan la cara de la explosión. Chispas doradas y burbujas de cava en el aire.
+2. `final-2.jpg` (texto: «Entre sus costillas aparecen las uvas robadas. Todas. Contadas. Y ni una pasa.»):
+   > Imagen 2: sobre el suelo del salón del trono, entre un montón de huesos y una corona caída, aparece un tesoro brillante: sacos y cofres desbordando uvas verdes relucientes, con un brillo mágico como si fuera oro. Los héroes chibi las miran con la boca abierta y los ojos como estrellas.
+3. `final-3.jpg` (texto: «Corréis a la plaza del reino con los bolsillos llenos de uvas. Faltan diez segundos.»):
+   > Imagen 3: los cinco héroes corriendo a toda prisa por una calle nevada de un pueblo medieval de noche, con los bolsillos, el casco y la capucha llenos de uvas que se les van cayendo. Al fondo, una plaza con un gran reloj en una torre marcando casi las doce y vecinos esperando. Mucho movimiento, gracioso.
+4. `final-4.jpg` (texto: «Doce campanadas, doce uvas, y nadie se atraganta. Bueno, uno. Pero poco.»):
+   > Imagen 4: en la plaza bajo el gran reloj marcando las doce, los cinco héroes en fila comiéndose las uvas con los mofletes hinchados. El bárbaro se está atragantando y el caballero le da palmadas en la espalda. Campanas vibrando, primeros fuegos artificiales.
+5. `final-5.jpg` (texto: «Fuegos artificiales, abrazos y un esqueleto arrepentido bailando la conga. ¡Feliz año nuevo, héroes!»):
+   > Imagen 5: gran fiesta en la plaza del castillo con el cielo lleno de fuegos artificiales de colores y confeti. Los héroes y los vecinos brindan con cava y se abrazan, y un esqueleto con gorrito de fiesta encabeza una conga detrás de ellos, muy contento. Muy alegre y luminoso, la imagen más festiva de todas.
+
 ## Iconos de los botones del mando (opcional)
 
 El mando ya trae iconos dibujados para cada clase. Si quieres unos más bonitos, pídelos a ChatGPT y guárdalos en `assets/ui/` con estos nombres (el mando los usa en lugar de los dibujados en cuanto existen):

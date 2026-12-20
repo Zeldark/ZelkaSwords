@@ -160,6 +160,13 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 
 .keys { opacity: 0.75; font-size: 0.95rem; }
 #paused { z-index: 30; }
+.pause-menu { display: flex; flex-direction: column; gap: 0.9rem; width: min(440px, 80vw); margin-bottom: 1.2rem; }
+.pause-btn { font: inherit; font-size: 1.5rem; padding: 0.8rem 1.2rem; border-radius: 14px; cursor: pointer;
+  color: #fff3c4; background: rgba(40, 25, 50, 0.9); border: 3px solid #ffd16688; display: flex; justify-content: space-between;
+  align-items: center; box-shadow: 0 5px 0 #0008; }
+.pause-btn:hover, .pause-btn:focus-visible { border-color: #ffd166; background: rgba(70, 40, 80, 0.95); outline: none; }
+.pause-btn.main { color: #3a1d00; background: linear-gradient(#ffe48a, #ffb02e 55%, #e07a10); border-color: #fff3c4; }
+.pause-btn kbd { font-size: 1rem; }
 #muted { position: fixed; bottom: 1rem; left: 50%; transform: translateX(-50%); background: rgba(0,0,0,0.6);
   padding: 0.3rem 0.8rem; border-radius: 8px; z-index: 20; }
 
