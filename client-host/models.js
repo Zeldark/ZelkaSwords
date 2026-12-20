@@ -189,14 +189,15 @@ export function makeColorRing(hex) {
   return ring;
 }
 
-// Anillo grueso del jugador: se ve por encima de esqueletos y suelo (sin profundidad),
-// con un halo exterior que late (ver updatePlayerRing en actors.js).
+// Anillo grueso del jugador en el suelo, con un halo exterior que late (updateFinder en
+// actors.js). Respeta la profundidad: queda debajo del personaje, nunca pintado encima.
 export function makePlayerRing(hex) {
   const g = new THREE.Group();
-  const mat = (o) => new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, transparent: true, opacity: o, depthTest: false, depthWrite: false });
-  const inner = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.0, PLAYER.radius * 1.55, 40), mat(0.95));
-  const halo = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.6, PLAYER.radius * 2.1, 40), mat(0.35));
-  for (const m of [inner, halo]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 5; g.add(m); }
+  const mat = (o) => new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, transparent: true, opacity: o, depthWrite: false,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });   // gana al suelo, no al modelo
+  const inner = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.1, PLAYER.radius * 1.8, 40), mat(1));
+  const halo = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.85, PLAYER.radius * 2.4, 40), mat(0.45));
+  for (const m of [inner, halo]) { m.rotation.x = -Math.PI / 2; g.add(m); }
   g.position.y = 0.04;
   g.userData.halo = halo;
   return g;

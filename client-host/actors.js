@@ -172,7 +172,7 @@ function updateFinder(av, now) {
   const pinging = av.pingUntil > now;
   const halo = av.ring.userData.halo;
   halo.scale.setScalar(pinging ? 1 + ((now % 500) / 500) * 1.2 : 1 + Math.sin(now / 300) * 0.06);
-  halo.material.opacity = pinging ? 0.8 * (1 - (now % 500) / 500) : 0.35;
+  halo.material.opacity = pinging ? 0.8 * (1 - (now % 500) / 500) : 0.45;
   if (pinging && !av.beam) {
     const color = av.ring.children[0].material.color;
     av.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 14, 20, 1, true),
