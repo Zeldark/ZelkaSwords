@@ -143,7 +143,7 @@ export const ENEMIES = {
 
 export const WAVE = {
   firstDelayS: 3,         // tras pulsar Enter
-  intermissionS: 7,       // descanso entre oleadas
+  intermissionS: 2,       // descanso entre oleadas (lo justo para colocarse)
   // Al entrar en una sala, la primera oleada espera a que el narrador acabe de hablar
   // (como mucho talkMaxS) y llega afterTalkS segundos después.
   talkMaxS: 16,
