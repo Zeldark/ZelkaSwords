@@ -175,3 +175,19 @@ test('en la pelea por la uva, la maga apunta sola al otro jugador', async () => 
   }
   assert.ok(r.hp < hp, 'las bolas de fuego le dan');
 });
+
+test('con más jugadores los esqueletos sueltan menos monedas (cada moneda llega a todos)', async () => {
+  const { Game } = await import('../server/game.js');
+  const { dropFromEnemy } = await import('../server/loot.js');
+  const count = (n) => {
+    const g = new Game();
+    for (let i = 0; i < n; i++) g.addPlayer(`t${i}`, { name: `J${i}`, cls: 'knight' });
+    g.start();
+    let s = 1; g.random = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+    g.pickups = [];
+    for (let i = 0; i < 2000; i++) dropFromEnemy(g, { x: 0, z: 0, type: 'skeleton' });
+    return g.pickups.filter((it) => it.kind === 'coin').length;
+  };
+  const two = count(2), six = count(6);
+  assert.ok(six < two * 0.45, `2 jugadores: ${two}, 6 jugadores: ${six}`);
+});

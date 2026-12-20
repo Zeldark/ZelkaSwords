@@ -24,7 +24,12 @@ export function dropFromEnemy(game, e) {
     for (const [kind, n] of Object.entries(LOOT.bossDrops)) for (let i = 0; i < n; i++) dropItem(game, kind, e.x, e.z);
     return;
   }
-  for (const [kind, chance] of Object.entries(LOOT.enemyDrops)) if (game.random() < chance) dropItem(game, kind, e.x, e.z);
+  // Con más jugadores salen más esqueletos y cada moneda llega a todos: la probabilidad de
+  // moneda baja en proporción para que cada uno gane más o menos lo mismo que en una partida de 2.
+  const coinScale = LOOT.coinRefPlayers / Math.max(LOOT.coinRefPlayers, game.activePlayers().length);
+  for (const [kind, chance] of Object.entries(LOOT.enemyDrops)) {
+    if (game.random() < (kind === 'coin' ? chance * coinScale : chance)) dropItem(game, kind, e.x, e.z);
+  }
 }
 
 // Cajas y barriles repartidos por la sala, lejos del centro, de la reja y de la entrada.
