@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
-import { loadCharacterModel, makeColorRing, makeNameTag } from './models.js';
+import { loadCharacterModel, makeColorRing, makeNameTag, makePlayerRing, makePlayerBadge } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
 
@@ -128,7 +128,8 @@ function ensurePlayer(scene, p) {
   if (a) scene.remove(a.root);
   const hex = PLAYER_COLORS[p.colorIndex].hex;
   a = makeActor(scene, p.cls, { kind: 'player' });
-  const tag = makeNameTag(p.name, hex);
+  const tag = makePlayerBadge(p.colorIndex + 1, p.name, hex);
+  a.ring = makePlayerRing(hex);
   a.bar = makeBar(1.4, '#5ee36a');
   a.bar.position.y = 2.15;
   // Anillo de revivir: se llena mientras un aliado está al lado.
@@ -159,9 +160,30 @@ function ensurePlayer(scene, p) {
   a.bubble.position.y = 0.9;
   a.bubble.visible = false;
   a.blinkT = 0;
-  a.root.add(makeColorRing(hex), tag, a.bar, a.reviveRing, a.orbs, a.chargeRing, a.readyTag, a.bubble);
+  a.root.add(a.ring, tag, a.bar, a.reviveRing, a.orbs, a.chargeRing, a.readyTag, a.bubble);
   players.set(p.id, a);
   return a;
+}
+
+// Para encontrarse: el halo del anillo late suave siempre, y al pulsar 📍 en el móvil sale
+// un haz de luz de su color durante PING_MS (el halo late fuerte).
+const PING_MS = 2200;
+function updateFinder(av, now) {
+  const pinging = av.pingUntil > now;
+  const halo = av.ring.userData.halo;
+  halo.scale.setScalar(pinging ? 1 + ((now % 500) / 500) * 1.2 : 1 + Math.sin(now / 300) * 0.06);
+  halo.material.opacity = pinging ? 0.8 * (1 - (now % 500) / 500) : 0.35;
+  if (pinging && !av.beam) {
+    const color = av.ring.children[0].material.color;
+    av.beam = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.8, 14, 20, 1, true),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.45, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    av.beam.position.y = 7;
+    av.root.add(av.beam);
+  }
+  if (av.beam) {
+    av.beam.visible = pinging;
+    if (pinging) av.beam.material.opacity = 0.5 + 0.25 * Math.sin(now / 90);
+  }
 }
 
 // Anillo del ataque cargado: el arco crece con la carga (en 20 pasos, para no rehacer la
@@ -330,6 +352,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     }
     statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
     updateChargeRing(av, pb.charge, now);
+    updateFinder(av, now);
     updateRoll(av, now);
     updateBubble(av, pb.shield, dt);
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
@@ -415,6 +438,7 @@ export function updateActors(scene, a, b, t, dt, now) {
 const rising = new Map();
 
 export function handleActorEvent(scene, ev, now) {
+  if (ev.k === 'locate') { const av = players.get(ev.id); if (av) av.pingUntil = now + PING_MS; return; }
   if (ev.k === 'bossIntro') rising.set(ev.id, { start: now, ms: ev.s * 1000 * 0.6 });
   const p = players.get(ev.id), e = enemies.get(ev.id);
   switch (ev.k) {

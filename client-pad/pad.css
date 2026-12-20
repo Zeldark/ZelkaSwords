@@ -226,3 +226,8 @@ body.lowhp #pad::after { opacity: 1; animation: lowhpEdge 0.9s ease-in-out infin
   padding: 1rem 2rem; font-size: 1.4rem; font-weight: 900; color: #141018; border-radius: 18px;
   background: linear-gradient(180deg, #ffe08a, #ffb84d); border: 3px solid #fff3c4; box-shadow: 0 6px 24px rgba(0,0,0,0.6);
   animation: starPulse 1s ease-in-out infinite; }
+
+/* ¿Dónde estoy?: marca tu personaje en la tele */
+#btn-ping { pointer-events: auto; background: var(--pc, #2a2340); border: 2px solid #fff; border-radius: 14px; padding: 0.2rem 0.6rem;
+  font-size: 1.2rem; box-shadow: 0 0 10px var(--pc, transparent); }
+#btn-ping:active { transform: scale(0.92); }

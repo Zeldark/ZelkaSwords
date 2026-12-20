@@ -2,7 +2,7 @@
 // Solo envía inputs al servidor; nunca posiciones.
 import { SHOP, CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
-import { STATS, CHARGED } from '/shared/skills.js';
+import { STATS, CHARGED, SPECIALS, SPECIAL_MAX, specialStats } from '/shared/skills.js';
 import { EMOTES } from '/shared/content.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
@@ -70,10 +70,11 @@ function handle(msg) {
     case MSG.JOINED:
       joined = true;
       wantJoin = true;
-      $('me').textContent = msg.name;
+      $('me').textContent = `J${msg.colorIndex + 1} ${msg.name}`;
       $('pad').style.setProperty('--pc', PLAYER_COLORS[msg.colorIndex].hex);   // color del jugador en el mando
       $('lvl').title = CLASSES[msg.cls]?.label ?? '';
       setClassIcons(msg.cls);
+      myCls = msg.cls;
       $('pad-status').textContent = '';
       show('pad');
       vibrate(60);
@@ -191,11 +192,16 @@ for (const [key, em] of Object.entries(EMOTES.list)) {
   b.addEventListener('click', (ev) => { ev.stopPropagation(); send(MSG.EMOTE, { emote: key }); vibrate(20); $('emotes').classList.add('hidden'); });
   $('emotes').append(b);
 }
+// ¿Dónde estoy?: tu personaje se marca en la tele con un haz de luz de tu color.
+$('btn-ping').addEventListener('click', (ev) => { ev.stopPropagation(); send(MSG.LOCATE, {}); vibrate(25); });
+
 // Tras perder: repetir la sala desde el móvil.
 $('btn-retry').addEventListener('click', (ev) => { ev.stopPropagation(); $('btn-retry').classList.add('hidden'); send(MSG.RETRY, {}); });
 $('btn-emote').addEventListener('click', (ev) => { ev.stopPropagation(); $('emotes').classList.toggle('hidden'); });
 document.addEventListener('pointerdown', (ev) => { if (!$('emotes').contains(ev.target) && ev.target !== $('btn-emote')) $('emotes').classList.add('hidden'); });
 $('shop-close').addEventListener('click', () => $('shop').classList.add('hidden'));
+
+let myCls = null;   // clase del jugador (para la carta de su habilidad especial)
 
 function renderSkills() {
   const st = lastStatus;
@@ -207,10 +213,14 @@ function renderSkills() {
   const cards = Object.entries(STATS).map(([key, s]) => {
     const rank = st.skills?.[key] ?? 0;
     const maxed = rank >= s.max;
+    // La habilidad especial lleva el dibujo y el nombre de la de su clase, y su nivel (1 a 5).
+    const sp = key === 'special' && SPECIALS[myCls];
     return makeCard({
-      img: `upg-${key}`, emoji: STAT_LOOK[key]?.emoji, title: s.label,
-      desc: STAT_LOOK[key]?.desc(Math.round(s.per * 100)) ?? `+${Math.round(s.per * 100)} %`,
-      meter: '●'.repeat(rank) + '○'.repeat(s.max - rank), pips: true,
+      img: sp ? `btn-special-${myCls}` : `upg-${key}`, emoji: STAT_LOOK[key]?.emoji,
+      title: sp ? `${sp.name} · Nv ${rank + 1}` : s.label,
+      desc: sp ? specialDesc(myCls, rank + 1)
+        : STAT_LOOK[key]?.desc(Math.round(s.per * 100)) ?? `+${Math.round(s.per * 100)} %`,
+      meter: sp ? '●'.repeat(rank + 1) + '○'.repeat(SPECIAL_MAX - rank - 1) : '●'.repeat(rank) + '○'.repeat(s.max - rank), pips: true,
       button: maxed ? 'Al máximo' : 'Mejorar ★', enabled: !maxed && st.points > 0 && st.canSpend, owned: maxed,
       onClick: () => { send(MSG.SPEND, { skill: key }); vibrate(30); },
     });
@@ -224,8 +234,15 @@ const STAT_LOOK = {
   hp:       { emoji: '❤️', desc: (p) => `+${p} % de vida máxima` },
   damage:   { emoji: '👊', desc: (p) => `+${p} % de daño` },
   speed:    { emoji: '👟', desc: (p) => `+${p} % de velocidad` },
-  cooldown: { emoji: '⏳', desc: (p) => `−${p} % de espera en ataque, esquiva y especial` },
+  special:  { emoji: '✨' },
 };
+
+// Qué gana la especial al subir del nivel `lv` al siguiente (o «al máximo»).
+function specialDesc(cls, lv) {
+  if (lv >= SPECIAL_MAX) return `Al máximo: ${specialStats(cls, SPECIAL_MAX).name}`;
+  if (lv + 1 >= SPECIAL_MAX) return `Nivel 5: ${SPECIALS[cls].top.name}`;
+  return cls === 'rogue' ? 'Más tiempo en la sombra y golpe más fuerte' : 'Más daño y más alcance';
+}
 const SHOP_EMOJI = { heal: '🧪', maxhp: '🫀', sharpen: '🗡️', phoenix: '🪶' };
 const cardArt = {};   // nombre -> 'ok' | 'none' (para no pedir la imagen cada vez)
 function makeCard({ img, emoji, title, desc, meter, pips, button, enabled, owned, onClick }) {

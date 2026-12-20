@@ -13,14 +13,25 @@ import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCo
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
-import { SPECIALS, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
+import { specialStats, specialLevel, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
 
 // Progreso de un personaje nuevo (o copia del guardado).
 function freshProgress(src = {}) {
   return {
     level: src.level ?? 1, xp: src.xp ?? 0, skillPoints: src.skillPoints ?? 0,
-    skills: { ...(src.skills ?? {}) }, unlocks: [...(src.unlocks ?? [])],
+    skills: migrateSkills(src.skills), unlocks: [...(src.unlocks ?? [])],
   };
+}
+
+// Personajes guardados antes de las especiales por niveles: los puntos de «Enfriamiento»
+// pasan a «Habilidad especial» (hasta su tope) para no perderlos.
+function migrateSkills(skills = {}) {
+  const out = { ...skills };
+  if (out.cooldown) {
+    out.special = Math.min(4, (out.special ?? 0) + out.cooldown);
+    delete out.cooldown;
+  }
+  return out;
 }
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -89,6 +100,7 @@ export class Game {
     this.grapeWinner = null;         // quien gana la pelea por la última uva
     this.shots = [];                 // disparos de los jugadores (bolas de fuego y flechas)
     this.traps = [];
+    this.later = [];                 // golpes retrasados de las especiales (meteoros, vueltas, ráfagas)
     spawnBreakables(this);           // cajas y barriles
     spawnTraps(this);                // barriles explosivos y pinchos
     this.slowmo = 0;                 // segundos de cámara lenta que quedan (al caer un jefe)
@@ -131,6 +143,14 @@ export class Game {
   get roomEventDef() { return this.roomEvent ? ROOM_EVENTS.list[this.roomEvent] : null; }
 
   // Burla desde el móvil: solo se ve y se oye en la tele.
+  // «¿Dónde estoy?» desde el móvil: la tele marca al jugador un par de segundos (máx. 1 por segundo).
+  locate(token) {
+    const p = this.players.get(token);
+    if (!p || (p.pingAt ?? -9) > this.time - 1) return;
+    p.pingAt = this.time;
+    this.event('locate', { id: p.id, name: p.name });
+  }
+
   emote(token, emote) {
     const p = this.players.get(token);
     if (!p || !EMOTES.list[emote] || this.time < (p.emoteAt ?? -99)) return;
@@ -731,6 +751,7 @@ export class Game {
     this.updateProjectiles(dt);
     this.updateShots(dt);
     this.updateZones(dt);
+    this.updateLater();
     updateLoot(this, dt);
     if (this.state === 'playing' && !this.paused) updateTraps(this, dt);
     this.updateRoomTransition();
@@ -904,7 +925,16 @@ export class Game {
     let damage = Math.round(cls.damage * p.mult.damage * buffDamage(p));
     // Golpe desde la sombra del pícaro: daño multiplicado y se acaba la sombra.
     if (p.shadowStrike) {
-      damage *= SPECIALS.rogue.strikeMultiplier;
+      const sp = specialStats(p.cls, specialLevel(p.prog));
+      damage = Math.round(damage * (sp?.strikeMultiplier ?? 2));
+      // Nivel 5 (Danza de sombras): el golpe de sombra alcanza a todos los de alrededor.
+      if (sp?.strikeRadius) {
+        for (const e of this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn'
+          && Math.hypot(e.x - p.x, e.z - p.z) <= sp.strikeRadius + ENEMIES[e.type].radius)) {
+          this.damageEnemy(e, damage, p, { pierce: true });
+        }
+        this.event('special', { id: p.id, kind: 'shadowBurst', x: +p.x.toFixed(2), z: +p.z.toFixed(2), radius: sp.strikeRadius });
+      }
       p.shadowStrike = false;
       p.shadow = 0;
     }
@@ -1026,17 +1056,36 @@ export class Game {
   // ---------- Habilidad especial (botón Especial) ----------
 
   castSpecial(p) {
-    const sp = SPECIALS[p.cls];
+    const sp = specialStats(p.cls, specialLevel(p.prog));
     if (!sp) return;
-    p.specialCd = sp.cooldown * p.mult.cooldown;
+    p.specialCd = sp.cooldown * p.mult.special;
     const dmg = Math.round((sp.damage ?? 0) * p.mult.damage);
     const fx = Math.sin(p.r), fz = Math.cos(p.r);
-    const alive = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
-    const ev = { id: p.id, kind: sp.kind, name: sp.name, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
+    const alive = () => this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn');
+    const near = (cx, cz, r) => alive().filter((e) => Math.hypot(e.x - cx, e.z - cz) <= r + ENEMIES[e.type].radius);
+    const ev = { id: p.id, kind: sp.kind, name: sp.name, level: sp.level, x: +p.x.toFixed(2), z: +p.z.toFixed(2), r: +p.r.toFixed(2) };
+    // Un meteoro en (cx, cz): daño en círculo y quemadura.
+    const meteor = (cx, cz, radius, damage) => {
+      for (const e of near(cx, cz, radius)) {
+        this.damageEnemy(e, damage, p, { pierce: true, elements: ['fire'] });
+        e.burn = Math.max(e.burn, sp.burn); e.burnDps = Math.max(e.burnDps, sp.burnDps); e.burnBy = p;
+      }
+    };
+    // Una lluvia de flechas en (cx, cz): daño y ralentiza.
+    const rain = (cx, cz) => {
+      for (const e of near(cx, cz, sp.radius)) {
+        this.damageEnemy(e, dmg, p, { pierce: true });
+        e.slow = Math.max(e.slow ?? 0, sp.slow); e.slowFactor = sp.slowFactor;
+      }
+    };
+    // Una vuelta del torbellino alrededor de (x, z).
+    const spin = (x, z) => {
+      for (const e of near(x, z, sp.radius)) { this.damageEnemy(e, dmg, p, { pierce: true }); this.push(e, p, sp.force); }
+    };
     switch (sp.kind) {
       case 'charge': {
         // Embiste hacia delante: daña y aturde a todo lo que hay en la línea.
-        for (const e of alive.filter((e) => inLine(p.x, p.z, p.r, e.x, e.z, sp.length, sp.width))) {
+        for (const e of alive().filter((e) => inLine(p.x, p.z, p.r, e.x, e.z, sp.length, sp.width))) {
           this.damageEnemy(e, dmg, p, { pierce: true });
           e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
         }
@@ -1045,42 +1094,79 @@ export class Game {
         p.act = 'dodge';               // misma animación e invulnerabilidad que la esquiva
         p.actTimer = COMBAT.dodgeTime;
         Object.assign(ev, { x2: +p.x.toFixed(2), z2: +p.z.toFixed(2) });
+        // Nivel 5: onda expansiva donde termina la carga.
+        if (sp.shockR) {
+          const x = p.x, z = p.z;
+          this.later.push({ at: this.time + 0.2, run: () => {
+            for (const e of near(x, z, sp.shockR)) {
+              this.damageEnemy(e, Math.round(dmg * sp.shockDamage), p, { pierce: true });
+              e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
+              this.push(e, { x, z }, 1.5);
+            }
+            this.event('special', { id: p.id, kind: 'shockwave', x: +x.toFixed(2), z: +z.toFixed(2), radius: sp.shockR });
+          } });
+        }
         break;
       }
-      case 'whirlwind':
-        for (const e of alive.filter((e) => Math.hypot(e.x - p.x, e.z - p.z) <= sp.radius + ENEMIES[e.type].radius)) {
-          this.damageEnemy(e, dmg, p, { pierce: true });
-          this.push(e, p, sp.force);
-        }
+      case 'whirlwind': {
+        spin(p.x, p.z);
         ev.radius = sp.radius;
+        // Nivel 5: más vueltas seguidas, siguiendo al bárbaro.
+        for (let i = 1; i < (sp.pulses ?? 1); i++) {
+          this.later.push({ at: this.time + i * sp.pulseS, run: () => {
+            if (p.down) return;
+            spin(p.x, p.z);
+            this.event('special', { id: p.id, kind: 'whirlwind', x: +p.x.toFixed(2), z: +p.z.toFixed(2), radius: sp.radius, level: sp.level });
+          } });
+        }
         break;
+      }
       case 'meteor': {
         const cx = p.x + fx * sp.distance, cz = p.z + fz * sp.distance;
-        for (const e of alive.filter((e) => Math.hypot(e.x - cx, e.z - cz) <= sp.radius)) {
-          this.damageEnemy(e, dmg, p, { pierce: true, elements: ['fire'] });
-          e.burn = Math.max(e.burn, sp.burn); e.burnDps = Math.max(e.burnDps, sp.burnDps); e.burnBy = p;
-        }
+        meteor(cx, cz, sp.radius, dmg);
         Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
+        // Nivel 5: después del grande, una lluvia de meteoros pequeños por la zona de delante.
+        for (let i = 0; i < (sp.meteors ?? 0); i++) {
+          const a = this.random() * Math.PI * 2, d = Math.sqrt(this.random()) * sp.area;
+          const mx = cx + Math.cos(a) * d, mz = cz + Math.sin(a) * d, r = +(sp.radius * 0.6).toFixed(2);
+          this.later.push({ at: this.time + 0.3 + i * sp.stepS, run: () => {
+            meteor(mx, mz, r, Math.round(dmg * sp.meteorDamage));
+            this.event('special', { id: p.id, kind: 'meteor', small: true, cx: +mx.toFixed(2), cz: +mz.toFixed(2), radius: r });
+          } });
+        }
         break;
       }
       case 'rain': {
         // Lluvia de flechas del arquero: cae delante, daña y ralentiza.
         const cx = p.x + fx * sp.distance, cz = p.z + fz * sp.distance;
-        for (const e of alive.filter((e) => Math.hypot(e.x - cx, e.z - cz) <= sp.radius + ENEMIES[e.type].radius)) {
-          this.damageEnemy(e, dmg, p, { pierce: true });
-          e.slow = Math.max(e.slow ?? 0, sp.slow); e.slowFactor = sp.slowFactor;
-        }
+        rain(cx, cz);
         Object.assign(ev, { cx: +cx.toFixed(2), cz: +cz.toFixed(2), radius: sp.radius });
+        // Nivel 5: más lluvias, cada una un poco más adelante.
+        for (let i = 1; i < (sp.volleys ?? 1); i++) {
+          const x = cx + fx * sp.step * i, z = cz + fz * sp.step * i;
+          this.later.push({ at: this.time + i * sp.volleyS, run: () => {
+            rain(x, z);
+            this.event('special', { id: p.id, kind: 'rain', cx: +x.toFixed(2), cz: +z.toFixed(2), radius: sp.radius });
+          } });
+        }
         break;
       }
       case 'shadow':
         p.shadow = sp.duration;
         p.shadowStrike = true;
         // Los que lo tenían fichado pierden el golpe que preparaban.
-        for (const e of alive) if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
+        for (const e of alive()) if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
         break;
     }
     this.event('special', ev);
+  }
+
+  // Golpes retrasados de las especiales de nivel 5.
+  updateLater() {
+    if (!this.later?.length) return;
+    const due = this.later.filter((l) => l.at <= this.time);
+    this.later = this.later.filter((l) => l.at > this.time);
+    for (const l of due) l.run();
   }
 
   applySlow(e, factor, duration) {
@@ -1587,13 +1673,13 @@ export class Game {
   padStatus(token) {
     const p = this.players.get(token);
     if (!p) return null;
-    const sp = SPECIALS[p.cls];
+    const sp = specialStats(p.cls, specialLevel(p.prog));
     return {
       state: this.state, paused: this.paused, hp: p.hp, maxHp: p.maxHp, down: p.down, elements: p.elements,
       level: p.prog.level, xp: p.prog.xp, xpNext: xpToNext(p.prog.level),
       points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
       canSpend: this.canSpendNow(),
-      special: sp?.name, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
+      special: sp?.name, specialLevel: sp?.level, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
       charged: CHARGED[p.cls]?.name,
       wallet: p.wallet ?? 0, shop: this.shopOpen(),
       potions: p.potions ?? 0, phoenix: !!p.phoenix,   // lo comprado en la tienda

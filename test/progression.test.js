@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { CLASSES, ENEMIES, PLAYER } from '../shared/config.js';
-import { addXp, xpToNext, waveXp, buy, canBuy, STATS, LOCKED_COMBOS, SPECIALS } from '../shared/skills.js';
+import { addXp, xpToNext, waveXp, buy, canBuy, STATS, LOCKED_COMBOS, SPECIALS, specialStats } from '../shared/skills.js';
 import { ROOMS } from '../shared/content.js';
 
 function seeded() { let s = 5; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -128,7 +128,8 @@ test('un combo bloqueado solo lanza el primer elemento', () => {
 test('cada clase tiene su habilidad especial con enfriamiento', () => {
   for (const cls of Object.keys(CLASSES)) {
     const { g, p } = setup(cls);
-    const e = addEnemy(g, 'skeleton_warrior', 0, g.roomZ + 2);
+    // Meteoro y lluvia caen a `distance` delante; el resto, pegado al personaje.
+    const e = addEnemy(g, 'skeleton_warrior', 0, p.z + (specialStats(cls, 1).distance ?? 2));
     press(g, p, { special: true });
     const ev = g.snapshot().events.find((x) => x.k === 'special');
     assert.equal(ev?.kind, SPECIALS[cls].kind, cls);
@@ -141,7 +142,7 @@ test('cada clase tiene su habilidad especial con enfriamiento', () => {
   }
 });
 
-test('con la sombra los esqueletos no persiguen al pícaro y el siguiente golpe hace el triple', () => {
+test('con la sombra los esqueletos no persiguen al pícaro y el siguiente golpe hace más daño', () => {
   const { g, p } = setup('rogue');
   press(g, p, { special: true });
   const e = addEnemy(g, 'skeleton_minion', 0, g.roomZ + 4);
@@ -151,6 +152,28 @@ test('con la sombra los esqueletos no persiguen al pícaro y el siguiente golpe 
   assert.ok(Math.abs(e.z - z0) < 0.05, 'no se le acerca');
   e.x = 0; e.z = p.z + 1;
   press(g, p, { attack: true });
-  assert.equal(500 - e.hp, Math.round(CLASSES.rogue.damage) * SPECIALS.rogue.strikeMultiplier);
+  assert.equal(500 - e.hp, Math.round(CLASSES.rogue.damage * specialStats('rogue', 1).strikeMultiplier));
   assert.equal(p.shadow, 0);
+});
+
+test('la especial sube de nivel con los puntos y el nivel 5 es la versión espectacular', () => {
+  for (const cls of Object.keys(CLASSES)) {
+    const a = specialStats(cls, 1), b = specialStats(cls, 5);
+    assert.ok(b.top && !a.top, cls);
+    if (a.damage != null) assert.ok(b.damage > a.damage, `${cls}: más daño`);
+  }
+  // Maga al nivel 5: tras el meteoro grande caen los pequeños.
+  const { g, p } = setup('mage', { skills: { special: 4 } });
+  addEnemy(g, 'skeleton_warrior', 0, p.z + 5);
+  press(g, p, { special: true });
+  let meteors = 0;
+  for (let i = 0; i < 90; i++) { g.tick(1 / 30); meteors += g.events.filter((x) => x.k === 'special' && x.kind === 'meteor').length; g.events.length = 0; }
+  assert.equal(meteors, SPECIALS.mage.top.meteors + 1);   // el grande y los pequeños
+});
+
+test('los puntos de la antigua mejora de enfriamiento pasan a la especial', () => {
+  const { p } = setup('knight', { skills: { cooldown: 3, hp: 1 } });
+  assert.equal(p.prog.skills.special, 3);
+  assert.equal(p.prog.skills.cooldown, undefined);
+  assert.equal(p.prog.skills.hp, 1);
 });
