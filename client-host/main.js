@@ -276,6 +276,7 @@ function onEvent(ev, snap) {
       if (ROOMS[ev.room].kind === 'camp') narrate(STORY.rooms[ev.room]);
       else narrateRoom([STORY.rooms[ev.room], ev.roomEvent && `${ROOM_EVENTS.list[ev.roomEvent].name} ${ROOM_EVENTS.list[ev.roomEvent].text}`]);
       break;
+    case 'locate': playSfx('join', 0.5); break;   // «¿dónde estoy?»: el haz de luz lo pone actors.js
     case 'emote': {
       const sfx = { dance: 'start', taunt: 'join', fart: 'fart', love: 'revive' }[ev.emote];
       playSfx(sfx, 0.5);
@@ -347,9 +348,11 @@ function onEvent(ev, snap) {
     }
     case 'special':
       specialFx(ev);
-      shake(0.25);
-      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge', rain: 'dodge' }[ev.kind] ?? 'hit', 0.7);
-      if (ev.kind === 'meteor' || ev.kind === 'charge') playSfx('earth', 0.5);
+      shake(ev.small ? 0.08 : 0.25);
+      // Al lanzar la versión de nivel 5, su nombre aparece en la tele.
+      if (ev.level >= 5 && ev.name) toast(`✨ ${ev.name}`);
+      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge', rain: 'dodge', shockwave: 'earth', shadowBurst: 'hit' }[ev.kind] ?? 'hit', ev.small ? 0.35 : 0.7);
+      if ((ev.kind === 'meteor' && !ev.small) || ev.kind === 'charge') playSfx('earth', 0.5);
       break;
     case 'dodge': playSfx('dodge', 0.4); break;
     case 'death':

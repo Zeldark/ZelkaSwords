@@ -236,15 +236,29 @@ export function specialFx(ev) {
       flatRing(ev.x, ev.z, 0.4, '#ff6b6b', { grow: ev.radius * 1.2, life: 0.45, width: 0.3 });
       burst(ev.x, 1, ev.z, { count: 30, color: '#ffd0d0', speed: 6, up: 0.5, life: 0.4, gravity: 0 });
       break;
-    case 'meteor':
-      // Cae del cielo y explota.
-      burst(ev.cx, 6, ev.cz, { count: 20, color: '#ff8c1a', speed: 0.5, up: -10, life: 0.5, size: 1, gravity: -10 });
+    case 'meteor': {
+      // Cae del cielo y explota. Los pequeños (lluvia de meteoros del nivel 5) llevan menos partículas.
+      const k = ev.small ? 0.4 : 1;
+      burst(ev.cx, 6, ev.cz, { count: Math.round(20 * k), color: '#ff8c1a', speed: 0.5, up: -10, life: 0.5, size: ev.small ? 0.7 : 1, gravity: -10 });
       setTimeout(() => {
         sphere(ev.cx, 0.6, ev.cz, 0.6, '#ff6a00', { life: 0.5, grow: ev.radius * 2, opacity: 0.85 });
-        burst(ev.cx, 0.6, ev.cz, { count: 60, color: '#ff5a1a', speed: 6, up: 5, life: 0.8, size: 0.9 });
+        burst(ev.cx, 0.6, ev.cz, { count: Math.round(60 * k), color: '#ff5a1a', speed: 6 * (ev.small ? 0.7 : 1), up: 5, life: 0.8, size: 0.9 });
         flatRing(ev.cx, ev.cz, 0.5, '#ffb347', { grow: ev.radius * 1.6, life: 0.5 });
-        flash(ev.cx, 1.5, ev.cz, '#ff7a1a', 45, 0.4);
+        if (!ev.small) flash(ev.cx, 1.5, ev.cz, '#ff7a1a', 45, 0.4);
       }, 250);
+      break;
+    }
+    case 'shockwave':
+      // Onda al final de la Carga del Campeón (nivel 5).
+      flatRing(ev.x, ev.z, 0.5, '#ffe066', { grow: ev.radius * 1.7, life: 0.45, width: 0.6 });
+      flatRing(ev.x, ev.z, 0.3, '#ffffff', { grow: ev.radius * 1.3, life: 0.35, width: 0.3 });
+      burst(ev.x, 0.4, ev.z, { count: 40, color: '#c8955a', speed: 7, up: 2, life: 0.6, size: 0.7, gravity: -6, additive: false });
+      flash(ev.x, 1.2, ev.z, '#ffd23f', 35, 0.3);
+      break;
+    case 'shadowBurst':
+      // Danza de sombras (nivel 5): el golpe desde la sombra alcanza a todos alrededor.
+      flatRing(ev.x, ev.z, 0.4, '#b06bff', { grow: ev.radius * 1.6, life: 0.4, width: 0.5 });
+      burst(ev.x, 1, ev.z, { count: 50, color: '#5a2d82', speed: 6, up: 1, life: 0.6, size: 0.9, gravity: 0, additive: false });
       break;
     case 'rain':
       // Lluvia de flechas: caen del cielo sobre la zona.

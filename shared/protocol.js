@@ -13,8 +13,9 @@ export const MSG = {
   ELEMENT: 'element',    // { el: 'fire' | 'ice' | 'lightning' | 'earth' }
   BUY: 'buy',            // { item: 'heal' | 'maxhp' | 'sharpen' | 'phoenix' }  compra en la tienda (solo en la Hoguera)
   EMOTE: 'emote',        // { emote: 'dance' | 'taunt' | 'fart' | 'love' }  burla desde el móvil (EMOTES en content.js)
+  LOCATE: 'locate',      // {}  «¿dónde estoy?»: la tele marca al jugador con un haz de luz de su color
   RETRY: 'retry',        // {}  tras perder, cualquier jugador repite la sala desde el móvil (como Enter en el PC)
-  SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'cooldown' | 'combo:<clave>' }  gasta un punto de mejora
+  SPEND: 'spend',        // { skill: 'hp' | 'damage' | 'speed' | 'special' | 'combo:<clave>' }  gasta un punto de mejora
 
   // --- Pantalla del PC -> servidor ---
   PAUSE: 'pause',        // {}  el anfitrión pulsa P: pausa o reanuda la partida

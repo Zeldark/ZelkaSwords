@@ -189,6 +189,49 @@ export function makeColorRing(hex) {
   return ring;
 }
 
+// Anillo grueso del jugador: se ve por encima de esqueletos y suelo (sin profundidad),
+// con un halo exterior que late (ver updatePlayerRing en actors.js).
+export function makePlayerRing(hex) {
+  const g = new THREE.Group();
+  const mat = (o) => new THREE.MeshBasicMaterial({ color: hex, side: THREE.DoubleSide, transparent: true, opacity: o, depthTest: false, depthWrite: false });
+  const inner = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.0, PLAYER.radius * 1.55, 40), mat(0.95));
+  const halo = new THREE.Mesh(new THREE.RingGeometry(PLAYER.radius * 1.6, PLAYER.radius * 2.1, 40), mat(0.35));
+  for (const m of [inner, halo]) { m.rotation.x = -Math.PI / 2; m.renderOrder = 5; g.add(m); }
+  g.position.y = 0.04;
+  g.userData.halo = halo;
+  return g;
+}
+
+// Placa del jugador encima de la cabeza: «J3 Zel» sobre fondo de su color, con una flecha
+// hacia abajo. Se dibuja siempre por encima de todo para encontrarse entre la multitud.
+export function makePlayerBadge(num, name, hex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 384; canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const text = `J${num} ${name}`.slice(0, 16);
+  ctx.font = 'bold 44px system-ui, sans-serif';
+  const w = Math.min(372, ctx.measureText(text).width + 44), x0 = (384 - w) / 2;
+  // Fondo redondeado del color del jugador con borde oscuro, y flecha debajo.
+  ctx.fillStyle = hex; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.roundRect(x0, 8, w, 70, 22);
+  ctx.moveTo(192 - 20, 76); ctx.lineTo(192, 112); ctx.lineTo(192 + 20, 76);
+  ctx.fill(); ctx.stroke();
+  ctx.fillRect(192 - 17, 70, 34, 8);   // tapa la línea entre placa y flecha
+  // Texto: blanco con borde negro (en amarillo o cian, negro para que se lea).
+  const light = /^#(ffe1|42d4|f582)/i.test(hex);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.lineWidth = 5; ctx.strokeStyle = light ? 'rgba(255,255,255,0.6)' : 'rgba(0,0,0,0.75)';
+  ctx.strokeText(text, 192, 44);
+  ctx.fillStyle = light ? '#111' : '#fff';
+  ctx.fillText(text, 192, 44);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
+  sprite.scale.set(3.6, 1.2, 1);
+  sprite.position.y = 2.95;
+  sprite.renderOrder = 11;
+  return sprite;
+}
+
 // Nombre flotante encima del personaje (sprite con textura de canvas).
 export function makeNameTag(text, hex) {
   const canvas = document.createElement('canvas');

@@ -40,7 +40,9 @@ export const STATS = {
   hp:       { label: 'Vida',          per: 0.10, max: 5 },
   damage:   { label: 'Daño',          per: 0.10, max: 5 },
   speed:    { label: 'Velocidad',     per: 0.05, max: 5 },
-  cooldown: { label: 'Enfriamiento',  per: 0.07, max: 5 },   // menos espera de ataque, esquiva y especial
+  // Habilidad especial: empieza en el nivel 1 y cada punto la sube uno (hasta el 5).
+  // `per` es lo que baja su espera por nivel. Lo que gana en cada nivel está en SPECIALS.
+  special:  { label: 'Habilidad especial', per: 0.06, max: 4 },
 };
 
 // Combos de dos elementos distintos que hay que desbloquear (1 punto cada uno).
@@ -55,7 +57,8 @@ export function statMultipliers(skills = {}) {
     hp: 1 + STATS.hp.per * rank('hp'),
     damage: 1 + STATS.damage.per * rank('damage'),
     speed: 1 + STATS.speed.per * rank('speed'),
-    cooldown: 1 - STATS.cooldown.per * rank('cooldown'),
+    cooldown: 1,                                  // (ya no hay mejora de enfriamiento general)
+    special: 1 - STATS.special.per * rank('special'),
   };
 }
 
@@ -87,13 +90,41 @@ export function comboUnlocked(prog, key) {
 }
 
 // ---------- Habilidad especial de cada clase (botón Especial) ----------
+// Nivel 1 de partida; cada punto de «Habilidad especial» la sube un nivel hasta SPECIAL_MAX.
+// `base` es el nivel 1, `per` lo que gana cada nivel y `top` lo que añade el nivel 5 (la versión
+// espectacular: varios meteoros, triple torbellino, onda al acabar la carga...).
+export const SPECIAL_MAX = 5;
 export const SPECIALS = {
-  knight:    { name: 'Carga',      cooldown: 12, kind: 'charge',    damage: 30, length: 5, width: 1.6, stun: 1.5 },
-  barbarian: { name: 'Torbellino', cooldown: 12, kind: 'whirlwind', damage: 35, radius: 3, force: 2 },
-  mage:      { name: 'Meteoro',    cooldown: 14, kind: 'meteor',    damage: 45, distance: 4, radius: 2.8, burn: 3, burnDps: 6 },
-  rogue:     { name: 'Sombra',     cooldown: 12, kind: 'shadow',    duration: 4, strikeMultiplier: 3 },
-  ranger:    { name: 'Lluvia de flechas', cooldown: 12, kind: 'rain', damage: 30, distance: 5, radius: 2.8, slow: 2.5, slowFactor: 0.5 },
+  knight: { name: 'Carga', cooldown: 12, kind: 'charge',
+    base: { damage: 20, length: 3.5, width: 1.4, stun: 1 }, per: { damage: 8, length: 0.5, stun: 0.25 },
+    top: { name: 'Carga del Campeón', shockR: 3.2, shockDamage: 1 } },          // onda expansiva al final
+  barbarian: { name: 'Torbellino', cooldown: 12, kind: 'whirlwind',
+    base: { damage: 22, radius: 2.2, force: 1.5 }, per: { damage: 8, radius: 0.3 },
+    top: { name: 'Torbellino Infernal', pulses: 3, pulseS: 0.35 } },             // tres vueltas seguidas
+  mage: { name: 'Meteoro', cooldown: 14, kind: 'meteor',
+    base: { damage: 30, distance: 4, radius: 1.6, burn: 2, burnDps: 4 }, per: { damage: 10, radius: 0.3, burn: 0.5, burnDps: 0.5 },
+    top: { name: 'Lluvia de meteoros', meteors: 6, area: 3.8, meteorDamage: 0.6, stepS: 0.18, distance: 5 } },
+  rogue: { name: 'Sombra', cooldown: 12, kind: 'shadow',
+    base: { duration: 2.5, strikeMultiplier: 2 }, per: { duration: 0.5, strikeMultiplier: 0.5 },
+    top: { name: 'Danza de sombras', strikeRadius: 2.8 } },                     // el golpe de sombra da a todos alrededor
+  ranger: { name: 'Lluvia de flechas', cooldown: 12, kind: 'rain',
+    base: { damage: 18, distance: 5, radius: 1.8, slow: 2, slowFactor: 0.5 }, per: { damage: 6, radius: 0.3, slow: 0.3 },
+    top: { name: 'Tormenta de flechas', volleys: 3, volleyS: 0.4, step: 1.5 } },   // tres lluvias que avanzan
 };
+
+// Valores de la especial de una clase a un nivel (1 a SPECIAL_MAX).
+export function specialStats(cls, level = 1) {
+  const sp = SPECIALS[cls];
+  if (!sp) return null;
+  const lv = Math.max(1, Math.min(SPECIAL_MAX, level));
+  const out = { name: sp.name, cooldown: sp.cooldown, kind: sp.kind, level: lv };
+  for (const [k, v] of Object.entries(sp.base)) out[k] = +(v + (sp.per[k] ?? 0) * (lv - 1)).toFixed(2);
+  if (lv >= SPECIAL_MAX) Object.assign(out, sp.top, { top: true });
+  return out;
+}
+
+// Nivel de la especial según los puntos gastados.
+export const specialLevel = (prog) => 1 + Math.min(STATS.special.max, prog?.skills?.special ?? 0);
 
 // ---------- Ataque cargado ----------
 // Mantén Atacar: a partir de `startS` el personaje empieza a cargar y, si sueltas tras `holdS`

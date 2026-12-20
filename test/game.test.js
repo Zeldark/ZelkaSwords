@@ -98,3 +98,12 @@ test('reintentar tras perder repite la misma sala y conserva el nivel', () => {
   assert.equal(p.down, false);
   assert.equal(p.hp, p.maxHp);
 });
+
+test('«¿dónde estoy?» marca al jugador en la tele, como mucho una vez por segundo', () => {
+  assert.equal(MSG.LOCATE, 'locate');
+  const g = new Game();
+  const p = g.addPlayer('tok', { name: 'Ana', cls: 'knight' });
+  g.start();
+  g.locate('tok'); g.locate('tok');
+  assert.equal(g.events.filter((e) => e.k === 'locate' && e.id === p.id).length, 1);
+});

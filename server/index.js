@@ -219,6 +219,7 @@ wss.on('connection', (ws) => {
     if (msg.t === MSG.SPEND && game.spend(ws.token, msg.skill)) broadcastPadState();
     if (msg.t === MSG.BUY && game.buy(ws.token, msg.item)) broadcastPadState();
     if (msg.t === MSG.EMOTE) game.emote(ws.token, msg.emote);
+    if (msg.t === MSG.LOCATE) game.locate(ws.token);
     // Reintentar desde el móvil: solo tras perder (tras ganar se vuelve a empezar desde el PC).
     if (msg.t === MSG.RETRY && game.state === 'gameover') {
       game.retry();
