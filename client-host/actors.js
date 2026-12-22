@@ -516,7 +516,8 @@ export function handleActorEvent(scene, ev, now) {
       break;
     case 'special':
       if (p) {
-        floatText(scene, ev.name, '#d8b4ff', p.root.position.x, 2.8, p.root.position.z, 0.8);
+        // Los golpes extra del nivel 5 (meteoros pequeños, vueltas, ráfagas) llegan sin nombre: no se rotulan.
+        if (ev.name) floatText(scene, ev.name, '#d8b4ff', p.root.position.x, 2.8, p.root.position.z, 0.8);
         playOnce(p, ev.kind === 'charge' ? 'dodge' : 'attack', now);
       }
       break;
