@@ -9,13 +9,17 @@ export const MAX_PLAYERS_LIMIT = 7;
 export const DEFAULT_PORT = 3000;
 
 // Simulación autoritativa en el servidor y frecuencia de envío de snapshots.
-export const TICK_RATE = 30;      // Hz
-export const SNAPSHOT_RATE = 30;  // Hz (en una wifi de casa sobra; más fluido que 20)
-// Retraso de interpolación en el PC (ms). Debe ser > 1000 / SNAPSHOT_RATE.
-export const INTERP_DELAY_MS = 60;
+// 60 Hz: el servidor y la tele van al ritmo de una pantalla normal (cuesta menos de 1 ms por tick).
+export const TICK_RATE = 60;      // Hz
+export const SNAPSHOT_RATE = 60;  // Hz (la tele está en el mismo PC: no pasa por la wifi)
+// Retraso de interpolación en el PC (ms). Debe ser > 1000 / SNAPSHOT_RATE más el tembleque del
+// temporizador (en Windows, hasta ~16 ms).
+export const INTERP_DELAY_MS = 50;
+// El estado del mando (vida, cooldowns…) va por la wifi: como mucho cada estos ms.
+export const PAD_STATE_MS = 33;
 
 // Frecuencia a la que el móvil envía inputs (Hz) y latido mínimo si no cambian.
-export const PAD_INPUT_RATE = 30;
+export const PAD_INPUT_RATE = 60;
 export const PAD_HEARTBEAT_MS = 250;
 
 // Segundos que se guarda el personaje de un móvil desconectado en la sala.

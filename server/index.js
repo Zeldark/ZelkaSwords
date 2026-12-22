@@ -9,7 +9,7 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 
 import {
-  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
+  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, PAD_STATE_MS, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
 import { DIFFICULTIES } from '../shared/content.js';
@@ -282,11 +282,12 @@ setInterval(() => {
 }, 1000 / TICK_RATE);
 
 let lastState = game.state;
+let lastPadState = 0;
 function sendSnapshot(now) {
   const snap = game.snapshot();
   snap.st = Math.round(now * 10) / 10;
   if (hosts.size) broadcastHosts(MSG.SNAPSHOT, snap);
-  broadcastPadState();
+  if (now - lastPadState >= PAD_STATE_MS - 2) { lastPadState = now; broadcastPadState(); }
   // Al perder o ganar: resumen para la pantalla y aviso al lobby.
   if (game.state !== lastState) {
     if (game.state === 'gameover' || game.state === 'victory') {
