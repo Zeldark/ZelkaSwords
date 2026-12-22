@@ -221,8 +221,8 @@ body.lowhp #pad::after { opacity: 1; animation: lowhpEdge 0.9s ease-in-out infin
 #pad::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 55%; pointer-events: none; opacity: 0.22;
   background: radial-gradient(ellipse at 50% 100%, var(--pc), transparent 70%); }
 
-/* Tras perder: botón grande para repetir la sala sin ir al teclado del PC */
-#btn-retry { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; pointer-events: auto;
+/* Tras perder: botón grande para repetir la sala sin ir al teclado del PC. Va debajo de «¡Has caído!»; se centra con margin porque starPulse usa transform */
+#btn-retry { position: absolute; left: 0; right: 0; width: max-content; margin: 0 auto; top: calc(50% + 3rem); z-index: 30; pointer-events: auto;
   padding: 1rem 2rem; font-size: 1.4rem; font-weight: 900; color: #141018; border-radius: 18px;
   background: linear-gradient(180deg, #ffe08a, #ffb84d); border: 3px solid #fff3c4; box-shadow: 0 6px 24px rgba(0,0,0,0.6);
   animation: starPulse 1s ease-in-out infinite; }
