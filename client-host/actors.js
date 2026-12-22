@@ -1,7 +1,7 @@
 // Jugadores, esqueletos y proyectiles en la escena: crea los modelos, interpola posiciones
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
-import { PLAYER_COLORS, CLASSES, BIG_ENEMY } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeColorRing, makeNameTag, makePlayerRing, makePlayerBadge } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
@@ -322,8 +322,14 @@ function moveActor(a, sa, sb, t, dt) {
   const moved = Math.hypot(nx - a.root.position.x, nz - a.root.position.z);
   a.speed = a.speed * 0.8 + (moved / Math.max(dt, 1e-3)) * 0.2;
   a.root.position.set(nx, 0, nz);
-  if (a.model) a.model.rotation.y = lerpAngle(sa.r, sb.r, t);
+  // Giro suave: aunque el servidor cambie de golpe hacia dónde mira, el modelo gira en unos fotogramas.
+  if (a.model) {
+    const target = lerpAngle(sa.r, sb.r, t);
+    a.model.rotation.y = a.turned ? lerpAngle(a.model.rotation.y, target, 1 - Math.exp(-dt * TURN_RATE)) : target;
+    a.turned = true;
+  }
 }
+const TURN_RATE = 22;   // cuanto más alto, antes encara (22 ≈ 0,1 s para girar del todo)
 
 // ---------- Lo que se llama cada fotograma ----------
 
@@ -358,7 +364,10 @@ export function updateActors(scene, a, b, t, dt, now) {
     updateRoll(av, now);
     updateBubble(av, pb.shield, dt);
     if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
-    else if (now >= av.lockUntil && !pb.down) av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle');
+    // Al correr, los pies van al ritmo de lo que se mueve (más lento defendiendo o atacando: no patina).
+    else if (now >= av.lockUntil && !pb.down) {
+      av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle', { speed: av.speed > 0.8 ? Math.min(1.3, Math.max(0.6, av.speed / PLAYER.speed)) : 1 });
+    }
     // Desconectado: se oculta el modelo (los materiales se comparten entre clones, así que no
     // se puede hacer transparente uno solo) y queda su anillo y su nombre.
     if (av.model) av.model.visible = pb.connected;

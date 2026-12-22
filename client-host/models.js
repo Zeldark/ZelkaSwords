@@ -136,7 +136,7 @@ export async function loadCharacterModel(id, opts = {}) {
       const clip = clips.get(names[action]);
       if (!clip) return 0;
       const next = mixer.clipAction(clip);
-      if (current === next && !once) return clip.duration;
+      if (current === next && !once) { next.timeScale = speed; return clip.duration / speed; }
       next.reset();
       next.timeScale = speed;
       next.setLoop(once ? THREE.LoopOnce : THREE.LoopRepeat);

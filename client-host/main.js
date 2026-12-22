@@ -56,7 +56,19 @@ async function warmUp() {
 warmUp();
 
 // ---------- Red ----------
-const snapshots = [];   // { at: llegada local, ...snapshot con Maps por id }
+const snapshots = [];   // { at: hora local equivalente, ...snapshot con Maps por id }
+// Reloj: cada snapshot trae la hora del servidor (`st`). Pasamos esa hora a la nuestra con el desfase
+// más pequeño visto (el del snapshot que llegó más rápido). Así las fotos quedan a intervalos exactos
+// aunque lleguen a trompicones, y el movimiento no da saltitos.
+let clockOffset = null;
+function localTime(st) {
+  const now = performance.now();
+  if (st == null) return now;
+  const off = now - st;
+  // Baja enseguida si llega uno más rápido; sube despacio (por si el reloj de alguno se desvía).
+  clockOffset = clockOffset == null || off < clockOffset ? off : clockOffset + (off - clockOffset) * 0.002;
+  return st + clockOffset;
+}
 const toMap = (list) => new Map(list.map((x) => [x.id, x]));
 let latest = null;
 const net = connectHost({
@@ -65,7 +77,7 @@ const net = connectHost({
     if (msg.t === MSG.LOBBY) renderLobby(msg);
     if (msg.t === MSG.SUMMARY) (msg.result === 'victory' ? showEnding : showSummary)(msg);
     if (msg.t === MSG.SNAPSHOT) {
-      const snap = { ...msg, at: performance.now(), players: toMap(msg.players), enemies: toMap(msg.enemies), projectiles: toMap(msg.projectiles) };
+      const snap = { ...msg, at: localTime(msg.st), players: toMap(msg.players), enemies: toMap(msg.enemies), projectiles: toMap(msg.projectiles) };
       snapshots.push(snap);
       while (snapshots.length > 30) snapshots.shift();
       latest = snap;
