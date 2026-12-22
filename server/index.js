@@ -255,11 +255,17 @@ setInterval(() => {
 // ---------- Bucles de simulación y snapshots ----------
 let lastTick = performance.now();
 let lastPlayerCount = 0;
+let tickCount = 0;
+// Cada cuántos ticks se manda un snapshot (con TICK_RATE = SNAPSHOT_RATE, en todos).
+const SNAP_EVERY = Math.max(1, Math.round(TICK_RATE / SNAPSHOT_RATE));
 setInterval(() => {
   const now = performance.now();
   const dt = Math.min((now - lastTick) / 1000, 0.1);
   lastTick = now;
   game.tick(dt);
+  // El snapshot sale justo después del tick que retrata, con la hora del servidor (`st`):
+  // así la tele coloca cada foto en su momento real aunque el temporizador o la wifi vayan a trompicones.
+  if (++tickCount % SNAP_EVERY === 0) sendSnapshot(now);
   // Guarda en disco el progreso de quien haya ganado XP o gastado puntos.
   for (const p of game.players.values()) {
     if (!p.dirty) continue;
@@ -276,8 +282,9 @@ setInterval(() => {
 }, 1000 / TICK_RATE);
 
 let lastState = game.state;
-setInterval(() => {
+function sendSnapshot(now) {
   const snap = game.snapshot();
+  snap.st = Math.round(now * 10) / 10;
   if (hosts.size) broadcastHosts(MSG.SNAPSHOT, snap);
   broadcastPadState();
   // Al perder o ganar: resumen para la pantalla y aviso al lobby.
@@ -288,7 +295,7 @@ setInterval(() => {
     lastState = game.state;
     broadcastLobby();
   }
-}, 1000 / SNAPSHOT_RATE);
+}
 
 // ---------- Arranque ----------
 const requestedPort = Number(process.env.PORT) || DEFAULT_PORT;
