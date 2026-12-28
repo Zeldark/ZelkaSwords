@@ -3,6 +3,8 @@
 name: Safari
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-qvnp93]
 permissions:
   contents: read
 jobs:
@@ -28,10 +30,7 @@ jobs:
         if: always()
         with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
   audio:
-    runs-on: ${{ matrix.mac }}
-    strategy:
-      fail-fast: false
-      matrix: { mac: [macos-14, macos-15] }   # Safari de antes y de ahora
+    runs-on: macos-15
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4

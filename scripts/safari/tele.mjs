@@ -3,13 +3,14 @@
 // Con argumentos solo prueba esos jefes (p. ej. `tele.mjs 1 2 3`); sin ellos, lobby, intro, combate y pausa.
 // Deja capturas y resultados en safari-out/. Lo lanza .github/workflows/safari.yml.
 import { spawn } from 'node:child_process';
-import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep, screenShot, sceneColors } from './comun.mjs';
+import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep, READ_PIXELS, readScene, imageControl } from './comun.mjs';
 
 const acts = process.argv.slice(2).map(Number);
 const name = acts.length ? `tele-jefes-${acts.join('')}` : 'tele';
 const ESC = '\uE00C', DRIVER = 4444, PROXY = 4000;
 const game = await startGame();
-await startSpyProxy(PROXY);
+const proxy = await startSpyProxy(PROXY);
+proxy.patches = READ_PIXELS;
 const driver = spawn('safaridriver', ['-p', String(DRIVER)], { stdio: 'inherit' });
 await sleep(2000);
 const obs = observer();
@@ -22,11 +23,10 @@ const fps = (s) => w.raw('POST', '/execute/async', {
   script: `const done = arguments[1], t0 = performance.now(); let n = 0, worst = 0, last = t0;
     const f = (t) => { n++; worst = Math.max(worst, t - last); last = t; if (t - t0 < arguments[0] * 1000) requestAnimationFrame(f); else done({ fps: Math.round(n * 1000 / (t - t0)), peorMs: Math.round(worst) }); };
     requestAnimationFrame(f);`, args: [s] });
-// La escena se dibuja de verdad (no solo hay fotogramas).
+// La escena se dibuja de verdad (no basta con que haya fotogramas).
 const drawn = async (where) => {
-  screenShot(`pantalla-${where}`);
-  const n = await w.raw('POST', '/execute/async', { script: `(${sceneColors})(arguments[0])`, args: [] });
-  check(`Se ve el 3D (${where})`, n > 100, `${n} colores`);
+  const n = await readScene(w, `escena-${where}`);
+  check(`Safari dibuja el 3D (${where})`, n > 1000, `${n} colores`);
 };
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await fn()) return true; return false; };
 
@@ -34,6 +34,8 @@ try {
   info('Navegador', `${w.caps.browserName} ${w.caps.browserVersion} (${w.caps.platformName})`);
   await w.raw('POST', '/timeouts', { script: 60000 });
   await w.raw('POST', '/window/rect', { x: 0, y: 0, width: 1600, height: 1000 }).catch(() => {});
+  await w.go(`http://localhost:${PROXY}/__vacio`);
+  info('Imágenes en la gráfica, sin el juego', await imageControl(w).catch(String));
   await w.go(`http://localhost:${PROXY}/`);
   check('La tele se conecta al servidor', await until(async () => (await w.js(() => document.getElementById('qr').src)).startsWith('data:image'), 15000));
   info('Pantalla', await w.js(() => ({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio })));

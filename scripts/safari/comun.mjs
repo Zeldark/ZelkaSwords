@@ -201,21 +201,39 @@ export function screenShot(name) {
   try { execFileSync('screencapture', ['-x', path.join(OUT, `${name}.png`)]); } catch { /* sin captura */ }
 }
 
-// Se ejecuta en la página: ¿cuántos colores distintos hay en un fotograma recién dibujado del juego?
-// Un lienzo vacío da 1; una escena de verdad, cientos.
-export function sceneColors(done) {
-  const c = document.getElementById('scene'), small = document.createElement('canvas');
-  small.width = 160; small.height = 90;
-  const x = small.getContext('2d', { willReadFrequently: true });
-  let best = 0, n = 0;
-  const f = () => {
-    x.drawImage(c, 0, 0, 160, 90);
-    const d = x.getImageData(0, 0, 160, 90).data, set = new Set();
-    for (let i = 0; i < d.length; i += 4) set.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
-    best = Math.max(best, set.size);
-    if (++n < 5) requestAnimationFrame(f); else done(best);
-  };
-  requestAnimationFrame(f);
+// En los Macs virtuales de GitHub, Safari no enseña ningún <canvas> (ni uno 2D) y drawImage se queda
+// colgado. Por eso el proxy añade al juego este trozo, que lee los píxeles justo después de dibujar.
+export const READ_PIXELS = [['/main.js', '  renderer.render(scene, camera);', `  renderer.render(scene, camera);
+  if (window.__leer) { const listo = window.__leer; window.__leer = null; const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, p = new Uint8Array(W * H * 4);
+    const t0 = performance.now(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); const ms = performance.now() - t0, err = gl.getError();
+    let t = ''; for (let i = 0; i < p.length; i += 30000) t += String.fromCharCode.apply(null, p.subarray(i, i + 30000));
+    listo({ W, H, ms, err, px: btoa(t) }); }`]];
+
+// Guarda en <name>.png lo que el juego acaba de dibujar y devuelve cuántos colores distintos hay.
+export async function readScene(w, name) {
+  const r = await w.raw('POST', '/execute/async', { args: [], script: 'window.__leer = arguments[0];' });
+  const px = Buffer.from(r.px, 'base64');
+  savePixels(name, r.W, r.H, px);
+  const colors = new Set();
+  for (let i = 0; i < px.length; i += 4) colors.add(px.readUInt32LE(i));
+  return colors.size;
+}
+
+// ¿Llegan bien a la gráfica las imágenes? Sube una roja desde <img>, ImageBitmap y bytes, sin nada del
+// juego, y lee el color. En un Mac virtual las dos primeras salen negras: ahí las texturas no cuentan.
+export async function imageControl(w) {
+  return w.raw('POST', '/execute/async', { args: [], script: `const done = arguments[0]; (async () => {
+    const svg = '/assets/ui/btn-block.png', img = new Image(); img.src = svg; await img.decode();
+    const g = document.createElement('canvas').getContext('webgl2'), out = {};
+    const read = (W, H, up) => { const t = g.createTexture(); g.bindTexture(g.TEXTURE_2D, t); up(); const f = g.createFramebuffer(); g.bindFramebuffer(g.FRAMEBUFFER, f);
+      g.framebufferTexture2D(g.FRAMEBUFFER, g.COLOR_ATTACHMENT0, g.TEXTURE_2D, t, 0); const p = new Uint8Array(W * H * 4); g.readPixels(0, 0, W, H, g.RGBA, g.UNSIGNED_BYTE, p); return new Set(new Uint32Array(p.buffer)).size + ' colores'; };
+    out.img = read(img.width, img.height, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, img));
+    const bmp = await createImageBitmap(await (await fetch(svg)).blob());
+    out.imageBitmap = read(bmp.width, bmp.height, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, bmp));
+    const raw = new Uint8Array(64 * 64 * 4).map((_, i) => i % 251);
+    out.bytes = read(64, 64, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 64, 64, 0, g.RGBA, g.UNSIGNED_BYTE, raw));
+    done(out);
+  })().catch((e) => done(String(e)));` });
 }
 
 // Guarda como PNG unos píxeles RGBA leídos con readPixels (vienen de abajo arriba).
