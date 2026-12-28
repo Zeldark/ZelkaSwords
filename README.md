@@ -94,7 +94,7 @@ client-pad/    Mando del móvil: HTML/CSS/JS puro, joystick y botones táctiles
 shared/        Config, protocolo, combos, modelos, animaciones y contenido (jefes, oleadas, frases)
 assets/        kaykit/ (modelos 3D), audio/ (música y efectos opcionales) y ui/ (logo, iconos)
 data/          Vacía. Los personajes se guardan fuera del juego (ver «Cómo jugar en la fiesta»)
-scripts/       bots.mjs e inspect-glb.mjs
+scripts/       bots.mjs, inspect-glb.mjs y safari/ (pruebas en Safari y en un iPhone simulado: Actions → Safari)
 test/          Tests (npm test)
 docs/          Prompt para Claude Code, guía de modelos KayKit y guía para ChatGPT y otras IA
 ```

@@ -118,7 +118,12 @@ export function toggleMute() {
   muted = !muted;
   if (ctx) muted ? ctx.suspend() : ctx.resume();
   for (const el of Object.values(music)) el.muted = muted;
-  if (muted) stopVoice();
+  if (muted) {
+    // Lo que se estaba diciendo se da por dicho: si no, la intro se quedaría esperando a la voz.
+    const cut = [voiceNow, ...voiceQueue];
+    stopVoice();
+    for (const v of cut) v?.onend?.();
+  }
   return muted;
 }
 
@@ -160,17 +165,19 @@ let recorded = new Map();
 voiceFiles.then((m) => { recorded = m; });
 let voiceQueue = [];      // [{ file, onend }]
 let voiceAudio = null;    // el que suena ahora
+let voiceNow = null;      // y su entrada de la cola
 
 function playNextRecorded() {
   if (voiceAudio || !voiceQueue.length) return;
-  const { file, onend, onstart } = voiceQueue.shift();
+  voiceNow = voiceQueue.shift();
+  const { file, onend, onstart } = voiceNow;
   const a = new Audio(`/assets/audio/voz/${encodeURIComponent(file)}`);
   voiceAudio = a;
   speaking++; duck(true);
   onstart?.();
   const done = () => {
     if (voiceAudio !== a) return;
-    voiceAudio = null;
+    voiceAudio = voiceNow = null;
     speaking = Math.max(0, speaking - 1); if (!speaking) duck(false);
     onend?.();
     playNextRecorded();
@@ -183,7 +190,7 @@ function playNextRecorded() {
 // Corta lo que se esté diciendo (voz grabada y del navegador).
 export function stopVoice() {
   voiceQueue = [];
-  if (voiceAudio) { const a = voiceAudio; voiceAudio = null; a.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
+  if (voiceAudio) { const a = voiceAudio; voiceAudio = voiceNow = null; a.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
   window.speechSynthesis?.cancel();
 }
 
