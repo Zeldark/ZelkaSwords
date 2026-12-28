@@ -1,0 +1,19 @@
+name: Prueba del paquete
+on: { push: { branches: ['claude/project-thread-amh1xg'] } }
+permissions: { contents: read }
+jobs:
+  safari:
+    runs-on: macos-15
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo safaridriver --enable; sw_vers
+          mkdir /tmp/x && ditto -xk tmp-prueba/prueba-del-mac.zip /tmp/x && ls -la /tmp/x/*
+          (safaridriver -p 4444 > /tmp/d.log 2>&1 &)
+          (open "/tmp/x/prueba-del-mac/Abrir prueba.command" || true); sleep 8
+          curl -s -o /dev/null -w 'doble clic: %{http_code}\n' http://127.0.0.1:3000/info || true
+          curl -sf http://127.0.0.1:3000/info > /dev/null || (cd /tmp/x/prueba-del-mac && bash "Abrir prueba.command" > /tmp/s.log 2>&1 &)
+          node tmp-prueba/safari.mjs; r=$?; cat /tmp/s.log || true; exit $r
