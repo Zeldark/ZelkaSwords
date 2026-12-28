@@ -1,6 +1,7 @@
 // Efectos visuales sencillos con partículas (sprites con mezcla aditiva) y formas que se desvanecen.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
+import { discard, share } from './limpiar.js';
 import { ELEMENTS } from '/shared/config.js';
 
 let scene = null;
@@ -358,7 +359,7 @@ export function updateZones(zones = [], age = 0) {
     else if (z.shape === 'circle' || z.shape === 'rect') fill.scale.setScalar(k);
     else fill.scale.set(1, k, 1);
   }
-  for (const [id, m] of zoneMeshes) if (!live.has(id)) { scene.remove(m); zoneMeshes.delete(id); }
+  for (const [id, m] of zoneMeshes) if (!live.has(id)) { discard(m); zoneMeshes.delete(id); }
 }
 
 // Golpe de una zona.
@@ -473,7 +474,7 @@ function bolt(x1, z1, x2, z2) {
   burst(x2, 1.2, z2, { count: 8, color: '#ffe600', speed: 3, up: 1, life: 0.3 });
 }
 
-const spikeGeo = new THREE.ConeGeometry(0.25, 1.1, 6);
+const spikeGeo = share(new THREE.ConeGeometry(0.25, 1.1, 6));
 function spike(x, z) {
   const m = new THREE.Mesh(spikeGeo, new THREE.MeshStandardMaterial({ color: '#bdefff', emissive: '#3aa6d0', transparent: true, opacity: 0.9 }));
   m.position.set(x + (Math.random() - 0.5) * 0.4, 0.4, z + (Math.random() - 0.5) * 0.4);
@@ -482,7 +483,7 @@ function spike(x, z) {
 }
 
 // Estados que se ven sobre los esqueletos mientras duran.
-const iceGeo = new THREE.BoxGeometry(1.1, 1.9, 1.1);
+const iceGeo = share(new THREE.BoxGeometry(1.1, 1.9, 1.1));
 const iceMat = new THREE.MeshStandardMaterial({ color: '#bfefff', emissive: '#2a7fa0', transparent: true, opacity: 0.45, depthWrite: false });
 export function statusFx(actor, fx, dt) {
   if (!fx) return;
@@ -587,7 +588,7 @@ export function updateVfx(dt) {
     }
     if (s.life <= 0) {
       if (s.light) s.mesh.intensity = 0;   // las luces se quedan en la escena, apagadas
-      else scene.remove(s.mesh);
+      else discard(s.mesh);
       shapes.splice(i, 1);
     }
   }
