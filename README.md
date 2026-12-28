@@ -88,7 +88,8 @@ Después vuelve a arrancar `npm start` para que el QR muestre la IP nueva.
 Jugar.bat      Lanzador para Windows (doble clic)
 iniciar-mac.command  Lanzador para Mac
 server/        Servidor: Express, WebSocket, simulación a 30 Hz, persistencia
-client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR
+client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR. post.js es el acabado de la imagen
+               (resplandor, penumbra fuera de la sala, color por zona), quality.js decide si se quita y team.js, las fichas
 client-pad/    Mando del móvil: HTML/CSS/JS puro, joystick y botones táctiles
 shared/        Config, protocolo, combos, modelos, animaciones y contenido (jefes, oleadas, frases)
 assets/        kaykit/ (modelos 3D), audio/ (música y efectos opcionales) y ui/ (logo, iconos)
