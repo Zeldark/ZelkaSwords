@@ -124,7 +124,8 @@ try {
   info('Audio al final', s);
   check('El motor de sonido está en marcha', s.ctx.some((c) => c.state === 'running' && c.t > 5), s.ctx);
   check('Se decodifican los efectos', s.decoded >= 10 && !s.decodeErrors.length, s.decoded);
-  const blocked = s.media.filter((m) => m.at > 0 && m.src !== 'sfx-hit.mp3' && !['ok', 'AbortError'].includes(m.result));
+  // La última puede seguir cargándose cuando se mira: eso no es un bloqueo.
+  const blocked = s.media.filter((m, i) => m.at > 0 && m.src !== 'sfx-hit.mp3' && !['ok', 'AbortError'].includes(m.result) && !(m.result === 'pendiente' && i === s.media.length - 1));
   check('Safari no bloquea ninguna voz ni música', !blocked.length, blocked.map((m) => `${m.src}: ${m.result}`));
   check('Sin errores de JavaScript', !s.errors.length, s.errors);
   check('El 3D sigue vivo (contexto WebGL no perdido)', await w.js(() => !document.getElementById('scene').getContext('webgl2')?.isContextLost()));

@@ -1,9 +1,9 @@
 # Prueba el juego en el Safari de verdad (Mac) y en un iPhone simulado.
-# Se lanza a mano (Actions → Safari → Run workflow) o al subir cambios a la rama de estas pruebas.
+# Se lanza a mano: Actions → Safari → Run workflow.
 name: Safari
 on:
   workflow_dispatch:
-  push:
+  push:   # temporal
     branches: [claude/project-thread-qvnp93]
 permissions:
   contents: read
@@ -62,6 +62,8 @@ jobs:
             console.error(p.k, p.name); console.log(p.udid);')
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+          # Se abre Safari antes, para que su primer arranque no pille a la prueba.
+          xcrun simctl openurl "$UDID" https://example.com; sleep 20
       - run: |
           appium --log appium.log --log-level info > appium.out 2>&1 &
           node scripts/safari/iphone.mjs

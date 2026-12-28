@@ -11,11 +11,17 @@ const obs = observer();
 await obs.ready;
 // Appium tarda en arrancar (hasta dos minutos en un Mac de GitHub).
 for (let i = 0; i < 120; i++) { if (await fetch('http://127.0.0.1:4723/status').then((r) => r.ok, () => false)) break; await sleep(1000); }
-const w = await webdriver('http://127.0.0.1:4723', {
+const caps = {
   platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': process.env.UDID,
   'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:simulatorStartupTimeout': 300000,
   'appium:newCommandTimeout': 600, 'appium:nativeWebTap': true, 'appium:safariInitialUrl': 'about:blank',
-});
+  'appium:webviewConnectTimeout': 120000,
+};
+// La primera vez Safari puede tardar más que Appium: se reintenta (lo lento ya queda compilado).
+let w;
+for (let i = 1; !w; i++) {
+  try { w = await webdriver('http://127.0.0.1:4723', caps); } catch (e) { console.log(`Intento ${i}:`, e.message); if (i === 3) throw e; }
+}
 let code = 1;
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await fn()) return true; return false; };
 const web = async () => { const c = await w.raw('GET', '/contexts'); await w.raw('POST', '/context', { name: c.find((x) => x.startsWith('WEBVIEW')) }); };
