@@ -3,7 +3,7 @@
 // Con argumentos solo prueba esos jefes (p. ej. `tele.mjs 1 2 3`); sin ellos, lobby, intro, combate y pausa.
 // Deja capturas y resultados en safari-out/. Lo lanza .github/workflows/safari.yml.
 import { spawn } from 'node:child_process';
-import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep } from './comun.mjs';
+import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep, screenShot, sceneColors } from './comun.mjs';
 
 const acts = process.argv.slice(2).map(Number);
 const name = acts.length ? `tele-jefes-${acts.join('')}` : 'tele';
@@ -22,6 +22,12 @@ const fps = (s) => w.raw('POST', '/execute/async', {
   script: `const done = arguments[1], t0 = performance.now(); let n = 0, worst = 0, last = t0;
     const f = (t) => { n++; worst = Math.max(worst, t - last); last = t; if (t - t0 < arguments[0] * 1000) requestAnimationFrame(f); else done({ fps: Math.round(n * 1000 / (t - t0)), peorMs: Math.round(worst) }); };
     requestAnimationFrame(f);`, args: [s] });
+// La escena se dibuja de verdad (no solo hay fotogramas).
+const drawn = async (where) => {
+  screenShot(`pantalla-${where}`);
+  const n = await w.raw('POST', '/execute/async', { script: `(${sceneColors})(arguments[0])`, args: [] });
+  check(`Se ve el 3D (${where})`, n > 100, `${n} colores`);
+};
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await fn()) return true; return false; };
 
 try {
@@ -41,7 +47,7 @@ try {
   await w.js(() => { window.__antes = 'pendiente'; new Audio('/assets/audio/sfx-hit.mp3').play().then(() => { window.__antes = 'ok'; }, (e) => { window.__antes = e.name; }); });
   await sleep(1500);
   const control = await w.js(() => window.__antes);
-  check('Control: Safari bloquea el sonido antes del primer clic', control === 'NotAllowedError', control);
+  info('Sonido antes del primer clic (automatizado no cuenta; ver audio.mjs)', control);
 
   // Lobby: entra un jugador, modo prueba y a jugar con el botón grande.
   const p1 = fakePlayer('Ana', 'knight'), p2 = fakePlayer('Beto', 'mage');
@@ -74,6 +80,7 @@ try {
   if (!acts.length) {
     await sleep(3000);
     await w.shot('tele-3-combate');
+    await drawn('combate');
     info('Fluidez en combate', await fps(6));
 
   }
@@ -86,6 +93,7 @@ try {
     check(`Acto ${act}: sale el jefe`, boss, obs.snap?.enemies.find((e) => e.boss)?.name ?? '');
     await sleep(7000);
     await w.shot(`tele-4-jefe-${act}`);
+    await drawn(`jefe-${act}`);
     info(`Fluidez con el jefe ${act}`, await fps(4));
   }
   if (!acts.length) {

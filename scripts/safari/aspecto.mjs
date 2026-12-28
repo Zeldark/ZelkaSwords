@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import { spawn } from 'node:child_process';
-import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep } from './comun.mjs';
+import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep, screenShot, sceneColors } from './comun.mjs';
 const acts = process.argv.slice(2);
 const game = await startGame(); await startSpyProxy(4000);
 const driver = spawn('safaridriver', ['-p', '4444'], { stdio: 'inherit' }); await sleep(2000);
@@ -21,16 +21,16 @@ try {
   await w.click('#test + .sw'); await sleep(1500); await w.click('#start-btn');
   await until(() => obs.lobby?.state === 'playing', 4000); await sleep(2000); await w.key('\uE00C'); await sleep(1000);
   await w.key('g'); for (let i = 0; i < 4; i++) await w.key('b');
-  const grab = async (name) => {
-    const r = await w.raw('POST', '/execute/async', { script: `const done = arguments[0]; requestAnimationFrame(() => { const c = document.getElementById('scene'); const gl = c.getContext('webgl2');
-      const o = document.createElement('canvas'); o.width = 960; o.height = 540; const g = o.getContext('2d'); g.drawImage(c, 0, 0, 960, 540); const d = g.getImageData(0, 0, 960, 540).data; let sum = 0, al = 0; for (let i = 0; i < d.length; i += 4) { sum += d[i] + d[i+1] + d[i+2]; al += d[i+3]; }
-      const px = new Uint8Array(4); gl.readPixels(c.width >> 1, c.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-      done({ media: sum / (960 * 540 * 3), alfa: al / (960 * 540), error: gl.getError(), centro: [...px], attrs: gl.getContextAttributes(), url: o.toDataURL('image/png') }); });`, args: [] });
-    fs.writeFileSync('safari-out/lienzo-' + name + '.png', Buffer.from(r.url.split(',')[1], 'base64')); delete r.url; info('Lienzo ' + name, r); await w.shot('captura-' + name); };
+  const grab = async (name) => { screenShot('pantalla-' + name);
+    info('Colores ' + name, String(await w.raw('POST', '/execute/async', { script: `(${sceneColors})(arguments[0])`, args: [] }).catch((e) => e)));
+    info('Error GL ' + name, String(await w.js(() => document.getElementById('scene').getContext('webgl2')?.getError())));
+    info('Avisos', await w.js(() => window.__spy.errors)); };
   for (const act of acts) {
     await w.key(act); await until(() => obs.snap?.phase === 'fighting', 25000); await sleep(4000);
+    await grab('previa' + act);
     const modes = await w.js(() => !!document.getElementById('quality'));
     for (const m of modes ? ['high', 'fast'] : ['viejo']) { if (modes) await mode(m); await sleep(1500); info(m, await fps(4)); await grab(m + act); }
+    if (modes) { await w.key('j'); await sleep(14000); await mode('high'); await sleep(1500); info('jefe', await fps(4)); await grab('jefe' + act); }
   }
   const s = await w.js(() => window.__spy.errors);
   check('Sin errores de JavaScript', !s.length, s);
