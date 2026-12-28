@@ -129,6 +129,11 @@ try {
   await w.raw('POST', '/orientation', { orientation: 'LANDSCAPE' });
   await sleep(2000);
   await w.shot('iphone-9-tras-girar');
+  // Con monedas y puntos a la vez, los botones de arriba siguen en una línea y el especial no los tapa.
+  check('Monedas y puntos se ven enteros', await w.js(() => ['wallet', 'points'].every((id) => {
+    const e = document.getElementById(id), r = e.getBoundingClientRect();
+    return r.width > 0 && r.right <= innerWidth && document.elementFromPoint(r.x + r.width / 2, r.bottom - 1)?.closest('button') === e.closest('button');
+  })));
   const s = await w.js(() => window.__spy.errors);
   check('Sin errores de JavaScript', !s.length, s);
   code = 0;
