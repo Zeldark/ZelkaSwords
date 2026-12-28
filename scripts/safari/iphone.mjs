@@ -9,6 +9,8 @@ const game = await startGame();
 await startSpyProxy(PROXY);
 const obs = observer();
 await obs.ready;
+// Appium tarda en arrancar (hasta dos minutos en un Mac de GitHub).
+for (let i = 0; i < 120; i++) { if (await fetch('http://127.0.0.1:4723/status').then((r) => r.ok, () => false)) break; await sleep(1000); }
 const w = await webdriver('http://127.0.0.1:4723', {
   platformName: 'iOS', browserName: 'Safari', 'appium:automationName': 'XCUITest', 'appium:udid': process.env.UDID,
   'appium:wdaLaunchTimeout': 600000, 'appium:wdaConnectionTimeout': 600000, 'appium:simulatorStartupTimeout': 300000,

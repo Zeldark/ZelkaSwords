@@ -39,6 +39,9 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: node scripts/safari/audio.mjs
+      # Temporal: la misma prueba con el sonido de main, para comparar.
+      - run: git fetch origin main && git checkout FETCH_HEAD -- client-host/sfx.js && SAFARI_OUT=antes node scripts/safari/audio.mjs
+        if: always()
       - run: scripts/safari/capturas-al-log.sh
         if: always()
   iphone:
@@ -62,8 +65,7 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
       - run: |
-          appium --log appium.log --log-level info > /dev/null 2>&1 &
-          sleep 10
+          appium --log appium.log --log-level info > appium.out 2>&1 &
           node scripts/safari/iphone.mjs
       - run: scripts/safari/capturas-al-log.sh
         if: always()
@@ -74,3 +76,4 @@ jobs:
           path: |
             safari-out
             appium.log
+            appium.out
