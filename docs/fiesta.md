@@ -51,13 +51,15 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 | La wifi aísla los móviles | Activa el **punto de acceso** del PC o de un móvil y conectad todo ahí. |
 | «La partida está llena» | Marca **Plaza extra** (7). Si alguien se fue, su hueco se libera al minuto. |
 | No suena nada | Haz clic en la pantalla del PC. Comprueba que no esté en silencio (**M**). |
-| El móvil se apaga solo | El juego intenta mantener la pantalla encendida; si no, sube el tiempo de bloqueo del móvil. |
+| El móvil se apaga solo | El juego intenta mantener la pantalla encendida; si no, sube el tiempo de bloqueo del móvil (iPhone: Ajustes → Pantalla y brillo → **Bloqueo automático**). |
 | Algo raro de verdad | Cierra la ventana negra y vuelve a abrir `Jugar.bat`. Los personajes están guardados. |
 
 ## Si la tele es un Mac (Safari)
 
-- Abre el juego con clic derecho en `iniciar-mac.command` → **Abrir** (la primera vez macOS pregunta; después basta doble clic). Hace falta Node.js (https://nodejs.org, botón LTS).
+- Hace falta Node.js (https://nodejs.org, botón LTS).
+- Abre el juego con doble clic en `iniciar-mac.command`. La primera vez macOS lo bloquea: ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso y pulsa **Abrir igualmente** (en macOS 14 o anterior también vale clic derecho → **Abrir**). Después basta el doble clic. Hazlo unos días antes, no el 31.
+- Si macOS pregunta si `node` puede aceptar conexiones entrantes, pulsa **Permitir**: si no, los móviles no entran.
 - Safari tiene que ser **16.4 o más nuevo** (macOS Ventura 13.3 o posterior, o Safari actualizado). Si la pantalla sale en negro, actualiza Safari o usa Chrome.
-- Haz **un clic** en la pantalla del juego antes de empezar: Safari no deja sonar música ni voz hasta que tocas algo.
-- **Voz del narrador**: usa la voz en español del Mac. Para que suene mucho mejor, descarga una voz de calidad: Ajustes del Sistema → Accesibilidad → Contenido leído → Voz del sistema → Gestionar voces → Español (España) → **Mónica (Mejorada)** o **Jorge (Mejorada)**. Recarga la página después.
+- Haz **un clic** en la pantalla del juego (o pulsa una tecla) antes de empezar: Safari no deja sonar música ni voz hasta que tocas algo.
+- Para la pausa usa **P**: en pantalla completa, **Esc** puede sacarte de ella.
 - La tecla **M** silencia música, efectos y voz.

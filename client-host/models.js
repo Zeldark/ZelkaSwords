@@ -8,6 +8,30 @@ import { CLASSES, PLAYER } from '/shared/config.js';
 
 const BASE = '/assets/kaykit/';
 const loader = new GLTFLoader();
+// GLTFLoader descodifica con ImageBitmap. En los Macs virtuales de prueba, Safari sube esas imágenes
+// en negro y las normales no, así que en Safari se cargan como <img>.
+const isSafari = /^((?!chrom|android).)*safari/i.test(navigator.userAgent);
+const imageLoader = isSafari ? new THREE.TextureLoader() : null;
+// Muchos modelos usan la misma imagen (las piezas de un pack, los esqueletos chibi…), pero GLTFLoader
+// crea una textura por modelo. Aquí se comparte: una sola copia por imagen en la memoria de la gráfica.
+const textures = new Map();       // imagen (y cómo se muestrea) -> Promise<Texture>
+loader.register((parser) => ({
+  name: 'TEXTURAS_COMPARTIDAS',
+  async loadTexture(index) {
+    const def = parser.json.textures[index], img = parser.json.images[def.source];
+    // Imagen en archivo aparte: su dirección. Metida en el .glb: una huella de su contenido.
+    const id = img.uri ? THREE.LoaderUtils.resolveURL(img.uri, parser.options.path)
+      : fingerprint(await parser.getDependency('bufferView', img.bufferView));
+    const key = id + JSON.stringify(parser.json.samplers?.[def.sampler] ?? {});
+    if (!textures.has(key)) textures.set(key, parser.loadTextureImage(index, def.source, imageLoader ?? parser.textureLoader));
+    return textures.get(key);
+  },
+}));
+function fingerprint(buffer) {
+  let h = 2166136261;   // FNV-1a
+  for (const byte of new Uint8Array(buffer)) h = Math.imul(h ^ byte, 16777619);
+  return `${buffer.byteLength}:${h >>> 0}`;
+}
 const cache = new Map();          // ruta -> Promise<gltf>
 let defs = null;                  // shared/models.json
 let animMap = null;               // shared/animations.json
