@@ -3,13 +3,10 @@
 name: Safari
 on:
   workflow_dispatch:
-  push:   # temporal, para esta rama
-    branches: [claude/project-thread-qvnp93]
 permissions:
   contents: read
 jobs:
   tele:
-    if: github.event_name != 'push'
     runs-on: macos-15
     strategy:
       fail-fast: false
