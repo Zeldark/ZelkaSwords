@@ -6,9 +6,15 @@ permissions:
   contents: read
 jobs:
   diag:
-    runs-on: macos-15
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 12
-    strategy: { fail-fast: false, matrix: { nav: [safari] } }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mac: macos-15, nav: safari }
+          - { mac: macos-15, nav: chrome }
+          - { mac: macos-26, nav: safari }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
