@@ -7,6 +7,7 @@ import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import WebSocket from 'ws';
 import { MSG, encode, decode } from '../../shared/protocol.js';
 
@@ -105,6 +106,7 @@ function spy() {
 
 export async function startSpyProxy(port, target = 3000, host = '0.0.0.0') {
   const srv = http.createServer((req, res) => {
+    if (req.url.startsWith('/__vacio')) { res.setHeader('content-type', 'text/html'); res.end('<!DOCTYPE html><body style="margin:0;background:#ddd"><h1>Texto normal</h1>'); return; }
     if (req.url === '/__spy') {
       let body = '';
       req.on('data', (c) => { body += c; });
@@ -214,6 +216,24 @@ export function sceneColors(done) {
     if (++n < 5) requestAnimationFrame(f); else done(best);
   };
   requestAnimationFrame(f);
+}
+
+// Guarda como PNG unos píxeles RGBA leídos con readPixels (vienen de abajo arriba).
+export function savePixels(name, W, H, rgba) {
+  const raw = Buffer.alloc(H * (W * 3 + 1));
+  for (let y = 0, o = 0; y < H; y++) {
+    raw[o++] = 0;
+    for (let x = 0, i = (H - 1 - y) * W * 4; x < W; x++, i += 4) { raw[o++] = rgba[i]; raw[o++] = rgba[i + 1]; raw[o++] = rgba[i + 2]; }
+  }
+  const chunk = (type, data) => {
+    const body = Buffer.concat([Buffer.from(type), data]), len = Buffer.alloc(4), crc = Buffer.alloc(4);
+    len.writeUInt32BE(data.length); crc.writeUInt32BE(zlib.crc32(body));
+    return Buffer.concat([len, body, crc]);
+  };
+  const head = Buffer.alloc(13);
+  head.writeUInt32BE(W, 0); head.writeUInt32BE(H, 4); head[8] = 8; head[9] = 2;
+  fs.writeFileSync(path.join(OUT, `${name}.png`), Buffer.concat([Buffer.from('89504e470d0a1a0a', 'hex'),
+    chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]));
 }
 
 // ---------- Jugador falso y observador ----------
