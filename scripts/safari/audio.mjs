@@ -21,7 +21,7 @@ execFileSync('open', ['-a', 'Safari', `http://localhost:${PROXY}/?control`]);
 check('La página carga en Safari sin automatizar', await until(() => srv.report, 40000));
 await until(() => media(/hit/).length && media(/hit/)[0].result !== 'pendiente', 8000);
 check('Control: Safari bloquea el sonido antes de tocar nada', media(/hit/)[0]?.result === 'NotAllowedError', media(/hit/)[0]?.result ?? '');
-await until(() => obs.lobby?.players.length === 1, 5000);
+await until(() => obs.lobby?.players.length === 1 && srv.report.estado === 'Conectado', 20000);
 shot('audio-1-antes');
 info('Enter', osa('tell application "Safari" to activate\ndelay 1\ntell application "System Events" to key code 36') || 'pulsado');
 check('Enter empieza la partida', await until(() => obs.lobby?.state === 'playing', 5000));

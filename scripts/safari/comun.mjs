@@ -100,7 +100,7 @@ function spy() {
   // Con ?control (audio.mjs): intenta sonar sin permiso y manda este registro al proxy cada medio segundo.
   if (location.search === '?control') {
     new Audio('/assets/audio/sfx-hit.mp3').play().catch(() => {});
-    setInterval(() => fetch('/__spy', { method: 'POST', body: JSON.stringify({ ...S, gl: S.gl.map((x) => ({ ...x, gl: undefined })), ctx: S.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }) }), 500);
+    setInterval(() => fetch('/__spy', { method: 'POST', body: JSON.stringify({ ...S, estado: document.getElementById('status')?.textContent, gl: S.gl.map((x) => ({ ...x, gl: undefined })), ctx: S.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }) }), 500);
   }
 }
 
