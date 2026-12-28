@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-qvnp93]
+concurrency: { group: safari, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:

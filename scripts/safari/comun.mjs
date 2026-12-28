@@ -32,7 +32,7 @@ export function finish(file) {
 export async function startGame(port = 3000) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'zelka-'));
   const child = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: String(port), DATA_DIR: dataDir }, stdio: 'inherit' });
-  for (let i = 0; i < 50; i++) {
+  for (let i = 0; i < 300; i++) {   // hasta un minuto: con el simulador recién abierto el Mac va muy lento
     try { if ((await fetch(`http://127.0.0.1:${port}/api/ui`)).ok) return child; } catch { /* aún arranca */ }
     await sleep(200);
   }
