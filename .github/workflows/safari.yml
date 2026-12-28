@@ -1,0 +1,56 @@
+# Prueba el juego en el Safari de verdad (Mac) y en un iPhone simulado.
+# Se lanza a mano (Actions → Safari → Run workflow) o al subir cambios a la rama de estas pruebas.
+name: Safari
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-qvnp93]
+permissions:
+  contents: read
+jobs:
+  tele:
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+      - run: |
+          sw_vers; sudo safaridriver --enable
+          system_profiler SPAudioDataType SPDisplaysDataType || true
+      - run: node scripts/safari/tele.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tele, path: safari-out }
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: |
+          npm install --global appium@2
+          appium driver install xcuitest@9
+      - name: Arrancar el simulador
+        run: |
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const d = JSON.parse(require("fs").readFileSync(0)).devices;
+            const all = Object.entries(d).filter(([k]) => k.includes("iOS")).sort(([a], [b]) => b.localeCompare(a, "en", { numeric: true })).flatMap(([k, l]) => l.map((x) => ({ ...x, k })));
+            const p = all.find((x) => /^iPhone \d+$/.test(x.name)) ?? all.find((x) => /^iPhone/.test(x.name));
+            console.error(p.k, p.name); console.log(p.udid);')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
+      - run: |
+          appium --log appium.log --log-level info > /dev/null 2>&1 &
+          sleep 10
+          node scripts/safari/iphone.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iphone
+          path: |
+            safari-out
+            appium.log
