@@ -16,7 +16,7 @@ const obs = observer();
 await obs.ready;
 const w = await webdriver(`http://127.0.0.1:${DRIVER}`, { browserName: 'safari' });
 let code = 1;
-const spy = () => w.js(() => ({ ...window.__spy, ctx: window.__spy.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }));
+const spy = () => w.js(() => ({ ...window.__spy, gl: window.__spy.gl.map((x) => ({ ...x, gl: undefined })), ctx: window.__spy.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }));
 // Fotogramas por segundo reales durante unos segundos.
 const fps = (s) => w.raw('POST', '/execute/async', {
   script: `const done = arguments[1], t0 = performance.now(); let n = 0, worst = 0, last = t0;

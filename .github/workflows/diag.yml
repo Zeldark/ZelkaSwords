@@ -1,0 +1,19 @@
+name: Diagnostico Safari
+on:
+  push:
+    branches: [claude/project-thread-qvnp93]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: macos-15
+    timeout-minutes: 12
+    strategy: { fail-fast: false, matrix: { nav: [safari, chrome] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: sudo safaridriver --enable; node scripts/safari/diag.mjs ${{ matrix.nav }}
+      - run: scripts/safari/capturas-al-log.sh
+        if: always()

@@ -47,6 +47,26 @@ function spy() {
   addEventListener('error', (e) => err(e.message ? `${e.message} @${e.filename}:${e.lineno}` : `no carga: ${e.target?.src ?? e.target?.href}`), true);
   addEventListener('unhandledrejection', (e) => err(`promesa: ${e.reason?.stack ?? e.reason}`));
   for (const k of ['error', 'warn']) { const o = console[k]; console[k] = (...a) => { err(`console.${k}: ${a.map(String).join(' ')}`); o.apply(console, a); }; }
+  // WebGL: cuántas cosas se dibujan y qué sombreadores no compilan (three.js no siempre lo dice).
+  S.gl = [];
+  const getCtx = HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext = function (type, ...a) {
+    const gl = getCtx.call(this, type, ...a);
+    if (gl && type === 'webgl2' && !S.gl.some((x) => x.gl === gl)) {
+      const rec = { gl, draws: 0, tris: 0, programs: 0, bad: [] };
+      S.gl.push(rec);
+      for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'multiDrawElementsWEBGL']) {
+        const o = gl[k];
+        if (o) gl[k] = function (...b) { rec.draws++; return o.apply(gl, b); };
+      }
+      const link = gl.linkProgram;
+      gl.linkProgram = function (p) {
+        link.call(gl, p); rec.programs++;
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) rec.bad.push(String(gl.getProgramInfoLog(p)).slice(0, 600));
+      };
+    }
+    return gl;
+  };
   const play = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     const m = { src: (this.currentSrc || this.src).split('/').pop(), at: Math.round(performance.now()), result: 'pendiente' };
@@ -76,7 +96,7 @@ function spy() {
   // Con ?control (audio.mjs): intenta sonar sin permiso y manda este registro al proxy cada medio segundo.
   if (location.search === '?control') {
     new Audio('/assets/audio/sfx-hit.mp3').play().catch(() => {});
-    setInterval(() => fetch('/__spy', { method: 'POST', body: JSON.stringify({ ...S, ctx: S.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }) }), 500);
+    setInterval(() => fetch('/__spy', { method: 'POST', body: JSON.stringify({ ...S, gl: S.gl.map((x) => ({ ...x, gl: undefined })), ctx: S.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }) }), 500);
   }
 }
 
@@ -119,9 +139,19 @@ export async function startSpyProxy(port, target = 3000, host = '0.0.0.0') {
 // ---------- WebDriver ----------
 export async function webdriver(base, capabilities) {
   async function call(method, url, body) {
-    const r = await fetch(base + url, { method, headers: { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
-    const { value } = await r.json();
-    if (!r.ok) throw new Error(`${method} ${url}: ${value?.error} ${value?.message}`);
+    // Con http y no fetch: fetch se rinde a los 5 minutos y abrir el iPhone simulado puede tardar más.
+    const { ok, text } = await new Promise((res, rej) => {
+      const data = body && JSON.stringify(body);
+      const q = http.request(base + url, { method, headers: { 'content-type': 'application/json', ...(data && { 'content-length': Buffer.byteLength(data) }) } }, (r) => {
+        const parts = [];
+        r.on('data', (c) => parts.push(c));
+        r.on('end', () => res({ ok: r.statusCode < 300, text: Buffer.concat(parts).toString() }));
+      });
+      q.on('error', rej);
+      q.end(data);
+    });
+    const { value } = JSON.parse(text);
+    if (!ok) throw new Error(`${method} ${url}: ${value?.error} ${value?.message}`);
     return value;
   }
   const { sessionId, capabilities: caps } = await call('POST', '/session', { capabilities: { alwaysMatch: capabilities } });

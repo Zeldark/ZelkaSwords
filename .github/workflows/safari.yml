@@ -3,8 +3,6 @@
 name: Safari
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-qvnp93]
 permissions:
   contents: read
 jobs:
