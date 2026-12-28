@@ -76,11 +76,11 @@ try {
   // y se apunta cuándo llega cada toque a la página, para distinguir un tirón de un fallo del juego.
   await w.js(() => {
     window.__tirones = []; window.__toques = [];
-    let last = performance.now();
+    let last = window.__inicio = performance.now();
     (function step(now) { if (now - last > 100) __tirones.push([Math.round(now), Math.round(now - last)]); last = now; requestAnimationFrame(step); })(last);
     for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, (e) => __toques.push([k.slice(7), e.target.id || e.target.closest('[data-btn]')?.dataset.btn, Math.round(e.timeStamp), Math.round(performance.now())]), true);
   });
-  const calm = await until(() => w.js(() => performance.now() - (__tirones.at(-1)?.[0] ?? 0) > 5000), 120000);
+  const calm = await until(() => w.js(() => performance.now() - (__tirones.at(-1)?.[0] ?? __inicio) > 5000), 120000);
   info('El simulador va fluido', { calm, tirones: await w.js(() => __tirones.length) });
   await native();
   const ox = m ? +m[1] + Math.max(0, (+m[3] - page.w) / 2) : 0, oy = m ? +m[2] + Math.max(0, +m[4] - page.h) : 0;
