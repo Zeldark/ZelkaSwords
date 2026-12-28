@@ -3,7 +3,8 @@ on: { push: { branches: ['claude/project-thread-amh1xg'] } }
 permissions: { contents: read }
 jobs:
   safari:
-    runs-on: macos-15
+    strategy: { fail-fast: false, matrix: { so: [macos-15, macos-14, macos-26] } }   # el primero que quede libre
+    runs-on: ${{ matrix.so }}
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
