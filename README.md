@@ -17,7 +17,7 @@ El PC hace de servidor y de pantalla grande (conéctalo a la tele por HDMI). Los
 4. Se abre el navegador con el QR. Si Windows pregunta por el Firewall, marca **Redes privadas** y pulsa **Permitir**. Pulsa **F** para pantalla completa.
 5. Cada jugador, conectado a la **misma wifi**, escanea el QR con el móvil, elige **Nuevo personaje** (o **Continuar** si ya jugó), nombre y clase.
 6. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina. Si sois 7, marca antes **Plaza extra**.
-7. Teclas del PC: **P** pausa, **M** silencio, **F** pantalla completa.
+7. Teclas del PC: **P** pausa, **M** silencio, **F** pantalla completa, **C** calidad gráfica (automática, alta o rápida).
 
 No cierres la ventana negra mientras jugáis: es el servidor. Para terminar, ciérrala.
 
