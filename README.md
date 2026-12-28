@@ -17,7 +17,7 @@ El PC hace de servidor y de pantalla grande (conéctalo a la tele por HDMI). Los
 4. Se abre el navegador con el QR. Si Windows pregunta por el Firewall, marca **Redes privadas** y pulsa **Permitir**. Pulsa **F** para pantalla completa.
 5. Cada jugador, conectado a la **misma wifi**, escanea el QR con el móvil, elige **Nuevo personaje** (o **Continuar** si ya jugó), nombre y clase.
 6. Cuando estén todos, pulsa **Enter** en el PC. Se puede entrar a mitad de partida con el QR pequeño de la esquina. Si sois 7, marca antes **Plaza extra**.
-7. Teclas del PC: **P** pausa, **M** silencio, **F** pantalla completa.
+7. Teclas del PC: **P** pausa, **M** silencio, **F** pantalla completa, **C** calidad gráfica (automática, alta o rápida).
 
 No cierres la ventana negra mientras jugáis: es el servidor. Para terminar, ciérrala.
 
@@ -88,7 +88,8 @@ Después vuelve a arrancar `npm start` para que el QR muestre la IP nueva.
 Jugar.bat      Lanzador para Windows (doble clic)
 iniciar-mac.command  Lanzador para Mac
 server/        Servidor: Express, WebSocket, simulación a 30 Hz, persistencia
-client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR
+client-host/   Pantalla del PC: Three.js, cámara isométrica, lobby con QR. post.js es el acabado de la imagen
+               (resplandor, penumbra fuera de la sala, color por zona), quality.js decide si se quita y team.js, las fichas
 client-pad/    Mando del móvil: HTML/CSS/JS puro, joystick y botones táctiles
 shared/        Config, protocolo, combos, modelos, animaciones y contenido (jefes, oleadas, frases)
 assets/        kaykit/ (modelos 3D), audio/ (música y efectos opcionales) y ui/ (logo, iconos)

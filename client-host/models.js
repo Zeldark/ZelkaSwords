@@ -78,6 +78,51 @@ function enableShadows(root, cast = true) {
   root.traverse((o) => { if (o.isMesh) { o.castShadow = cast; o.receiveShadow = true; } });
 }
 
+// Luz de contorno: el filo de los personajes se enciende un poco para que despeguen del suelo.
+function addRim(mat, color, strength) {
+  const rim = { value: new THREE.Color(color).multiplyScalar(strength) };
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.rim = rim;
+    sh.fragmentShader = `uniform vec3 rim;\n${sh.fragmentShader}`.replace('#include <opaque_fragment>',
+      'outgoingLight += rim * pow(1.0 - clamp(normal.z, 0.0, 1.0), 2.5);\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => 'rim';
+  mat.userData.rim = true;
+  return mat;
+}
+
+// Silueta: una copia de cada malla, inflada y vista por dentro, que asoma como un borde de color
+// (el truco clásico de los dibujos). Respeta la profundidad: no se pinta por encima de nada.
+const outlineMats = new Map();
+function outlineMaterial(color, width) {
+  const key = `${color}|${width.toFixed(4)}`;
+  if (!outlineMats.has(key)) {
+    const m = new THREE.MeshBasicMaterial({ color, side: THREE.BackSide });
+    m.onBeforeCompile = (sh) => {
+      sh.uniforms.outline = { value: width };
+      sh.vertexShader = `uniform float outline;\n${sh.vertexShader}`.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\ntransformed += normalize(normal) * outline;')
+        // Un poco hacia el fondo: así solo asoma por fuera del muñeco y no entre brazos y cuerpo.
+        .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += 0.005 * gl_Position.w;');
+    };
+    m.customProgramCacheKey = () => 'outline';
+    outlineMats.set(key, m);
+  }
+  return outlineMats.get(key);
+}
+function addOutline(model, color, width) {
+  const meshes = [];
+  model.traverse((o) => { if (o.isMesh && o.visible) meshes.push(o); });
+  const mat = outlineMaterial(color, width);
+  for (const o of meshes) {
+    const hull = o.isSkinnedMesh ? new THREE.SkinnedMesh(o.geometry, mat) : new THREE.Mesh(o.geometry, mat);
+    if (o.isSkinnedMesh) hull.bind(o.skeleton, o.bindMatrix);
+    hull.position.copy(o.position); hull.quaternion.copy(o.quaternion); hull.scale.copy(o.scale);
+    hull.frustumCulled = o.frustumCulled;
+    o.parent.add(hull);
+  }
+}
+
 // Elige el aspecto de un enemigo según la zona: models.json `variants[zona][tipo]` es una lista de
 // modelos; `seed` (el id del enemigo) decide cuál, así cada uno sale siempre igual.
 // La variante hereda del tipo base lo que no defina (armas…) y su escala se multiplica.
@@ -92,6 +137,7 @@ function resolveDef(d, id, zone, seed) {
 }
 
 // Devuelve un THREE.Group con el personaje (clase de jugador o tipo de enemigo).
+// opts.outline: color de la silueta (los jugadores, el suyo).
 // opts.zone / opts.seed: para que los enemigos cambien de aspecto según la zona (ver resolveDef).
 export async function loadCharacterModel(id, opts = {}) {
   try {
@@ -141,6 +187,18 @@ export async function loadCharacterModel(id, opts = {}) {
         ghostMats.push(o.material);
       });
     }
+
+    // Filo de luz: los jugadores, de su color (con materiales propios); los enemigos, blanco y compartido.
+    if (!def.ghost) {
+      const own = new Map();
+      model.traverse((o) => {
+        if (!o.isMesh || !o.material?.isMeshStandardMaterial) return;
+        if (!opts.outline) { if (!o.material.userData.rim) { addRim(o.material, '#fff0dc', 0.35); o.material.needsUpdate = true; } return; }
+        if (!own.has(o.material)) own.set(o.material, addRim(o.material.clone(), opts.outline, 0.4));
+        o.material = own.get(o.material);
+      });
+    }
+    if (opts.outline) addOutline(model, opts.outline, 0.055 / (d.scale.character * (def.scale ?? 1)));
 
     const group = new THREE.Group();
     group.userData.ghostMats = ghostMats;
@@ -204,6 +262,14 @@ export async function loadProp(path) {
   }
 }
 
+// Letra del juego (host.css la carga) y textura de canvas con sus colores de verdad (sRGB; si no, salen lavados).
+export const GAME_FONT = '"Lilita One", system-ui, sans-serif';
+export function canvasTexture(canvas) {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 // Anillo de color bajo los pies de cada jugador.
 export function makeColorRing(hex) {
   const ring = new THREE.Mesh(
@@ -233,10 +299,11 @@ export function makePlayerRing(hex) {
 // hacia abajo. Se dibuja siempre por encima de todo para encontrarse entre la multitud.
 export function makePlayerBadge(num, name, hex) {
   const canvas = document.createElement('canvas');
-  canvas.width = 384; canvas.height = 128;
+  canvas.width = 768; canvas.height = 256;
   const ctx = canvas.getContext('2d');
+  ctx.scale(2, 2);
   const text = `J${num} ${name}`.slice(0, 16);
-  ctx.font = 'bold 44px system-ui, sans-serif';
+  ctx.font = `46px ${GAME_FONT}`;
   const w = Math.min(372, ctx.measureText(text).width + 44), x0 = (384 - w) / 2;
   // Fondo redondeado del color del jugador con borde oscuro, y flecha debajo.
   ctx.fillStyle = hex; ctx.strokeStyle = 'rgba(0,0,0,0.85)'; ctx.lineWidth = 6;
@@ -252,10 +319,10 @@ export function makePlayerBadge(num, name, hex) {
   ctx.strokeText(text, 192, 44);
   ctx.fillStyle = light ? '#111' : '#fff';
   ctx.fillText(text, 192, 44);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), depthTest: false }));
-  sprite.scale.set(3.6, 1.2, 1);
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas), depthTest: false }));
+  sprite.scale.set(3.3, 1.1, 1);
   sprite.position.y = 2.95;
-  sprite.renderOrder = 11;
+  sprite.renderOrder = 12;   // por delante de las barras de los enemigos
   return sprite;
 }
 
@@ -264,7 +331,7 @@ export function makeNameTag(text, hex) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 64;
   const ctx = canvas.getContext('2d');
-  ctx.font = 'bold 36px system-ui, sans-serif';
+  ctx.font = `38px ${GAME_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.lineWidth = 6;
@@ -273,7 +340,7 @@ export function makeNameTag(text, hex) {
   ctx.fillStyle = hex;
   ctx.fillText(text, 128, 32);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: new THREE.CanvasTexture(canvas), depthTest: false,
+    map: canvasTexture(canvas), depthTest: false,
   }));
   sprite.scale.set(3, 0.75, 1);
   sprite.position.y = 2.5;

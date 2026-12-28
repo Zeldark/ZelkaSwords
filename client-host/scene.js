@@ -4,6 +4,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
+import { createPost } from './post.js';
+import { initialQuality, nextQuality } from './quality.js';
 
 // Escala de las piezas de la mazmorra (shared/models.json).
 export const DUNGEON_SCALE = await fetch('/shared/models.json').then((r) => r.json()).then((d) => d.scale.dungeon).catch(() => 0.5);
@@ -14,6 +16,9 @@ const FOCUS_SHIFT = 1;
 
 // Renderizador (para pedir que se recalculen las sombras cuando cambia la sala).
 let R = null;
+let scenePost = null;                        // acabado de la imagen (post.js)
+const faceCamera = new THREE.Quaternion();   // giro para que un plano mire a la cámara (que nunca rota)
+const GROUND_TILE = 400 / 60;                // tamaño de la textura del terreno, en unidades del mundo
 const refreshShadows = () => { if (R) R.shadowMap.needsUpdate = true; };
 
 export function createScene(canvas) {
@@ -21,8 +26,10 @@ export function createScene(canvas) {
   R = renderer;
   // Resolución: empieza moderada y se ajusta sola según lo fluido que vaya (ver adaptQuality).
   const maxRatio = Math.min(window.devicePixelRatio, 1.5);
-  let ratio = maxRatio;
-  renderer.setPixelRatio(ratio);
+  let quality = initialQuality('auto', maxRatio);
+  renderer.setPixelRatio(quality.ratio);
+  const post = createPost(renderer);
+  scenePost = post;
   renderer.shadowMap.enabled = true;
   // Las sombras solo son de la sala (quieta): el mapa se recalcula solo cuando algo cambia.
   renderer.shadowMap.autoUpdate = false;
@@ -39,6 +46,7 @@ export function createScene(canvas) {
   // Un poco hacia el fondo (noroeste) para que se vean enteros los muros y la reja.
   camera.position.add(new THREE.Vector3(-FOCUS_SHIFT, 0, -FOCUS_SHIFT));
   camera.lookAt(-FOCUS_SHIFT, 0, -FOCUS_SHIFT);
+  faceCamera.copy(camera.quaternion);
 
   const hemi = new THREE.HemisphereLight('#ffe8d0', '#2a2030', 1.0);
   scene.add(hemi);
@@ -54,7 +62,7 @@ export function createScene(canvas) {
   // Luces de antorchas y farolillos: un número fijo, creado al principio y reutilizado sala a sala.
   // Si el número de luces cambia, three.js recompila todos los materiales (tirón al cambiar de sala).
   for (let i = 0; i < TORCH_POOL; i++) {
-    const l = new THREE.PointLight('#ffad5c', 0, 8, 1.6);
+    const l = new THREE.PointLight('#ffad5c', 0, 9, 1.6);
     l.userData = { room: null, base: 0 };
     scene.add(l);
     torchLights.push(l);
@@ -66,7 +74,7 @@ export function createScene(canvas) {
     new THREE.MeshStandardMaterial({ color: '#3b3340', map: noiseTexture(), roughness: 1 }),
   );
   ground.rotation.x = -Math.PI / 2;
-  ground.position.set(0, -0.3, -100);
+  ground.position.set(0, -0.3, 0);
   ground.receiveShadow = true;
   scene.add(ground);
   scene.userData.ground = ground;
@@ -98,6 +106,8 @@ export function createScene(canvas) {
       camera.updateProjectionMatrix();
     }
     camera.position.copy(camOffset).add(focus);
+    // El terreno acompaña a la cámara (a saltos de una baldosa de su textura, para que no se note).
+    ground.position.z = Math.round(focus.z / GROUND_TILE) * GROUND_TILE;
     // El sol (y su caja de sombras) sigue a la cámara: hay sombras en todas las salas, no solo en la primera.
     if (Math.abs(sun.target.position.z - focus.z) > 0.05 || Math.abs(sun.target.position.x - focus.x) > 0.05) {
       sun.position.set(focus.x + 10, 20, focus.z + 8);
@@ -106,21 +116,29 @@ export function createScene(canvas) {
     }
   }
 
-  // Calidad automática: si los fotogramas tardan (portátil, Mac con pantalla retina), baja la resolución;
-  // si va sobrado, la vuelve a subir. Mide medias de 2 segundos para no dar saltos.
+  // Calidad automática: si los fotogramas tardan (portátil, Mac con pantalla retina), baja la resolución
+  // y quita los efectos; si va sobrado, vuelve a subir (quality.js). Mide medias de 2 segundos para no dar saltos.
   let acc = 0, frames = 0;
   function adaptQuality(dt) {
     acc += dt; frames++;
     if (acc < 2) return;
     const avg = acc / frames;
     acc = 0; frames = 0;
-    let next = ratio;
-    if (avg > 1 / 45) next = Math.max(0.6, ratio - 0.2);
-    else if (avg < 1 / 58) next = Math.min(maxRatio, ratio + 0.1);
-    if (Math.abs(next - ratio) > 0.01) { ratio = next; renderer.setPixelRatio(ratio); }
+    setQuality(nextQuality(quality, avg, maxRatio));
+  }
+  function setQuality(next) {
+    if (Math.abs(next.ratio - quality.ratio) > 0.01) renderer.setPixelRatio(next.ratio);
+    quality = next;
+  }
+  // Modo elegido en el lobby o con la tecla C: 'auto', 'high' o 'fast'.
+  function setQualityMode(mode) { acc = 0; frames = 0; setQuality(initialQuality(mode, maxRatio)); }
+
+  function draw(time) {
+    renderer.render(scene, camera);
+    if (quality.post) post.render(camera, time);
   }
 
-  return { renderer, scene, camera, follow, adaptQuality };
+  return { renderer, scene, camera, follow, adaptQuality, setQualityMode, draw, getQuality: () => quality };
 }
 
 // Textura de "ruido" (manchas suaves) para que el terreno no sea un color plano. Se tiñe con el color.
@@ -141,7 +159,7 @@ function noiseTexture() {
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(60, 60);
+  tex.repeat.set(400 / GROUND_TILE, 400 / GROUND_TILE);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
@@ -157,7 +175,7 @@ const BIOMES = {
   dungeon: {
     floor: 'dungeon/floor_tile_large.gltf', wall: () => 'dungeon/wall.gltf', gate: 'dungeon/wall_gated.gltf',
     corner: 'dungeon/pillar.gltf', near: 'dungeon/column.gltf', lights: 'torch',
-    bg: '#141018', sky: '#ffe8d0', ground: '#2a2030', hemiI: 1.0, sun: '#ffffff', sunI: 1.6,
+    bg: '#141018', sky: '#aeb4ec', ground: '#33243a', hemiI: 1.15, sun: '#ffe2b8', sunI: 1.45,
     terrain: '#4a4048',   // roca de la montaña donde está excavada la mazmorra
     outside: ['dungeon/rubble_half.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'forest/Rock_2_C_Color1.gltf'],
     outsideScale: 0.6,
@@ -176,6 +194,8 @@ const BIOMES = {
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
       'forest/Rock_1_A_Color1.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/gravemarker_A.gltf'],
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
+    fill: 1.15,
+    grade: { shade: [0.86, 0.96, 1.2], light: [1.0, 1.02, 1.02], clouds: 0.14 },
     floorTint: '#9cc08f',   // tierra con musgo, para que no parezca baldosa gris
     clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'halloween/bone_B.gltf',
       'halloween/candle_melted.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/skull.gltf'],
@@ -205,7 +225,8 @@ const BIOMES = {
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
       'forest/Bush_2_C_Color1.gltf', 'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_A.gltf'],
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
-    floorTint: '#b6dc8e',
+    floorTint: '#c0ea84', floorBoost: 1.3,
+    grade: { shade: [0.9, 1.0, 1.06], light: [1.08, 1.04, 0.9], clouds: 0.16 },
     clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Grass_1_A_Color1.gltf',
       'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_B.gltf'],
     ambient: 'fireflies',
@@ -219,7 +240,8 @@ const BIOMES = {
     trees: ['holiday/christmas_tree.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'holiday/christmas_tree.gltf'],
     outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_B.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf'],
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
-    floorTint: '#f4f8ff',
+    floorTint: '#dcebff', floorBoost: 2.5,   // la baldosa de tierra es gris: se aclara para que parezca nieve pisada
+    grade: { shade: [0.86, 0.96, 1.16], light: [0.99, 1.0, 1.02], clouds: 0.1 },
     clutter: ['holiday/snowball_pile.gltf', 'forest/Rock_1_A_Color1.gltf', 'holiday/candycane_small.gltf'],
     ambient: 'snow',
   },
@@ -232,7 +254,7 @@ const BIOMES = {
     trees: ['medieval/building_home_A_red.gltf', 'medieval/building_home_B_red.gltf', 'forest/Tree_1_A_Color1.gltf'],
     treeScale: 3.2, treeStep: 3.4,
     outside: ['medieval/barrel.gltf', 'medieval/sack.gltf', 'forest/Bush_1_A_Color1.gltf', 'medieval/crate_A_big.gltf'],
-    floorTint: '#e6cfa6',
+    floorTint: '#ecdcc0', floorBoost: 1.15,
     clutter: ['medieval/sack.gltf', 'dungeon/coin.gltf', 'holiday/present_A_red.gltf', 'restaurant/crate_tomatoes.gltf'],
     ambient: 'fireflies',
   },
@@ -246,12 +268,12 @@ BIOMES.throne = { ...BIOMES.castle, floor: 'dungeon/floor_tile_large.gltf', floo
 BIOMES.camp = {
   floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'resource/Wood_Log_A.gltf', gate: 'halloween/fence_gate.gltf',
   corner: 'forest/Rock_1_A_Color1.gltf', near: 'forest/Rock_3_E_Color1.gltf', lights: 'lantern',
-  bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 0.55, sun: '#8090d0', sunI: 0.5,
+  bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 0.9, sun: '#8090d0', sunI: 0.9,
   terrain: '#1f3a24',
   trees: ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'forest/Tree_4_A_Color1.gltf'],
   treeStep: 1.4,
-  outside: ['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Grass_2_B_Color1.gltf'],
-  floorTint: '#d8b080',
+  outside: ['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Grass_2_B_Color1.gltf'],   // nada alto: taparía a los jugadores
+  floorTint: '#d8b080', floorBoost: 1.2,
   ambient: 'fireflies',
 };
 
@@ -261,7 +283,8 @@ const LIGHT_BY_KIND = {
   boss: { bg: '#140608', sky: '#ff9c88', sun: '#ff8a70', sunI: 0.9, hemiI: 0.6, ambient: 'embers' },
 };
 const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}),
-  ...(ROOMS[k]?.kind === 'boss' ? bossLookOf(k).light : {}) });
+  // En las salas de jefe, más relleno: el suelo es oscuro y hay que ver a los seis.
+  ...(ROOMS[k]?.kind === 'boss' ? { ...bossLookOf(k).light, fill: 1.5 } : {}) });
 export const ambientOf = (k) => ambienceOf(k).ambient;
 
 // dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
@@ -283,11 +306,13 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
   }
   setAmbience(scene, ambienceOf(current), dim);
+  setFocus(current, doorOpen);
   assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
 }
 
 // Fondo y luces de la zona, con un fundido suave al cambiar.
 const tmpColor = new THREE.Color();
+const FILL = 0.8, KEY = 1.3;   // menos luz de relleno y más de sol: los muñecos ganan volumen
 function setAmbience(scene, b, dim = 1) {
   const L = scene.userData.lights;
   if (!L) return;
@@ -295,25 +320,51 @@ function setAmbience(scene, b, dim = 1) {
   scene.background.lerp(tmpColor.set(b.bg).multiplyScalar(dim < 1 ? 0.35 : 1), k);
   L.hemi.color.lerp(tmpColor.set(b.sky), k);
   L.hemi.groundColor.lerp(tmpColor.set(b.ground), k);
-  L.hemi.intensity += (b.hemiI * dim - L.hemi.intensity) * k;
+  L.hemi.intensity += (b.hemiI * (b.fill ?? FILL) * dim - L.hemi.intensity) * k;
   L.sun.color.lerp(tmpColor.set(b.sun), k);
-  L.sun.intensity += (b.sunI * dim - L.sun.intensity) * k;
+  L.sun.intensity += (b.sunI * KEY * dim - L.sun.intensity) * k;
   scene.userData.ground?.material.color.lerp(tmpColor.set(b.terrain), k);
 }
+
+// Le dice al acabado qué salas van iluminadas (la actual y, con la reja abierta, la siguiente) y el tono de la zona.
+const litRooms = new Map();   // sala -> 0..1, con fundido
+const tmpVec = new THREE.Vector3();
+function setFocus(current, doorOpen) {
+  const U = scenePost?.uniforms;
+  if (!U) return;
+  for (let i = 0; i < 3; i++) {
+    const k = current - 1 + i;
+    const want = k === current || (k === current + 1 && doorOpen) ? 1 : 0;
+    const now = (litRooms.get(k) ?? 0) + (want - (litRooms.get(k) ?? 0)) * 0.06;
+    litRooms.set(k, now);
+    const exists = k >= 0 && k < ROOMS.length;
+    const { width, depth } = exists ? roomDims(k) : { width: 0, depth: 0 };
+    U.rooms.value[i].set(0, roomCenterZ(k), width / 2, depth / 2);
+    U.roomInfo.value[i].set(exists ? now : 0, ROOMS[k]?.kind === 'boss' ? 1 : 0);
+  }
+  for (const k of litRooms.keys()) if (Math.abs(k - current) > 1) litRooms.delete(k);
+  const look = ambienceOf(current).grade ?? GRADE;
+  U.shade.value.lerp(tmpVec.fromArray(look.shade), 0.05);
+  U.light.value.lerp(tmpVec.fromArray(look.light), 0.05);
+  U.clouds.value += ((look.clouds ?? 0) - U.clouds.value) * 0.05;
+}
+// Tono por defecto: sombras algo azuladas y luces algo cálidas. Cada zona puede traer el suyo (`grade`);
+// `clouds`: cuánto se notan las sombras que pasan por el suelo.
+const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
 // Material teñido compartido por color (se crea una vez por color y material original).
 const tinted = new Map();
-function tintMaterial(m, color) {
-  const key = m.uuid + color;
-  if (!tinted.has(key)) { const c = m.clone(); c.color.multiply(new THREE.Color(color)); tinted.set(key, c); }
+function tintMaterial(m, color, boost = 1) {
+  const key = m.uuid + color + boost;
+  if (!tinted.has(key)) { const c = m.clone(); c.color.multiply(new THREE.Color(color)).multiplyScalar(boost); tinted.set(key, c); }
   return tinted.get(key);
 }
 
-async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null } = {}) {
+async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null, boost = 1 } = {}) {
   const obj = await loadProp(file);
   if (!obj) return null;
-  if (tint) obj.traverse((o) => { if (o.isMesh) o.material = tintMaterial(o.material, tint); });
+  if (tint) obj.traverse((o) => { if (o.isMesh) o.material = tintMaterial(o.material, tint, boost); });
   obj.scale.setScalar(DUNGEON_SCALE * scale);
   obj.position.set(x, y, z);
   obj.rotation.y = (rot * Math.PI) / 180;
@@ -321,17 +372,72 @@ async function place(room, file, x, z, { rot = 0, y = 0, scale = 1, tint = null 
   return obj;
 }
 
-// Llama hecha a mano (dos conos que brillan): para hogueras y braseros. Se anima en updateTorches.
-const FLAME_MATS = {
-  outer: new THREE.MeshBasicMaterial({ color: '#ff6a18', transparent: true, opacity: 0.9 }),
-  inner: new THREE.MeshBasicMaterial({ color: '#ffe070' }),
-};
-const FLAME_GEO = { outer: new THREE.ConeGeometry(0.5, 1.4, 7), inner: new THREE.ConeGeometry(0.28, 0.9, 6) };
-function makeFlame(room, x, y, z, s = 1) {
+// Llama hecha a mano (un plano que mira a la cámara): para hogueras y braseros. Se anima en updateTorches.
+const fxTime = { value: 0 };   // reloj de llamas y fosos (updateTorches)
+const NOISE = `
+  float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p) {
+    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
+  }`;
+const FLAME_GEO = new THREE.PlaneGeometry(1.7, 2.3).translate(0, 0.8, 0);
+// Llama de dibujos: tres franjas de color con el borde que ondula hacia arriba.
+const flameMats = new Map();   // un material por pareja de colores (cada jefe tiene su fuego)
+function flameMatFor([outer, inner]) {
+  const key = outer + inner;
+  if (!flameMats.has(key)) {
+    flameMats.set(key, new THREE.ShaderMaterial({
+      uniforms: { time: fxTime, outer: { value: new THREE.Color(outer) }, inner: { value: new THREE.Color(inner) } },
+      vertexShader: `varying vec2 vUv; varying float vSeed;
+        void main() { vUv = uv; vSeed = modelMatrix[3].x * 1.7 + modelMatrix[3].z; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+      fragmentShader: `uniform float time; uniform vec3 outer, inner; varying vec2 vUv; varying float vSeed; ${NOISE}
+        void main() {
+          float y = vUv.y;
+          float x = (vUv.x - 0.5) * 2.0 + (noise(vec2(vSeed, y * 2.5 - time * 2.2)) - 0.5) * y * 0.9;
+          float wide = 0.62 * sqrt(max(0.0, min(1.0, y * 5.0))) * (1.0 - y);
+          float f = wide - abs(x) + (noise(vec2(x * 4.0 + vSeed, y * 4.0 - time * 3.2)) - 0.45) * 0.42 * smoothstep(0.05, 0.5, y) * (1.0 - y);
+          float a = smoothstep(0.0, 0.03, f);
+          if (a < 0.02) discard;
+          vec3 c = mix(outer, mix(outer, inner, 0.55), smoothstep(0.12, 0.15, f));
+          c = mix(c, inner, smoothstep(0.27, 0.3, f));
+          gl_FragColor = vec4(c, a);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false,
+    }));
+  }
+  return flameMats.get(key);
+}
+// Foso de las salas de jefe: el color del jefe con vetas brillantes que fluyen y orillas encendidas.
+function moatMaterial(color, glow, r0, r1) {
+  return new THREE.ShaderMaterial({
+    uniforms: { time: fxTime, base: { value: new THREE.Color(color) }, glow: { value: new THREE.Color(glow) }, r0: { value: r0 }, r1: { value: r1 } },
+    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: `uniform float time, r0, r1; uniform vec3 base, glow; varying vec2 vP; ${NOISE}
+      void main() {
+        float r = length(vP), k = (r - r0) / (r1 - r0);
+        vec2 q = vP * 0.55 + vec2(noise(vP * 0.7 + time * 0.12), noise(vP * 0.7 + 9.0 - time * 0.1)) * 1.6;
+        float n = noise(q + time * 0.1) * 0.6 + noise(q * 2.3 - time * 0.16) * 0.4;
+        float vein = 1.0 - smoothstep(0.02, 0.1, abs(n - 0.5));
+        vec3 c = base * mix(0.35, 1.0, smoothstep(0.3, 0.62, n));
+        c = mix(c, glow, vein * 0.8);
+        c = mix(c, glow, (1.0 - smoothstep(0.1, 0.22 + n * 0.08, k)) * 0.65);   // orilla de dentro
+        c *= 1.0 - smoothstep(0.75, 1.0, k) * 0.7;                              // se apaga hacia fuera
+        gl_FragColor = vec4(c, 1.0);
+        #include <colorspace_fragment>
+      }`,
+  });
+}
+// Una muestra de cada uno, para compilarlos al abrir la pantalla y no en mitad de la partida (main.js).
+export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18', '#ffe070'])),
+  new THREE.Mesh(new THREE.RingGeometry(1, 2, 8), moatMaterial('#ff4a0c', '#ffb030', 1, 2))];
+
+function makeFlame(room, x, y, z, s = 1, colors = ['#ff6a18', '#ffe070']) {
   const g = new THREE.Group();
-  const o = new THREE.Mesh(FLAME_GEO.outer, FLAME_MATS.outer); o.position.y = 0.7;
-  const n = new THREE.Mesh(FLAME_GEO.inner, FLAME_MATS.inner); n.position.y = 0.48;
-  g.add(o, n);
+  const m = new THREE.Mesh(FLAME_GEO, flameMatFor(colors));
+  m.quaternion.copy(faceCamera);
+  m.renderOrder = 4;
+  g.add(m);
   g.position.set(x, y, z);
   g.userData = { noMerge: true, s };
   g.scale.setScalar(s);
@@ -348,9 +454,9 @@ let runeFlareUntil = 0;
 export function flareRunes(s) { runeFlareUntil = performance.now() + s * 1000; }
 
 export function updateTorches(time) {
+  fxTime.value = time;
   const flare = Math.max(0, (runeFlareUntil - performance.now()) / 1000);
   for (const room of rooms.values()) {
-    for (const m of room.lava ?? []) m.opacity = 0.35 + Math.sin(time * 2.2) * 0.15 + Math.sin(time * 5.3) * 0.08;
     for (const m of room.runes ?? []) m.opacity = Math.min(1, 0.35 + Math.sin(time * 1.6) * 0.15 + (flare > 0 ? 0.5 + Math.sin(time * 18) * 0.15 : 0));
   }
   // Llamas de hogueras y braseros: bailan un poco (no se juntan con el resto de la sala).
@@ -358,7 +464,6 @@ export function updateTorches(time) {
     for (const [i, f] of (room.flames ?? []).entries()) {
       const k = 1 + Math.sin(time * 11 + i * 2.3) * 0.12 + Math.sin(time * 27 + i) * 0.06;
       f.scale.set(f.userData.s * (2 - k) * 0.9 + f.userData.s * 0.1, f.userData.s * k, f.userData.s * (2 - k) * 0.9 + f.userData.s * 0.1);
-      f.rotation.y = time * 1.5 + i;
     }
   }
   for (const [i, l] of torchLights.entries()) {
@@ -370,7 +475,7 @@ export function updateTorches(time) {
 
 // Coge una luz libre de la reserva; si no queda, la antorcha va sin luz.
 // Las antorchas se apuntan en la sala; assignLights reparte la reserva dando prioridad a la sala actual.
-function addTorchLight(room, x, y, z, color = '#ffad5c', base = 6) {
+function addTorchLight(room, x, y, z, color = '#ffad5c', base = 9) {
   (room.torches ??= []).push({ x, y, z: room.group.position.z + z, color, base });
 }
 let lastAssigned = '';
@@ -434,7 +539,7 @@ async function buildRoom(room, k) {
       }
       if (B.floorChecker && (Math.round((x + halfW) / tile) + Math.round((z + halfD) / tile)) % 2) file = B.floorChecker;
       else if (B.floorAlt && edge && rand() < 0.35) file = B.floorAlt[Math.floor(rand() * B.floorAlt.length)];
-      P(file, x, z, { rot: Math.floor(rand() * 4) * 90, tint: B.floorTint });
+      P(file, x, z, { rot: Math.floor(rand() * 4) * 90, tint: B.floorTint, boost: B.floorBoost });
     }
   }
   // Cachivaches por el suelo, lejos del centro para que no despisten en la pelea.
@@ -633,23 +738,10 @@ const BOSS_LOOKS = [
     tower: 'dungeon/pillar_decorated.gltf', towerTint: '#c8b080', towerScale: 2.8, flame: ['#ffd040', '#fffbe0'], spikeTint: '#1a1020',
     rune: '#ffe680', edge: ['holiday/bell_decorated.gltf', 'dungeon/coin_stack_medium.gltf', ...BONES],
     extra: ['dungeon/chest_gold.gltf', 'dungeon/sword_shield_gold.gltf', 'holiday/christmas_tree_decorated.gltf'],
-    light: { bg: '#06040c', sky: '#ffe8b0', sun: '#ffd890', sunI: 0.9, hemiI: 0.55, ambient: 'gold' },
+    light: { terrain: '#241c38', bg: '#06040c', sky: '#ffe8b0', sun: '#ffd890', sunI: 0.9, hemiI: 0.55, ambient: 'gold' },
   },
 ];
 const bossLookOf = (k) => BOSS_LOOKS[Math.min(ROOMS[k]?.act ?? 0, BOSS_LOOKS.length - 1)];
-
-// Materiales de llama por color (cada jefe tiene su fuego).
-const flameMats = new Map();
-function flameMatsFor([outer, inner]) {
-  const key = outer + inner;
-  if (!flameMats.has(key)) {
-    flameMats.set(key, {
-      outer: new THREE.MeshBasicMaterial({ color: outer, transparent: true, opacity: 0.9 }),
-      inner: new THREE.MeshBasicMaterial({ color: inner }),
-    });
-  }
-  return flameMats.get(key);
-}
 
 async function buildBossRoom(room, k) {
   const L = bossLookOf(k);
@@ -665,11 +757,8 @@ async function buildBossRoom(room, k) {
   const flat = (geo, mat, y) => { const m = new THREE.Mesh(geo, mat); m.rotation.x = -Math.PI / 2; m.position.y = y; return add(m); };
   const pick = (list) => list[Math.floor(rand() * list.length)];
 
-  // Foso alrededor (lava, ciénaga, magia, agua helada…): brilla y late (room.lava se anima en updateTorches).
-  flat(new THREE.RingGeometry(R - 0.5, R + 2.8, 72), new THREE.MeshBasicMaterial({ color: L.moat }), -0.04);
-  const glow = new THREE.MeshBasicMaterial({ color: L.glow, transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
-  flat(new THREE.RingGeometry(R + 0.2, R + 1.6, 72), glow, -0.03).userData.noMerge = true;
-  (room.lava ??= []).push(glow);
+  // Foso alrededor (lava, ciénaga, magia, agua helada…): brilla y fluye (moatMaterial).
+  flat(new THREE.RingGeometry(R - 0.5, R + 2.8, 72), moatMaterial(L.moat, L.glow, R, R + 2.8), -0.04).userData.noMerge = true;
   // Suelo: disco y baldosas en tablero (o pista de baile de colores en la verbena).
   flat(new THREE.CircleGeometry(R + 0.05, 72), new THREE.MeshStandardMaterial({ color: L.disc, roughness: 0.95 }), 0.0);
   for (let x = -R + tile / 2; x < R; x += tile) {
@@ -708,16 +797,13 @@ async function buildBossRoom(room, k) {
     P('halloween/post_skull.gltf', x, R + 0.6, { scale: 1.3 });
   }
   // Torres con fuego del color del jefe, al otro lado del foso (6 luces como mucho).
-  const mats = flameMatsFor(L.flame);
   for (const deg of [-150, -110, -70, -30, 180, 0]) {
     const a = (deg * Math.PI) / 180, r = R + 3.6;
     const x = Math.cos(a) * r, z = Math.sin(a) * r;
     jobs.push(place(room, L.tower, x, z, { scale: L.towerScale ?? 2.4, tint: L.towerTint }).then((o) => {
       if (!o) return;
       const top = new THREE.Box3().setFromObject(o).max.y;
-      const f = makeFlame(room, x, top, z, 1.5);
-      f.children[0].material = mats.outer;
-      f.children[1].material = mats.inner;
+      makeFlame(room, x, top, z, 1.5, L.flame);
       addTorchLight(room, x, top + 1, z, L.flame[0], 8);
     }));
   }
