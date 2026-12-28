@@ -10,6 +10,10 @@ permissions:
 jobs:
   tele:
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix:
+        jefes: ['', '1 2 3 4', '5 6 7']   # vacío: lobby, intro, combate y pausa
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -19,10 +23,10 @@ jobs:
       - run: |
           sw_vers; sudo safaridriver --enable
           system_profiler SPAudioDataType SPDisplaysDataType || true
-      - run: node scripts/safari/tele.mjs
+      - run: node scripts/safari/tele.mjs ${{ matrix.jefes }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: tele, path: safari-out }
+        with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
   iphone:
     runs-on: macos-15
     timeout-minutes: 40

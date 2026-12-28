@@ -1,9 +1,12 @@
 // Prueba de la pantalla de la tele en el Safari de verdad de un Mac (safaridriver).
 // Uso (en un Mac): sudo safaridriver --enable && npm ci && node scripts/safari/tele.mjs
+// Con argumentos solo prueba esos jefes (p. ej. `tele.mjs 1 2 3`); sin ellos, lobby, intro, combate y pausa.
 // Deja capturas y resultados en safari-out/. Lo lanza .github/workflows/safari.yml.
 import { spawn } from 'node:child_process';
 import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep } from './comun.mjs';
 
+const acts = process.argv.slice(2).map(Number);
+const name = acts.length ? `tele-jefes-${acts.join('')}` : 'tele';
 const ESC = '\uE00C', DRIVER = 4444, PROXY = 4000;
 const game = await startGame();
 await startSpyProxy(PROXY);
@@ -51,27 +54,31 @@ try {
   info('Audio en el lobby', await spy());
   await w.click('#start-btn');
   check('El botón A JUGAR empieza la partida', await until(() => obs.lobby?.state === 'playing', 4000));
-  // Intro: las cuatro tarjetas van al ritmo de la voz.
-  await sleep(4000);
-  await w.shot('tele-2-intro');
-  const cards = [];
-  await until(async () => {
-    const c = await w.js(() => (document.getElementById('intro').classList.contains('hidden') ? null : document.getElementById('intro-text').textContent));
-    if (c && cards.at(-1)?.c !== c) cards.push({ c, at: Date.now() });
-    return !c;
-  }, 60000);
-  const secs = cards.slice(1).map((c, i) => +((c.at - cards[i].at) / 1000).toFixed(1));
-  check('La intro va al ritmo de la voz (nadie se la salta)', cards.length === 4 && secs.every((s) => s > 2.5), secs);
-  await until(() => obs.snap?.phase === 'fighting', 20000);
+  if (!acts.length) {
+    // Intro: las cuatro tarjetas van al ritmo de la voz.
+    await sleep(4000);
+    await w.shot('tele-2-intro');
+    const cards = [];
+    await until(async () => {
+      const c = await w.js(() => (document.getElementById('intro').classList.contains('hidden') ? null : document.getElementById('intro-text').textContent));
+      if (c && cards.at(-1)?.c !== c) cards.push({ c, at: Date.now() });
+      return !c;
+    }, 60000);
+    const secs = cards.slice(1).map((c, i) => +((c.at - cards[i].at) / 1000).toFixed(1));
+    check('La intro va al ritmo de la voz (nadie se la salta)', cards.length === 4 && secs.every((s) => s > 2.5), secs);
+    await until(() => obs.snap?.phase === 'fighting', 20000);
+  }
   await sleep(2000);
   await w.key('g');
-  await w.key('b'); await w.key('b'); await w.key('b');
-  await sleep(3000);
-  await w.shot('tele-3-combate');
-  info('Fluidez en combate', await fps(6));
+  for (let i = 0; i < 4; i++) await w.key('b');   // 2 mandos falsos + 4 bots = 6, como en la fiesta
+  if (!acts.length) {
+    await sleep(3000);
+    await w.shot('tele-3-combate');
+    info('Fluidez en combate', await fps(6));
 
+  }
   // Un salto por cada acto y su jefe.
-  for (const act of [1, 2, 3, 4, 5, 6, 7]) {
+  for (const act of acts) {
     await w.key(String(act));
     await sleep(2500);
     if (act < 7) await w.key('j');
@@ -81,26 +88,26 @@ try {
     await w.shot(`tele-4-jefe-${act}`);
     info(`Fluidez con el jefe ${act}`, await fps(4));
   }
-  await w.key('1');
-  await sleep(1500);
-  await w.key('h');
-  await sleep(5000);
-  await w.shot('tele-5-hoguera');
+  if (!acts.length) {
+    await w.key('h');
+    await sleep(5000);
+    await w.shot('tele-5-hoguera');
 
-  // Pausa y pantalla completa.
-  await w.key('p');
-  check('P pone la pausa', await until(() => obs.snap?.paused, 3000));
-  await w.shot('tele-6-pausa');
-  await w.key(ESC);
-  check('Esc quita la pausa', await until(() => !obs.snap?.paused, 3000));
-  await w.key('f');
-  await sleep(2500);
-  const full = () => w.js(() => !!(document.fullscreenElement ?? document.webkitFullscreenElement));
-  check('F pone pantalla completa', await full());
-  await w.key('p');
-  check('En pantalla completa el teclado sigue funcionando', await until(() => obs.snap?.paused, 3000));
-  await w.key('p');
-  await w.key('f');
+    // Pausa y pantalla completa.
+    await w.key('p');
+    check('P pone la pausa', await until(() => obs.snap?.paused, 3000));
+    await w.shot('tele-6-pausa');
+    await w.key(ESC);
+    check('Esc quita la pausa', await until(() => !obs.snap?.paused, 3000));
+    await w.key('f');
+    await sleep(2500);
+    const full = () => w.js(() => !!(document.fullscreenElement ?? document.webkitFullscreenElement));
+    check('F pone pantalla completa', await full());
+    await w.key('p');
+    check('En pantalla completa el teclado sigue funcionando', await until(() => obs.snap?.paused, 3000));
+    await w.key('p');
+    await w.key('f');
+  }
 
   // Audio de toda la sesión.
   const s = await spy();
@@ -118,7 +125,7 @@ try {
   await w.shot('tele-error').catch(() => {});
   check('La prueba llega hasta el final', false, String(e));
 } finally {
-  code = finish('tele.json') || code;
+  code = finish(`${name}.json`) || code;
   await w.quit();
   driver.kill(); game.kill();
 }
