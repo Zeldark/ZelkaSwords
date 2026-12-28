@@ -146,7 +146,8 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 .mate.down img, .mate.off img { filter: grayscale(1) brightness(0.7); }
 .mate.down .mate-fill { background: #7dff8a; }
 .mate.down b, .mate.off b, .mate.down i, .mate.off i { display: none; }
-.mate.down em, .mate.off em { display: block; grid-column: 2 / 4; grid-row: 1; font: 400 0.95vw var(--display); color: #ff9c8c; white-space: nowrap; }
+.mate.down em, .mate.off em { display: block; grid-column: 2 / 4; grid-row: 1; font: 400 0.95vw var(--display); color: #ff9c8c; white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis; }
 .mate.off { opacity: 0.55; }
 body.cinema #team, body.cinema #hud, body.cinema #corner-join { opacity: 0; }
 #team, #hud, #corner-join { transition: opacity 0.3s; }

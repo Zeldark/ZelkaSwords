@@ -79,7 +79,7 @@ function outlineMaterial(color, width) {
       sh.vertexShader = `uniform float outline;\n${sh.vertexShader}`.replace('#include <begin_vertex>',
         '#include <begin_vertex>\ntransformed += normalize(normal) * outline;')
         // Un poco hacia el fondo: así solo asoma por fuera del muñeco y no entre brazos y cuerpo.
-        .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += 0.008 * gl_Position.w;');
+        .replace('#include <project_vertex>', '#include <project_vertex>\ngl_Position.z += 0.005 * gl_Position.w;');
     };
     m.customProgramCacheKey = () => 'outline';
     outlineMats.set(key, m);

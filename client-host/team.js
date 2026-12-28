@@ -29,7 +29,7 @@ function makeCard(p) {
     const state = !q.connected ? 'off' : q.down ? 'down' : hp <= 30 ? 'low' : '';
     put('state', state, (v) => {
       el.className = `mate ${v}`;
-      note.textContent = v === 'off' ? 'Sin conexión' : v === 'down' ? '¡Caído! Levantadlo' : '';
+      note.textContent = v === 'off' ? `${q.name}: sin conexión` : v === 'down' ? `¡Levantad a ${q.name}!` : '';
     });
   };
   return { el, set };
