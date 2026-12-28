@@ -3,10 +3,16 @@
 name: Safari
 on:
   workflow_dispatch:
+    inputs:
+      prueba:
+        description: Qué probar
+        type: choice
+        options: [todo, tele, audio, iphone]
 permissions:
   contents: read
 jobs:
   tele:
+    if: contains(fromJSON('["todo", "tele"]'), inputs.prueba)
     runs-on: macos-15
     strategy:
       fail-fast: false
@@ -28,6 +34,7 @@ jobs:
         if: always()
         with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
   audio:
+    if: contains(fromJSON('["todo", "audio"]'), inputs.prueba)
     runs-on: macos-15
     timeout-minutes: 10
     steps:
@@ -41,6 +48,7 @@ jobs:
       - run: scripts/safari/capturas-al-log.sh
         if: always()
   iphone:
+    if: contains(fromJSON('["todo", "iphone"]'), inputs.prueba)
     runs-on: macos-15
     timeout-minutes: 40
     steps:
