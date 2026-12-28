@@ -24,9 +24,22 @@ jobs:
           sw_vers; sudo safaridriver --enable
           system_profiler SPAudioDataType SPDisplaysDataType || true
       - run: node scripts/safari/tele.mjs ${{ matrix.jefes }}
+      - run: scripts/safari/capturas-al-log.sh
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
+  audio:
+    runs-on: macos-15
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: node scripts/safari/audio.mjs
+      - run: scripts/safari/capturas-al-log.sh
+        if: always()
   iphone:
     runs-on: macos-15
     timeout-minutes: 40
@@ -51,6 +64,8 @@ jobs:
           appium --log appium.log --log-level info > /dev/null 2>&1 &
           sleep 10
           node scripts/safari/iphone.mjs
+      - run: scripts/safari/capturas-al-log.sh
+        if: always()
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -42,7 +42,7 @@ export async function startGame(port = 3000) {
 // ---------- Proxy espía ----------
 // Se ejecuta en la página antes que el juego. Solo mira: no cambia lo que hace el navegador.
 function spy() {
-  const S = window.__spy = { errors: [], media: [], ctx: [], decoded: 0, decodeErrors: [], started: 0, keys: [] };
+  const S = window.__spy = { errors: [], media: [], ctx: [], decoded: 0, decodeErrors: [], started: 0, loops: 0, voices: 0 };
   const err = (m) => { if (S.errors.length < 50) S.errors.push(String(m).slice(0, 400)); };
   addEventListener('error', (e) => err(e.message ? `${e.message} @${e.filename}:${e.lineno}` : `no carga: ${e.target?.src ?? e.target?.href}`), true);
   addEventListener('unhandledrejection', (e) => err(`promesa: ${e.reason?.stack ?? e.reason}`));
@@ -66,12 +66,28 @@ function spy() {
       return p;
     };
     const st = AudioBufferSourceNode.prototype.start;
-    AudioBufferSourceNode.prototype.start = function (...a) { S.started++; return st.apply(this, a); };
+    AudioBufferSourceNode.prototype.start = function (...a) {
+      S.started++;
+      if (this.loop) S.loops++;                              // música
+      else if (this.buffer?.duration > 2.5) S.voices++;      // frase del narrador o de un jefe
+      return st.apply(this, a);
+    };
+  }
+  // Con ?control (audio.mjs): intenta sonar sin permiso y manda este registro al proxy cada medio segundo.
+  if (location.search === '?control') {
+    new Audio('/assets/audio/sfx-hit.mp3').play().catch(() => {});
+    setInterval(() => fetch('/__spy', { method: 'POST', body: JSON.stringify({ ...S, ctx: S.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }) }), 500);
   }
 }
 
 export async function startSpyProxy(port, target = 3000, host = '0.0.0.0') {
   const srv = http.createServer((req, res) => {
+    if (req.url === '/__spy') {
+      let body = '';
+      req.on('data', (c) => { body += c; });
+      req.on('end', () => { srv.report = JSON.parse(body); res.end(); });
+      return;
+    }
     const up = http.request({ port: target, host: '127.0.0.1', path: req.url, method: req.method, headers: { ...req.headers, 'accept-encoding': 'identity' } }, (r) => {
       if (!/text\/html/.test(r.headers['content-type'] ?? '')) { res.writeHead(r.statusCode, r.headers); r.pipe(res); return; }
       const parts = [];
