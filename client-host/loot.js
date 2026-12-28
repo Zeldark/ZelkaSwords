@@ -1,6 +1,7 @@
 // Botín en el suelo (monedas, pociones, potenciadores) y cajas/barriles que se rompen.
 // El servidor manda las listas en cada snapshot; aquí solo se dibujan.
 import * as THREE from 'three';
+import { canvasTexture, LIENZO } from './lienzo.js';
 import { loadProp } from './models.js';
 import { DUNGEON_SCALE } from './scene.js';
 
@@ -30,11 +31,11 @@ function icon(emoji) {
   if (!iconTex.has(emoji)) {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', LIENZO);
     g.font = '48px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(emoji, 32, 36);
-    iconTex.set(emoji, new THREE.CanvasTexture(c));
+    iconTex.set(emoji, canvasTexture(c));
   }
   return iconTex.get(emoji);
 }
@@ -45,13 +46,13 @@ const heartMat = new THREE.MeshBasicMaterial({ color: '#5dff7a' });
 const glowTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', LIENZO);
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, 'rgba(255,255,255,0.9)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  return canvasTexture(c);
 })();
 const heartGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#5dff7a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 

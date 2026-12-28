@@ -2,6 +2,7 @@
 // El resto del juego solo usa loadCharacterModel(id): recibe un THREE.Group con
 // userData.mixer y userData.play(accion). Si un modelo no carga, se usa una cápsula.
 import * as THREE from 'three';
+import { canvasTexture, LIENZO, isSafari } from './lienzo.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CLASSES, PLAYER } from '/shared/config.js';
@@ -10,7 +11,6 @@ const BASE = '/assets/kaykit/';
 const loader = new GLTFLoader();
 // GLTFLoader descodifica con ImageBitmap. En los Macs virtuales de prueba, Safari sube esas imágenes
 // en negro y las normales no, así que en Safari se cargan como <img>.
-const isSafari = /^((?!chrom|android).)*safari/i.test(navigator.userAgent);
 const imageLoader = isSafari ? new THREE.TextureLoader() : null;
 // Muchos modelos usan la misma imagen (las piezas de un pack, los esqueletos chibi…), pero GLTFLoader
 // crea una textura por modelo. Aquí se comparte: una sola copia por imagen en la memoria de la gráfica.
@@ -262,13 +262,8 @@ export async function loadProp(path) {
   }
 }
 
-// Letra del juego (host.css la carga) y textura de canvas con sus colores de verdad (sRGB; si no, salen lavados).
+// Letra del juego (host.css la carga).
 export const GAME_FONT = '"Lilita One", system-ui, sans-serif';
-export function canvasTexture(canvas) {
-  const t = new THREE.CanvasTexture(canvas);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 // Anillo de color bajo los pies de cada jugador.
 export function makeColorRing(hex) {
@@ -300,7 +295,7 @@ export function makePlayerRing(hex) {
 export function makePlayerBadge(num, name, hex) {
   const canvas = document.createElement('canvas');
   canvas.width = 768; canvas.height = 256;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', LIENZO);
   ctx.scale(2, 2);
   const text = `J${num} ${name}`.slice(0, 16);
   ctx.font = `46px ${GAME_FONT}`;
@@ -319,7 +314,7 @@ export function makePlayerBadge(num, name, hex) {
   ctx.strokeText(text, 192, 44);
   ctx.fillStyle = light ? '#111' : '#fff';
   ctx.fillText(text, 192, 44);
-  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas), depthTest: false }));
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTexture(canvas, true), depthTest: false }));
   sprite.scale.set(3.3, 1.1, 1);
   sprite.position.y = 2.95;
   sprite.renderOrder = 12;   // por delante de las barras de los enemigos
@@ -330,7 +325,7 @@ export function makePlayerBadge(num, name, hex) {
 export function makeNameTag(text, hex) {
   const canvas = document.createElement('canvas');
   canvas.width = 256; canvas.height = 64;
-  const ctx = canvas.getContext('2d');
+  const ctx = canvas.getContext('2d', LIENZO);
   ctx.font = `38px ${GAME_FONT}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -340,7 +335,7 @@ export function makeNameTag(text, hex) {
   ctx.fillStyle = hex;
   ctx.fillText(text, 128, 32);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({
-    map: canvasTexture(canvas), depthTest: false,
+    map: canvasTexture(canvas, true), depthTest: false,
   }));
   sprite.scale.set(3, 0.75, 1);
   sprite.position.y = 2.5;

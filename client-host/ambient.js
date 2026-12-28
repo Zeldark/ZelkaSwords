@@ -2,6 +2,7 @@
 // Mazmorra: polvo que flota; cementerio: luciérnagas que parpadean; castillo: nieve cayendo.
 // Un solo THREE.Points (un único shader) que cambia de aspecto según la zona.
 import * as THREE from 'three';
+import { canvasTexture, LIENZO } from './lienzo.js';
 
 const COUNT = 260;
 const BOX = { x: 30, y: 7, z: 22 };   // caja alrededor del centro de la sala
@@ -25,14 +26,14 @@ let points, mat, pos, seeds, look = null, center = new THREE.Vector3();
 function dotTexture() {
   const c = document.createElement('canvas');
   c.width = c.height = 32;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', LIENZO);
   const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
   grad.addColorStop(0, 'rgba(255,255,255,1)');
   grad.addColorStop(0.4, 'rgba(255,255,255,0.6)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 32, 32);
-  return new THREE.CanvasTexture(c);
+  return canvasTexture(c);
 }
 
 export function initAmbient(scene) {

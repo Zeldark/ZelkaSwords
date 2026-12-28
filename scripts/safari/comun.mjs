@@ -232,6 +232,13 @@ export async function imageControl(w) {
     out.imageBitmap = read(bmp.width, bmp.height, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, bmp));
     const raw = new Uint8Array(64 * 64 * 4).map((_, i) => i % 251);
     out.bytes = read(64, 64, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 64, 64, 0, g.RGBA, g.UNSIGNED_BYTE, raw));
+    for (const [name, opt] of [['canvas', undefined], ['canvasEnMemoria', { willReadFrequently: true }]]) {
+      const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d', opt);
+      for (let i = 0; i < 64; i++) { x.fillStyle = 'rgb(' + i * 4 + ',90,200)'; x.fillRect(i, 0, 1, 64); }
+      out[name] = read(64, 64, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, c));
+      if (opt) { const px = new Uint8Array(x.getImageData(0, 0, 64, 64).data.buffer);
+        out[name + 'Leido'] = read(64, 64, () => g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, 64, 64, 0, g.RGBA, g.UNSIGNED_BYTE, px)); }
+    }
     done(out);
   })().catch((e) => done(String(e)));` });
 }
