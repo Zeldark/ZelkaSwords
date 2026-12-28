@@ -1,0 +1,20 @@
+name: Aspecto en Safari (temporal)
+on: { push: { branches: [claude/project-thread-9yn2zf] } }
+concurrency: { group: aspecto, cancel-in-progress: true }
+permissions: { contents: read }
+jobs:
+  tele:
+    runs-on: macos-15
+    timeout-minutes: 15
+    strategy: { fail-fast: false, matrix: { que: [nuevo, viejo] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: git fetch origin main && git checkout FETCH_HEAD -- client-host
+        if: matrix.que == 'viejo'
+      - run: sudo safaridriver --enable
+      - run: node scripts/safari/aspecto.mjs 1
+      - run: scripts/safari/capturas-al-log.sh
+        if: always()
