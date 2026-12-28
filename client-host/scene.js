@@ -1,6 +1,7 @@
 // Escena 3D: cámara isométrica ortográfica, luz y sala de mazmorra provisional.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
+import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
@@ -301,7 +302,8 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
     }
   }
   for (const [k, room] of rooms) {
-    if (k < current - 1) { scene.remove(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
+    // También las de delante que sobran al volver atrás (reintentar, partida nueva).
+    if (k < current - 1 || k > current + 1) { room.gone = true; discard(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
     // Reja de la sala actual: abierta cuando se limpia (las salas ya pasadas, siempre abiertas).
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
@@ -381,7 +383,7 @@ const NOISE = `
     vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
   }`;
-const FLAME_GEO = new THREE.PlaneGeometry(1.7, 2.3).translate(0, 0.8, 0);
+const FLAME_GEO = share(new THREE.PlaneGeometry(1.7, 2.3).translate(0, 0.8, 0));
 // Llama de dibujos: tres franjas de color con el borde que ondula hacia arriba.
 const flameMats = new Map();   // un material por pareja de colores (cada jefe tiene su fuego)
 function flameMatFor([outer, inner]) {
@@ -863,6 +865,7 @@ async function buildBossRoom(room, k) {
 // Junta todas las piezas quietas de la sala en unas pocas mallas (una por material):
 // de ~800 llamadas de dibujo a unas decenas. La reja queda aparte porque se abre.
 function mergeStatic(room) {
+  if (room.gone) return;   // se quitó mientras cargaba
   const keep = new Set(room.gate);
   const byKey = new Map();
   const drop = [];
@@ -902,7 +905,7 @@ function mergeStatic(room) {
     mesh.receiveShadow = true;
     room.group.add(mesh);
   }
-  for (const obj of drop) room.group.remove(obj);
+  for (const obj of drop) discard(obj);   // sus piezas propias ya van en la malla junta
   refreshShadows();
 }
 

@@ -2,6 +2,7 @@
 // El servidor manda las listas en cada snapshot; aquí solo se dibujan.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
+import { discard, share } from './limpiar.js';
 import { loadProp } from './models.js';
 import { DUNGEON_SCALE } from './scene.js';
 
@@ -15,7 +16,7 @@ const PROP = {
 };
 // Anillo rojo bajo los barriles explosivos, para que se vea que son peligrosos.
 const kegRingMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false });
-const kegRingGeo = new THREE.RingGeometry(0.55, 0.75, 24);
+const kegRingGeo = share(new THREE.RingGeometry(0.55, 0.75, 24));
 const spikes = new Map();   // id -> { root, y }
 // Altura de los pinchos según su estado: escondidos bajo el suelo, asomando (aviso) o fuera.
 const SPIKE_Y = { down: -0.55, warn: -0.32, up: 0 };
@@ -24,7 +25,7 @@ const BUFF_LOOK = { rage: ['💪', '#ff4d4d'], haste: ['👟', '#7fffd4'], shiel
 
 const items = new Map();       // id -> { obj, kind }
 const boxes = new Map();
-const ringGeo = new THREE.RingGeometry(0.35, 0.5, 24);
+const ringGeo = share(new THREE.RingGeometry(0.35, 0.5, 24));
 const iconTex = new Map();
 
 function icon(emoji) {
@@ -35,13 +36,13 @@ function icon(emoji) {
     g.font = '48px system-ui, "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(emoji, 32, 36);
-    iconTex.set(emoji, canvasTexture(c));
+    iconTex.set(emoji, share(canvasTexture(c)));
   }
   return iconTex.get(emoji);
 }
 
 // Orbe de vida: bola verde con brillo (sprite, sin luces: no recompila materiales).
-const heartGeo = new THREE.SphereGeometry(0.16, 12, 8);
+const heartGeo = share(new THREE.SphereGeometry(0.16, 12, 8));
 const heartMat = new THREE.MeshBasicMaterial({ color: '#5dff7a' });
 const glowTex = (() => {
   const c = document.createElement('canvas');
@@ -52,7 +53,7 @@ const glowTex = (() => {
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  return canvasTexture(c);
+  return share(canvasTexture(c));
 })();
 const heartGlowMat = new THREE.SpriteMaterial({ map: glowTex, color: '#5dff7a', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 
@@ -100,7 +101,7 @@ export function updateLoot(scene, snap, time) {
     e.obj.scale.setScalar(Math.min(1, e.obj.scale.x + 0.08));   // sale con un "pop"
     e.obj.visible = !it.blink || Math.floor(time * 8) % 2 === 0;
   }
-  for (const [id, e] of items) if (!seen.has(id)) { scene.remove(e.obj); items.delete(id); }
+  for (const [id, e] of items) if (!seen.has(id)) { discard(e.obj); items.delete(id); }
 
   // Cajas y barriles.
   const seenB = new Set();
@@ -120,7 +121,7 @@ export function updateLoot(scene, snap, time) {
     scene.add(root);
     boxes.set(b.id, root);
   }
-  for (const [id, root] of boxes) if (!seenB.has(id)) { scene.remove(root); boxes.delete(id); }
+  for (const [id, root] of boxes) if (!seenB.has(id)) { discard(root); boxes.delete(id); }
 
   // Pinchos: suben y bajan con suavidad; en aviso tiemblan.
   const seenT = new Set();
@@ -140,5 +141,5 @@ export function updateLoot(scene, snap, time) {
     const shake = t.state === 'warn' ? Math.sin(time * 60) * 0.03 : 0;
     e.root.position.set(t.x + shake, e.y, t.z);
   }
-  for (const [id, e] of spikes) if (!seenT.has(id)) { scene.remove(e.root); spikes.delete(id); }
+  for (const [id, e] of spikes) if (!seenT.has(id)) { discard(e.root); spikes.delete(id); }
 }

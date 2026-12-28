@@ -3,6 +3,7 @@
 // userData.mixer y userData.play(accion). Si un modelo no carga, se usa una cápsula.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO, isSafari } from './lienzo.js';
+import { shareTree } from './limpiar.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CLASSES, PLAYER } from '/shared/config.js';
@@ -39,7 +40,10 @@ let clipsPromise = null;          // Promise<Map(nombre -> AnimationClip)>
 
 // Rutas relativas a /assets/kaykit/; las que empiezan por '/' son absolutas (chibi, limos, dragón).
 function load(path) {
-  if (!cache.has(path)) cache.set(path, loader.loadAsync(path.startsWith('/') ? path : BASE + path));
+  if (!cache.has(path)) {
+    // Sus geometrías las comparten todas las copias: al quitar una copia no se liberan.
+    cache.set(path, loader.loadAsync(path.startsWith('/') ? path : BASE + path).then((gltf) => { shareTree(gltf.scene); return gltf; }));
+  }
   return cache.get(path);
 }
 

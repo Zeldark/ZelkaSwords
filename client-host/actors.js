@@ -5,6 +5,7 @@ import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
+import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
 
@@ -12,7 +13,7 @@ import { statusFx, swingArc, burst } from './vfx.js';
 const iconLoader = new THREE.TextureLoader();
 const elementIcons = {};
 function elementSprite(el) {
-  elementIcons[el] ??= iconLoader.load(`/assets/ui/icon-${el}.png`);
+  elementIcons[el] ??= share(iconLoader.load(`/assets/ui/icon-${el}.png`));
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: elementIcons[el], depthTest: false }));
   sp.scale.setScalar(0.7);
   sp.renderOrder = 13;
@@ -67,7 +68,7 @@ function textTexture(text, color) {
     ctx.strokeText(text, 128, 32);
     ctx.fillStyle = color;
     ctx.fillText(text, 128, 32);
-    tex = canvasTexture(canvas, true);
+    tex = share(canvasTexture(canvas, true));
     if (textTex.size > 300) { const [k, old] = textTex.entries().next().value; old.dispose(); textTex.delete(k); }
     textTex.set(key, tex);
   }
@@ -88,7 +89,7 @@ const enemies = new Map();
 const dying = [];            // esqueletos muertos que aún se ven caer
 const projectiles = new Map();
 
-const blobGeo = new THREE.CircleGeometry(1, 24);
+const blobGeo = share(new THREE.CircleGeometry(1, 24));
 const blobMat = new THREE.MeshBasicMaterial({
   color: '#000000', transparent: true, opacity: 0.35, depthWrite: false,
   alphaMap: (() => {
@@ -131,7 +132,7 @@ function playOnce(actor, action, now, hold = false, speed = 1) {
 function ensurePlayer(scene, p) {
   let a = players.get(p.id);
   if (a && a.key === p.cls) return a;
-  if (a) scene.remove(a.root);
+  if (a) discard(a.root);
   const hex = PLAYER_COLORS[p.colorIndex].hex;
   a = makeActor(scene, p.cls, { kind: 'player' }, { outline: hex });
   const tag = makePlayerBadge(p.colorIndex + 1, p.name, hex);
@@ -254,7 +255,7 @@ function ensureEnemy(scene, e, room) {
   let a = enemies.get(e.id);
   // El jefazo cambia de forma (otro modelo): se quita el viejo y se crea el nuevo en su sitio.
   if (a && a.key !== e.type) {
-    scene.remove(a.root);
+    discard(a.root);
     enemies.delete(e.id);
     const b = ensureEnemy(scene, e, room);
     b.root.position.copy(a.root.position);
@@ -378,7 +379,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     // se puede hacer transparente uno solo) y queda su anillo y su nombre.
     if (av.model) av.model.visible = pb.connected;
   }
-  for (const [id, av] of players) if (!b.players.has(id)) { scene.remove(av.root); players.delete(id); }
+  for (const [id, av] of players) if (!b.players.has(id)) { discard(av.root); players.delete(id); }
 
   // Esqueletos
   for (const [id, eb] of b.enemies) {
@@ -419,7 +420,7 @@ export function updateActors(scene, a, b, t, dt, now) {
   }
   for (let i = dying.length - 1; i >= 0; i--) {
     const d = dying[i];
-    if (now > d.until) { scene.remove(d.av.root); dying.splice(i, 1); }
+    if (now > d.until) { discard(d.av.root); dying.splice(i, 1); }
     else if (now > d.until - 500) d.av.root.position.y -= dt * 0.8; // se hunde en el suelo
   }
 
