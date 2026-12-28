@@ -2,7 +2,9 @@
 const W = (ms) => new Promise((r) => setTimeout(r, ms)), B = 'http://127.0.0.1:4444';
 const call = async (m, u, b) => { const r = await fetch(B + u, { method: m, headers: { 'content-type': 'application/json' }, body: b && JSON.stringify(b) }); const { value } = await r.json(); if (!r.ok) throw new Error(`${u} ${value?.error} ${value?.message}`); return value; };
 for (let i = 0; i < 30; i++) { try { await fetch('http://127.0.0.1:3000/info'); await call('GET', '/status'); break; } catch { await W(1000); } }
-const { sessionId, capabilities } = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } });
+let ses;
+for (let i = 0; !ses; i++) { try { ses = await call('POST', '/session', { capabilities: { alwaysMatch: { browserName: 'safari' } } }); } catch (e) { console.log(e.message); if (i > 3) process.exit(1); await W(5000); } }
+const { sessionId, capabilities } = ses;
 console.log('Safari', capabilities.browserVersion);
 const s = `/session/${sessionId}`, js = (x) => call('POST', `${s}/execute/sync`, { script: x, args: [] });
 const click = async (css) => { const e = await call('POST', `${s}/element`, { using: 'css selector', value: css }); await call('POST', `${s}/element/${Object.values(e)[0]}/click`, {}); };

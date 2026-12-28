@@ -3,7 +3,7 @@ on: { push: { branches: ['claude/project-thread-amh1xg'] } }
 permissions: { contents: read }
 jobs:
   safari:
-    strategy: { fail-fast: false, matrix: { so: [macos-15, macos-14, macos-26] } }   # el primero que quede libre
+    strategy: { fail-fast: false, matrix: { so: [macos-15, macos-26] } }   # el primero que quede libre
     runs-on: ${{ matrix.so }}
     timeout-minutes: 12
     steps:
@@ -17,4 +17,5 @@ jobs:
           (open "/tmp/x/prueba-del-mac/Abrir prueba.command" || true); sleep 8
           curl -s -o /dev/null -w 'doble clic: %{http_code}\n' http://127.0.0.1:3000/info || true
           curl -sf http://127.0.0.1:3000/info > /dev/null || (cd /tmp/x/prueba-del-mac && bash "Abrir prueba.command" > /tmp/s.log 2>&1 &)
-          node tmp-prueba/safari.mjs; r=$?; cat /tmp/s.log || true; exit $r
+          killall Safari; sleep 4
+          r=0; node tmp-prueba/safari.mjs || r=$?; cat /tmp/s.log || true; tail -5 /tmp/d.log; exit $r
