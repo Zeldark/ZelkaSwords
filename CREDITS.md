@@ -56,6 +56,10 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 | --- | --- | --- |
 | | | |
 
+## Letra
+
+- [Lilita One](https://fonts.google.com/specimen/Lilita+One), de Juan Montoreano (SIL Open Font License 1.1, texto en `assets/fonts/LICENSE-lilita-one.txt`). Archivo de [Fontsource](https://fontsource.org).
+
 ## Código
 
 - [Three.js](https://threejs.org) (MIT)

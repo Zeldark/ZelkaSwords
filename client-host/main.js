@@ -5,9 +5,11 @@ import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
-import { createScene, updateTorches, ensureRooms, ambientOf, flareRunes } from './scene.js';
+import { createScene, fxSamples, updateTorches, ensureRooms, ambientOf, flareRunes } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { updateLoot } from './loot.js';
+import { updateTeam } from './team.js';
+import { QUALITY_MODES, QUALITY_LABEL } from './quality.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
@@ -15,8 +17,9 @@ import { applyShake, shake, slowmo } from './juice.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
 
 const modelsReady = preloadModels();
+document.fonts?.load('40px "Lilita One"').catch(() => {});   // la usan los nombres y números dibujados en la escena
 
-const { renderer, scene, camera, follow, adaptQuality } = createScene(document.getElementById('scene'));
+const { renderer, scene, camera, follow, adaptQuality, setQualityMode, draw } = createScene(document.getElementById('scene'));
 const $ = (id) => document.getElementById(id);
 initVfx(scene);
 initAmbient(scene);
@@ -44,6 +47,7 @@ async function warmUp() {
       transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
     })));
   }
+  group.add(...fxSamples());
   burst(0, -3, 0, { count: 2 });
   try {
     if (renderer.compileAsync) await renderer.compileAsync(scene, camera);
@@ -72,7 +76,7 @@ function localTime(st) {
 const toMap = (list) => new Map(list.map((x) => [x.id, x]));
 let latest = null;
 const net = connectHost({
-  onStatus: (s) => { $('status').textContent = s; },
+  onStatus: (s) => { $('status').textContent = s; $('status').classList.toggle('ok', s === 'Conectado'); },
   onMessage(msg) {
     if (msg.t === MSG.LOBBY) renderLobby(msg);
     if (msg.t === MSG.SUMMARY) (msg.result === 'victory' ? showEnding : showSummary)(msg);
@@ -146,6 +150,7 @@ function renderLobby(msg) {
   $('lobby').classList.toggle('hidden', gameState !== 'lobby');
   $('corner-join').classList.toggle('hidden', gameState === 'lobby');
   $('hud').classList.toggle('hidden', gameState === 'lobby');
+  $('team').classList.toggle('hidden', gameState === 'lobby');
 }
 
 // El audio solo puede empezar tras una tecla o un clic del anfitrión.
@@ -184,6 +189,7 @@ window.addEventListener('keydown', (e) => {
     const cmd = { n: 'skip', g: 'god', b: 'bot', v: 'nobots', x: 'points', e: 'event', k: 'hurtboss' }[k];
     if (cmd) net.send(MSG.TEST, { cmd });
   }
+  if (k === 'c') chooseQuality(QUALITY_MODES[(QUALITY_MODES.indexOf($('quality').value) + 1) % QUALITY_MODES.length], true);
   if (k === 'm') $('muted').classList.toggle('hidden', !toggleMute());
   if (k === 'f') {
     // Safari antiguo usa los nombres con "webkit".
@@ -202,6 +208,20 @@ function fitLobby() {
 }
 addEventListener('resize', fitLobby);
 new ResizeObserver(fitLobby).observe($('lobby-inner'));
+
+// Calidad gráfica: se elige en el lobby o con la tecla C y se recuerda en este ordenador.
+function chooseQuality(mode, tell = false) {
+  if (!QUALITY_MODES.includes(mode)) mode = 'auto';
+  $('quality').value = mode;
+  setQualityMode(mode);
+  try { localStorage.setItem('quality', mode); } catch {}
+  if (tell) toast(`🎨 Calidad: ${QUALITY_LABEL[mode]}`);
+}
+$('quality').replaceChildren(...QUALITY_MODES.map((m) => new Option(QUALITY_LABEL[m], m)));
+$('quality').addEventListener('change', (e) => chooseQuality(e.target.value));
+let savedQuality = null;
+try { savedQuality = localStorage.getItem('quality'); } catch {}
+chooseQuality(savedQuality ?? 'auto');
 
 // Botón grande de empezar: lo mismo que pulsar Enter.
 $('start-btn').addEventListener('click', () => net.send(MSG.START));
@@ -434,15 +454,18 @@ function updateHud(snap) {
   if (snap.state === 'lobby') return;
   const alive = snap.enemies.size;
   const R = ROOMS[snap.room];
-  let text = `${snap.roomName} · ${R?.label ?? ''}`;
+  updateTeam($('team'), snap.players);
+  let name = snap.roomName;
+  let text = R?.label ?? '';
   const waveN = R?.waves.indexOf(snap.wave) ?? -1;
   if (R?.kind === 'waves' && waveN >= 0) text += ` · Oleada ${waveN + 1}/${R.waves.length}`;
-  if (snap.phase === 'camp') text = `🔥 La Hoguera · ${R?.label ?? ''} · Comprad y mejorad en el móvil`;
+  if (snap.phase === 'camp') { name = '🔥 La Hoguera'; text = `${R?.label ?? ''} · Comprad y mejorad en el móvil`; }
   if (snap.phase === 'fighting') text += ` · ☠ ${alive}`;
-  if (snap.phase === 'finale') text = `🍇 Última uva · Todos contra todos · ${Math.ceil(snap.phaseTimer)} s`;
+  if (snap.phase === 'finale') { name = '🍇 Última uva'; text = `Todos contra todos · ${Math.ceil(snap.phaseTimer)} s`; }
   if (snap.phase === 'intermission') text += ` · Siguiente oleada en ${Math.ceil(snap.phaseTimer)}`;
   if (snap.doorOpen) text += ' · ¡Reja abierta!';
   if (snap.roomEvent) text += ` · ⚡ ${ROOM_EVENTS.list[snap.roomEvent]?.name ?? ''}`;
+  $('hud-room').textContent = name;
   $('hud-text').textContent = text;
   // Barra del jefe
   const boss = [...snap.enemies.values()].find((e) => e.boss);
@@ -659,6 +682,6 @@ renderer.setAnimationLoop((time) => {
   updateLoot(scene, latest, timer.getElapsed());
   updateVfx(dt);
   updateTorches(timer.getElapsed());
-  renderer.render(scene, camera);
+  draw(timer.getElapsed());
   if (!document.hidden) adaptQuality(dt);
 });

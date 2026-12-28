@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
-import { loadCharacterModel, makeColorRing, makeNameTag, makePlayerRing, makePlayerBadge } from './models.js';
+import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
 
@@ -23,7 +23,7 @@ function elementSprite(el) {
 function makeBar(width, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 128; canvas.height = 16;
-  const tex = canvasTexture(canvas);
+  const tex = canvasTexture(canvas, true);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   sprite.scale.set(width, width / 8, 1);
   sprite.renderOrder = 11;
@@ -34,10 +34,15 @@ function makeBar(width, color) {
     last = frac;
     const ctx = canvas.getContext('2d', LIENZO);
     ctx.clearRect(0, 0, 128, 16);
-    ctx.fillStyle = 'rgba(0,0,0,0.7)';
-    ctx.fillRect(0, 0, 128, 16);
-    ctx.fillStyle = color;
-    ctx.fillRect(2, 2, 124 * frac, 12);
+    // Barra redondeada, con un brillo en la mitad de arriba.
+    ctx.fillStyle = 'rgba(12,8,18,0.85)';
+    ctx.beginPath(); ctx.roundRect(0, 0, 128, 16, 8); ctx.fill();
+    if (frac > 0) {
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.roundRect(2.5, 2.5, Math.max(11, 123 * frac), 11, 5.5); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.3)';
+      ctx.beginPath(); ctx.roundRect(5, 4, Math.max(5, 118 * frac), 3, 1.5); ctx.fill();
+    }
     redraw(tex);
   };
   sprite.userData.set(1);
@@ -54,7 +59,7 @@ function textTexture(text, color) {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 64;
     const ctx = canvas.getContext('2d', LIENZO);
-    ctx.font = 'bold 44px system-ui, sans-serif';
+    ctx.font = `48px ${GAME_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 6;
@@ -62,7 +67,7 @@ function textTexture(text, color) {
     ctx.strokeText(text, 128, 32);
     ctx.fillStyle = color;
     ctx.fillText(text, 128, 32);
-    tex = canvasTexture(canvas);
+    tex = canvasTexture(canvas, true);
     if (textTex.size > 300) { const [k, old] = textTex.entries().next().value; old.dispose(); textTex.delete(k); }
     textTex.set(key, tex);
   }
@@ -128,7 +133,7 @@ function ensurePlayer(scene, p) {
   if (a && a.key === p.cls) return a;
   if (a) scene.remove(a.root);
   const hex = PLAYER_COLORS[p.colorIndex].hex;
-  a = makeActor(scene, p.cls, { kind: 'player' });
+  a = makeActor(scene, p.cls, { kind: 'player' }, { outline: hex });
   const tag = makePlayerBadge(p.colorIndex + 1, p.name, hex);
   a.ring = makePlayerRing(hex);
   a.bar = makeBar(1.4, '#5ee36a');
@@ -386,10 +391,13 @@ export function updateActors(scene, a, b, t, dt, now) {
       const k = Math.min(1, (now - rise.start) / rise.ms);
       av.root.position.y = -3.2 * (1 - k) ** 2;
       av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
-      av.bar.visible = k >= 1;
+      av.bar.visible = false;
       if (k >= 1) rising.delete(id);
     }
     av.bar.userData.set(eb.hp / eb.maxHp);
+    // La barra solo sale cuando ya le han dado: con 6 jugadores y muchos enemigos se despeja la pantalla.
+    // La del jefe va arriba, en grande.
+    if (!rise) av.bar.visible = !eb.boss && eb.hp < eb.maxHp;
     av.warn.visible = eb.state === 'windup';
     if (av.warn.visible) av.warn.material.opacity = 0.25 + 0.2 * Math.sin(now / 60);
     if (eb.state === 'windup' && av.lastState !== 'windup') playOnce(av, 'attack', now);

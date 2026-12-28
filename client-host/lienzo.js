@@ -7,9 +7,11 @@ export const isSafari = /^((?!chrom|android).)*safari/i.test(navigator.userAgent
 // Opciones para getContext('2d', LIENZO): en Safari el canvas vive en memoria normal y leerlo es rápido.
 export const LIENZO = isSafari ? { willReadFrequently: true } : undefined;
 
-export function canvasTexture(canvas) {
-  if (!isSafari) return new THREE.CanvasTexture(canvas);
-  const tex = new THREE.DataTexture(null, canvas.width, canvas.height);
+// srgb: para dibujos con colores de verdad (placas, números, barras); si no, salen lavados.
+export function canvasTexture(canvas, srgb = false) {
+  const tex = isSafari ? new THREE.DataTexture(null, canvas.width, canvas.height) : new THREE.CanvasTexture(canvas);
+  if (srgb) tex.colorSpace = THREE.SRGBColorSpace;
+  if (!isSafari) return tex;
   // Mismos ajustes que trae CanvasTexture.
   tex.magFilter = THREE.LinearFilter;
   tex.minFilter = THREE.LinearMipmapLinearFilter;

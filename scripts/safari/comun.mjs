@@ -203,7 +203,7 @@ export function screenShot(name) {
 
 // En los Macs virtuales de GitHub, Safari no enseña ningún <canvas> (ni uno 2D) y drawImage se queda
 // colgado. Por eso el proxy añade al juego este trozo, que lee los píxeles justo después de dibujar.
-export const READ_PIXELS = [['/main.js', '  renderer.render(scene, camera);', `  renderer.render(scene, camera);
+export const READ_PIXELS = [['/main.js', '  draw(timer.getElapsed());', `  draw(timer.getElapsed());
   if (window.__leer) { const listo = window.__leer; window.__leer = null; const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, p = new Uint8Array(W * H * 4);
     const t0 = performance.now(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); const ms = performance.now() - t0, err = gl.getError();
     let t = ''; for (let i = 0; i < p.length; i += 30000) t += String.fromCharCode.apply(null, p.subarray(i, i + 30000));

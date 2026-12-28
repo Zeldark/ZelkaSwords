@@ -279,7 +279,15 @@ export function specialFx(ev) {
 // Cada zona se dibuja con un borde y un relleno que crece hasta que golpea.
 const zoneMeshes = new Map();
 const zoneEdgeMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.8, depthWrite: false, side: THREE.DoubleSide });
-const zoneFillMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+const zoneFillMat = new THREE.MeshBasicMaterial({ color: '#ff3b3b', transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+
+// Marco rectangular con grosor (una línea de 1 píxel no se ve desde el sofá).
+function frameGeo(w, h, b = 0.1) {
+  const s = new THREE.Shape([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]].map(([x, y]) => new THREE.Vector2(x, y)));
+  const x = w / 2 - b, y = h / 2 - b;
+  s.holes.push(new THREE.Path([[-x, -y], [-x, y], [x, y], [x, -y]].map(([a, c]) => new THREE.Vector2(a, c))));
+  return new THREE.ShapeGeometry(s);
+}
 
 function makeZone(z) {
   const g = new THREE.Group();
@@ -313,12 +321,12 @@ function makeZone(z) {
   } else if (z.shape === 'rect') {
     // Casilla del tablero
     const plane = () => new THREE.PlaneGeometry(z.s, z.s);
-    edge = flat(new THREE.LineSegments(new THREE.EdgesGeometry(plane()), new THREE.LineBasicMaterial({ color: '#ff3b3b' })));
+    edge = flat(new THREE.Mesh(frameGeo(z.s, z.s), zoneEdgeMat));
     fill = flat(new THREE.Mesh(plane(), zoneFillMat));
   } else {
     // Línea: el plano va de y=0 a y=len y, girado 90°, apunta a +z; el grupo lo orienta a `ang`.
     const plane = () => new THREE.PlaneGeometry(z.w, z.len).translate(0, z.len / 2, 0);
-    edge = new THREE.LineSegments(new THREE.EdgesGeometry(plane()), new THREE.LineBasicMaterial({ color: '#ff3b3b' }));
+    edge = new THREE.Mesh(frameGeo(z.w, z.len).translate(0, z.len / 2, 0), zoneEdgeMat);
     fill = new THREE.Mesh(plane(), zoneFillMat);
     edge.rotation.x = fill.rotation.x = Math.PI / 2;
     g.rotation.y = z.ang;

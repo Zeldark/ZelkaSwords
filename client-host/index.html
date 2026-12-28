@@ -47,6 +47,7 @@
           <label class="toggle"><input type="checkbox" id="extra"><span class="sw"></span><span>Plaza extra (<span id="limit">7</span>)</span></label>
           <label class="toggle"><input type="checkbox" id="test"><span class="sw"></span><span>Modo prueba</span></label>
           <label class="select">Dificultad <select id="difficulty"></select></label>
+          <label class="select" title="Automática baja sola los efectos si la tele va lenta">Gráficos <select id="quality"></select></label>
         </div>
         <button id="start-btn" class="start-btn" type="button">
           <span class="start-label">¡A JUGAR!</span>
@@ -69,7 +70,7 @@
         <div class="how"><img class="how-ico" src="/assets/ui/how-camp.png" alt=""><div><b>Hoguera</b><span>tienda y ★ mejoras de nivel</span></div></div>
       </div>
     </div>
-    <p class="keys"><kbd>Esc</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa</p>
+    <p class="keys"><kbd>Esc</kbd> pausa · <kbd>M</kbd> silencio · <kbd>F</kbd> pantalla completa · <kbd>C</kbd> calidad gráfica</p>
     </div>
   </section>
 
@@ -93,8 +94,10 @@
 
   <!-- Marcador de la partida -->
   <header id="hud" class="hidden">
-    <span id="hud-text"></span>
+    <div class="hud-pill"><b id="hud-room"></b><span id="hud-text"></span></div>
   </header>
+  <!-- Una ficha por jugador con su vida (team.js) -->
+  <div id="team" class="hidden"></div>
   <div id="boss-bar" class="hidden">
     <span id="boss-name"></span>
     <div class="boss-track"><div id="boss-fill"></div></div>
