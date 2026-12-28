@@ -3,8 +3,6 @@
 name: Safari
 on:
   workflow_dispatch:
-  push:   # temporal
-    branches: [claude/project-thread-qvnp93]
 permissions:
   contents: read
 jobs:
@@ -63,7 +61,8 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b
           # Se abre Safari antes, para que su primer arranque no pille a la prueba.
-          xcrun simctl openurl "$UDID" https://example.com; sleep 20
+          for i in 1 2 3; do xcrun simctl openurl "$UDID" https://example.com && break; sleep 20; done
+          sleep 20
       - run: |
           appium --log appium.log --log-level info > appium.out 2>&1 &
           node scripts/safari/iphone.mjs
