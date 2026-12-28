@@ -1,7 +1,7 @@
 // Piezas comunes de las pruebas en Safari (tele.mjs e iphone.mjs): servidor del juego, proxy espía
 // que mete un registro de errores y audio en la página, cliente WebDriver mínimo y jugadores falsos.
 // Aquí no hay dependencias nuevas: WebDriver es HTTP normal.
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import http from 'node:http';
 import net from 'node:net';
 import fs from 'node:fs';
@@ -145,6 +145,28 @@ export async function webdriver(base, capabilities) {
     },
     quit: () => call('DELETE', s).catch(() => {}),
   };
+}
+
+// Copia la pantalla del Mac tal como se ve (la captura de WebDriver puede no incluir el lienzo 3D).
+export function screenShot(name) {
+  try { execFileSync('screencapture', ['-x', path.join(OUT, `${name}.png`)]); } catch { /* sin captura */ }
+}
+
+// Se ejecuta en la página: ¿cuántos colores distintos hay en un fotograma recién dibujado del juego?
+// Un lienzo vacío da 1; una escena de verdad, cientos.
+export function sceneColors(done) {
+  const c = document.getElementById('scene'), small = document.createElement('canvas');
+  small.width = 160; small.height = 90;
+  const x = small.getContext('2d', { willReadFrequently: true });
+  let best = 0, n = 0;
+  const f = () => {
+    x.drawImage(c, 0, 0, 160, 90);
+    const d = x.getImageData(0, 0, 160, 90).data, set = new Set();
+    for (let i = 0; i < d.length; i += 4) set.add((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]);
+    best = Math.max(best, set.size);
+    if (++n < 5) requestAnimationFrame(f); else done(best);
+  };
+  requestAnimationFrame(f);
 }
 
 // ---------- Jugador falso y observador ----------

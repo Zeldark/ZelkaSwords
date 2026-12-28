@@ -9,33 +9,21 @@ const files = new Map(); // nombre -> AudioBuffer | null
 // Archivos de assets/audio que existen de verdad (lo dice el servidor).
 const available = fetch('/api/audio').then((r) => r.json()).then((l) => new Set(l)).catch(() => new Set());
 
-// Todo suena por el mismo AudioContext, también la música y las voces. Con etiquetas <audio> sueltas,
-// Safari pide un clic para cada una; así basta con el primero.
-const buffers = new Map(); // url -> promesa de AudioBuffer (null si no existe o no se puede leer)
-function loadBuffer(url) {
-  if (!buffers.has(url)) {
-    buffers.set(url, fetch(url).then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && ctx.decodeAudioData(b)).catch(() => null));
-  }
-  return buffers.get(url);
-}
-
 // Los navegadores solo dejan sonar audio tras un clic o una tecla: llama a esto entonces.
 export function unlockAudio() {
-  if (!ctx) {
-    ctx = new (window.AudioContext ?? window.webkitAudioContext)();
-    // Si el sistema corta el audio (o el primer gesto no valió), el siguiente clic o tecla lo recupera.
-    const wake = () => { if (ctx.state !== 'running' && !muted) ctx.resume().catch(() => {}); };
-    for (const ev of ['pointerdown', 'pointerup', 'click', 'keydown']) window.addEventListener(ev, wake);
-    if (wantedMusic) playMusic(wantedMusic);
-  }
-  if (ctx.state !== 'running' && !muted) ctx.resume().catch(() => {});
+  ctx ??= new (window.AudioContext ?? window.webkitAudioContext)();
+  if (ctx.state === 'suspended' && !muted) ctx.resume();
   for (const name of Object.keys(SYNTH)) tryLoad(name);
 }
 
 async function tryLoad(name) {
   if (files.has(name)) return;
   files.set(name, null);
-  if ((await available).has(`sfx-${name}.mp3`)) files.set(name, await loadBuffer(`/assets/audio/sfx-${name}.mp3`));
+  if (!(await available).has(`sfx-${name}.mp3`)) return;
+  try {
+    const res = await fetch(`/assets/audio/sfx-${name}.mp3`);
+    if (res.ok) files.set(name, await ctx.decodeAudioData(await res.arrayBuffer()));
+  } catch { /* sin archivo: se usa el sintetizado */ }
 }
 
 export function playSfx(name, volume = 0.5) {
@@ -110,27 +98,18 @@ const SYNTH = {
 };
 
 // ---------- Música (opcional) ----------
-const MUSIC_VOL = 0.35, DUCK_VOL = 0.06;
-let wantedMusic = null;   // la que toca, aunque aún no se pueda oír
-let nowMusic = null;      // { which, src, gain, from }: la que suena
-const musicPos = {};      // por dónde iba cada una, para seguir ahí cuando vuelva
+const music = {};
 export async function playMusic(which) {
-  if (!ctx) { wantedMusic = which; return; }
-  if (!(await available).has(`music-${which}.mp3`)) return;
-  wantedMusic = which;
-  const buffer = await loadBuffer(`/assets/audio/music-${which}.mp3`);
-  if (!buffer || wantedMusic !== which || nowMusic?.which === which) return;   // ya suena, o han pedido otra
-  if (nowMusic) {
-    musicPos[nowMusic.which] = (ctx.currentTime - nowMusic.from) % nowMusic.src.buffer.duration;
-    nowMusic.src.stop();
+  if (!ctx || !(await available).has(`music-${which}.mp3`)) return;
+  if (music[which] && !music[which].paused) return;   // ya está sonando
+  for (const [name, el] of Object.entries(music)) if (name !== which) el.pause();
+  if (!music[which]) {
+    const el = new Audio(`/assets/audio/music-${which}.mp3`);
+    el.loop = true;
+    el.volume = 0.35;
+    music[which] = el;
   }
-  const src = ctx.createBufferSource(), gain = ctx.createGain(), pos = musicPos[which] ?? 0;
-  src.buffer = buffer;
-  src.loop = true;
-  gain.gain.value = speaking ? DUCK_VOL : MUSIC_VOL;
-  src.connect(gain).connect(ctx.destination);
-  src.start(0, pos);
-  nowMusic = { which, src, gain, from: ctx.currentTime - pos };
+  music[which]?.play().catch(() => {});
 }
 
 // Silencio (tecla M): para efectos y música. Devuelve si queda silenciado.
@@ -138,8 +117,9 @@ let muted = false;
 export function toggleMute() {
   muted = !muted;
   if (ctx) muted ? ctx.suspend() : ctx.resume();
+  for (const el of Object.values(music)) el.muted = muted;
   if (muted) {
-    // Lo que se estaba diciendo se da por dicho: si no, la intro o la sala se quedarían esperando.
+    // Lo que se estaba diciendo se da por dicho: si no, la intro se quedaría esperando a la voz.
     const cut = [voiceNow, ...voiceQueue];
     stopVoice();
     for (const v of cut) v?.onend?.();
@@ -169,7 +149,7 @@ if (window.speechSynthesis) {
 let speaking = 0;
 // Baja la música mientras habla alguien, para que se entienda.
 function duck(on) {
-  nowMusic?.gain.gain.setTargetAtTime(on ? DUCK_VOL : MUSIC_VOL, ctx.currentTime, 0.05);
+  for (const el of Object.values(music)) el.volume = on ? 0.06 : 0.35;
 }
 
 // ---------- Voz grabada ----------
@@ -183,44 +163,34 @@ const voiceFiles = fetch('/api/voice').then((r) => r.json()).catch(() => []).the
 });
 let recorded = new Map();
 voiceFiles.then((m) => { recorded = m; });
-let voiceQueue = [];      // [{ file, readMs, onstart, onend }]
-let voiceNow = null;      // la que suena ahora (con su `src` cuando ya ha cargado)
+let voiceQueue = [];      // [{ file, onend }]
+let voiceAudio = null;    // el que suena ahora
+let voiceNow = null;      // y su entrada de la cola
 
-async function playNextRecorded() {
-  if (voiceNow || !voiceQueue.length) return;
-  const v = voiceNow = voiceQueue.shift();
+function playNextRecorded() {
+  if (voiceAudio || !voiceQueue.length) return;
+  voiceNow = voiceQueue.shift();
+  const { file, onend, onstart } = voiceNow;
+  const a = new Audio(`/assets/audio/voz/${encodeURIComponent(file)}`);
+  voiceAudio = a;
   speaking++; duck(true);
-  v.onstart?.();
+  onstart?.();
   const done = () => {
-    if (voiceNow !== v) return;
-    voiceNow = null;
+    if (voiceAudio !== a) return;
+    voiceAudio = voiceNow = null;
     speaking = Math.max(0, speaking - 1); if (!speaking) duck(false);
-    v.onend?.();
+    onend?.();
     playNextRecorded();
   };
-  const buffer = await loadBuffer(`/assets/audio/voz/${encodeURIComponent(v.file)}`);
-  // Justo tras el primer clic el audio tarda un poco en arrancar.
-  for (let i = 0; i < 20 && ctx.state !== 'running'; i++) await new Promise((r) => setTimeout(r, 100));
-  if (voiceNow !== v) return;   // la han cortado mientras cargaba
-  // Si no puede sonar, se deja el tiempo de leer el texto.
-  if (!buffer || ctx.state !== 'running') { setTimeout(done, v.readMs); return; }
-  v.src = ctx.createBufferSource();
-  v.src.buffer = buffer;
-  v.src.connect(ctx.destination);
-  v.src.onended = done;
-  v.src.start();
-  setTimeout(done, buffer.duration * 1000 + 3000);   // por si el sistema corta el audio a media frase
+  a.addEventListener('ended', done);
+  a.addEventListener('error', done);
+  a.play().catch(done);
 }
 
 // Corta lo que se esté diciendo (voz grabada y del navegador).
 export function stopVoice() {
   voiceQueue = [];
-  if (voiceNow) {
-    const v = voiceNow;
-    voiceNow = null;
-    v.src?.stop();
-    speaking = Math.max(0, speaking - 1); if (!speaking) duck(false);
-  }
+  if (voiceAudio) { const a = voiceAudio; voiceAudio = voiceNow = null; a.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
   window.speechSynthesis?.cancel();
 }
 
@@ -231,9 +201,9 @@ export function speak(text, { who = 'narrator', interrupt = false, onend = null,
   const spoken = say ?? text;
   if (!spoken || muted) return false;
   const id = voiceById.get(spoken);
-  if (id && recorded.has(id) && ctx) {
+  if (id && recorded.has(id)) {
     if (interrupt) stopVoice();
-    voiceQueue.push({ file: recorded.get(id), readMs: 1500 + spoken.length * 55, onend, onstart });
+    voiceQueue.push({ file: recorded.get(id), onend, onstart });
     playNextRecorded();
     return true;
   }

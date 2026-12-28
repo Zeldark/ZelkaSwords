@@ -5,7 +5,6 @@ on:
   workflow_dispatch:
   push:
     branches: [claude/project-thread-qvnp93]
-concurrency: { group: safari, cancel-in-progress: true }
 permissions:
   contents: read
 jobs:
@@ -31,17 +30,19 @@ jobs:
         if: always()
         with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
   audio:
-    runs-on: macos-15
+    runs-on: ${{ matrix.mac }}
+    strategy:
+      fail-fast: false
+      matrix: { mac: [macos-14, macos-15] }   # Safari de antes y de ahora
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci
+      # La primera vez que se abre Safari en un Mac nuevo aún no bloquea el sonido: se calienta antes.
+      - run: SAFARI_OUT=calentar node scripts/safari/audio.mjs || true; killall Safari; sleep 2
       - run: node scripts/safari/audio.mjs
-      # Temporal: la misma prueba con el sonido de main, para comparar.
-      - run: git fetch origin main && git checkout FETCH_HEAD -- client-host/sfx.js && SAFARI_OUT=antes node scripts/safari/audio.mjs
-        if: always()
       - run: scripts/safari/capturas-al-log.sh
         if: always()
   iphone:

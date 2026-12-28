@@ -2,8 +2,8 @@
 // de sonido. Aquí se abre Safari normal y se pulsa Enter de verdad (System Events), como en la fiesta.
 // La página cuenta lo que pasa mandando su registro al proxy (POST /__spy).
 import { execFileSync } from 'node:child_process';
-import path from 'node:path';
-import { startGame, startSpyProxy, fakePlayer, observer, check, info, finish, sleep, OUT } from './comun.mjs';
+import { MSG } from '../../shared/protocol.js';
+import { screenShot, startGame, startSpyProxy, fakePlayer, observer, check, info, finish, sleep } from './comun.mjs';
 
 const PROXY = 4000;
 const game = await startGame();
@@ -11,7 +11,7 @@ const srv = await startSpyProxy(PROXY);
 const obs = observer();
 await obs.ready;
 const osa = (s) => { try { return execFileSync('osascript', ['-e', s], { timeout: 20000 }).toString().trim(); } catch (e) { return `error: ${e.stderr}`; } };
-const shot = (n) => { try { execFileSync('screencapture', ['-x', path.join(OUT, `${n}.png`)]); } catch { /* sin captura */ } };
+const shot = screenShot;
 const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(200)) if (await fn()) return true; return false; };
 const media = (re) => (srv.report?.media ?? []).filter((m) => re.test(m.src));
 const ok = (l) => l.length > 0 && l.every((m) => ['ok', 'AbortError'].includes(m.result)) && l.some((m) => m.result === 'ok');
@@ -31,6 +31,11 @@ info('Registro', srv.report);
 check('La música suena', ok(media(/^music/)) || srv.report.loops > 0, media(/^music/));
 check('Las voces suenan sin tocar nada más', ok(media(/^intro/)) || srv.report.voices >= 2, media(/^intro|^sala/));
 check('El motor de efectos está en marcha', srv.report.ctx.some((c) => c.state === 'running' && c.t > 1), srv.report.ctx);
+// Se salta la intro y se mira la sala tal como sale en pantalla.
+osa('tell application "System Events" to key code 53');
+obs.send(MSG.INTRO_DONE);
+await sleep(6000);
+shot('audio-3-combate');
 p.stop();
 const code = finish('audio.json');
 game.kill();
