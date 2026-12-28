@@ -72,6 +72,16 @@ try {
   info('Zona web en pantalla', m?.slice(1) ?? 'no encontrada');
   await web();
   const page = await w.js(() => ({ w: innerWidth, h: innerHeight }));
+  // Un simulador recién arrancado va a tirones y junta los toques: se espera a que vaya fluido
+  // y se apunta cuándo llega cada toque a la página, para distinguir un tirón de un fallo del juego.
+  await w.js(() => {
+    window.__tirones = []; window.__toques = [];
+    let last = window.__inicio = performance.now();
+    (function step(now) { if (now - last > 100) __tirones.push([Math.round(now), Math.round(now - last)]); last = now; requestAnimationFrame(step); })(last);
+    for (const k of ['pointerdown', 'pointerup', 'pointercancel']) addEventListener(k, (e) => __toques.push([k.slice(7), e.target.id || e.target.closest('[data-btn]')?.dataset.btn, Math.round(e.timeStamp), Math.round(performance.now())]), true);
+  });
+  const calm = await until(() => w.js(() => performance.now() - (__tirones.at(-1)?.[0] ?? __inicio) > 5000), 120000);
+  info('El simulador va fluido', { calm, tirones: await w.js(() => __tirones.length) });
   await native();
   const ox = m ? +m[1] + Math.max(0, (+m[3] - page.w) / 2) : 0, oy = m ? +m[2] + Math.max(0, +m[4] - page.h) : 0;
   const at = (b, dx = 0, dy = 0) => ({ x: Math.round(ox + b.x + b.w / 2 + dx), y: Math.round(oy + b.y + b.h / 2 + dy) });
@@ -102,6 +112,8 @@ try {
   // Doble toque rápido: no debe hacer zoom.
   await w.raw('POST', '/actions', { actions: [finger('der', [move(at(boxes.dodge)), down, wait(40), up, wait(60), down, wait(40), up])] });
   await web();
+  info('Toques en la página [tipo, dónde, dado, recibido] (ms)', await w.js(() => __toques));
+  info('Tirones [cuándo, cuánto] (ms)', await w.js(() => __tirones.slice(-30)));
   check('El doble toque no hace zoom', await w.js(() => (visualViewport?.scale ?? 1) === 1 && scrollX === 0 && scrollY === 0));
   await w.shot('iphone-6-jugando');
 
@@ -129,6 +141,11 @@ try {
   await w.raw('POST', '/orientation', { orientation: 'LANDSCAPE' });
   await sleep(2000);
   await w.shot('iphone-9-tras-girar');
+  // Con monedas y puntos a la vez, los botones de arriba siguen en una línea y el especial no los tapa.
+  check('Monedas y puntos se ven enteros', await w.js(() => ['wallet', 'points'].every((id) => {
+    const e = document.getElementById(id), r = e.getBoundingClientRect();
+    return r.width > 0 && r.right <= innerWidth && document.elementFromPoint(r.x + r.width / 2, r.bottom - 1)?.closest('button') === e.closest('button');
+  })));
   const s = await w.js(() => window.__spy.errors);
   check('Sin errores de JavaScript', !s.length, s);
   code = 0;

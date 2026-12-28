@@ -26,7 +26,7 @@ input { font-size: 1.2rem; padding: 0.6rem; border-radius: 8px; border: none; wi
     url('/assets/ui/lobby-bg.jpg') center / cover;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 
-#pad-header { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1.4fr 1fr; align-items: center;
+#pad-header { position: absolute; top: 0; left: 0; right: 0; display: grid; grid-template-columns: fit-content(32%) minmax(0, 1fr) auto; align-items: center;
   gap: 1rem; padding: 0.5rem max(1rem, env(safe-area-inset-right)) 0.5rem max(1rem, env(safe-area-inset-left));
   background: linear-gradient(180deg, rgba(0,0,0,0.55), transparent); pointer-events: none; }
 .who { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
@@ -123,6 +123,7 @@ body.hurt #pad { animation: hurt 0.25s; }
 
 #btn-shop { pointer-events: auto; background: #3a2f1a; color: #ffd166; border-radius: 14px; padding: 0.25rem 0.8rem; margin-right: 0.4rem;
   border: 2px solid #ffd166; font-weight: 800; }
+#btn-shop, #btn-skills { white-space: nowrap; }   /* en una línea: si se parten, el especial los tapa */
 #btn-shop.open { animation: starPulse 1s ease-in-out infinite; background: #ffd166; color: #141018; }
 /* Tienda y mejoras: pantalla completa con 4 cartas grandes. Fondo opcional en assets/ui/bg-shop.jpg y bg-skills.jpg. */
 #shop, #skills { position: absolute; inset: 0; z-index: 10; display: flex; flex-direction: column; gap: 0.4rem; overflow-y: auto; touch-action: pan-y;
