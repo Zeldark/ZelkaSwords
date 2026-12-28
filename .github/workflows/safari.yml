@@ -51,8 +51,8 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci
       - run: |
-          npm install --global appium@2
-          appium driver install xcuitest@9
+          npm install --global appium
+          appium driver install xcuitest
       - name: Arrancar el simulador
         run: |
           UDID=$(xcrun simctl list devices available -j | node -e '
