@@ -105,3 +105,12 @@ test('cada clase tiene icono de ataque y de especial en el mando', async () => {
     }
   }
 });
+
+test('las texturas de canvas pasan por lienzo.js (si no, en Safari pueden salir vacías)', () => {
+  const dir = new URL('../client-host/', import.meta.url);
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.js') && x !== 'lienzo.js')) {
+    const src = fs.readFileSync(new URL(f, dir), 'utf8');
+    assert.ok(!/new THREE\.CanvasTexture/.test(src), `${f}: usa canvasTexture() de lienzo.js`);
+    assert.ok(!/getContext\('2d'\)/.test(src), `${f}: usa getContext('2d', LIENZO)`);
+  }
+});

@@ -1,5 +1,6 @@
 // Escena 3D: cámara isométrica ortográfica, luz y sala de mazmorra provisional.
 import * as THREE from 'three';
+import { canvasTexture, LIENZO } from './lienzo.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
@@ -128,7 +129,7 @@ function noiseTexture() {
   const size = 128;
   const c = document.createElement('canvas');
   c.width = c.height = size;
-  const ctx = c.getContext('2d');
+  const ctx = c.getContext('2d', LIENZO);
   ctx.fillStyle = '#d8d8d8';
   ctx.fillRect(0, 0, size, size);
   for (let i = 0; i < 500; i++) {
@@ -139,7 +140,7 @@ function noiseTexture() {
     ctx.arc(Math.random() * size, Math.random() * size, r, 0, Math.PI * 2);
     ctx.fill();
   }
-  const tex = new THREE.CanvasTexture(c);
+  const tex = canvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(60, 60);
   tex.colorSpace = THREE.SRGBColorSpace;

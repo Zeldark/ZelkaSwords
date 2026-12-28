@@ -1,6 +1,7 @@
 // Jugadores, esqueletos y proyectiles en la escena: crea los modelos, interpola posiciones
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
+import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeColorRing, makeNameTag, makePlayerRing, makePlayerBadge } from './models.js';
@@ -22,7 +23,7 @@ function elementSprite(el) {
 function makeBar(width, color) {
   const canvas = document.createElement('canvas');
   canvas.width = 128; canvas.height = 16;
-  const tex = new THREE.CanvasTexture(canvas);
+  const tex = canvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false }));
   sprite.scale.set(width, width / 8, 1);
   sprite.renderOrder = 11;
@@ -31,13 +32,13 @@ function makeBar(width, color) {
     frac = Math.max(0, Math.min(1, frac));
     if (Math.abs(frac - last) < 0.005) return;
     last = frac;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', LIENZO);
     ctx.clearRect(0, 0, 128, 16);
     ctx.fillStyle = 'rgba(0,0,0,0.7)';
     ctx.fillRect(0, 0, 128, 16);
     ctx.fillStyle = color;
     ctx.fillRect(2, 2, 124 * frac, 12);
-    tex.needsUpdate = true;
+    redraw(tex);
   };
   sprite.userData.set(1);
   return sprite;
@@ -52,7 +53,7 @@ function textTexture(text, color) {
   if (!tex) {
     const canvas = document.createElement('canvas');
     canvas.width = 256; canvas.height = 64;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', LIENZO);
     ctx.font = 'bold 44px system-ui, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -61,7 +62,7 @@ function textTexture(text, color) {
     ctx.strokeText(text, 128, 32);
     ctx.fillStyle = color;
     ctx.fillText(text, 128, 32);
-    tex = new THREE.CanvasTexture(canvas);
+    tex = canvasTexture(canvas);
     if (textTex.size > 300) { const [k, old] = textTex.entries().next().value; old.dispose(); textTex.delete(k); }
     textTex.set(key, tex);
   }
@@ -88,11 +89,11 @@ const blobMat = new THREE.MeshBasicMaterial({
   alphaMap: (() => {
     const c = document.createElement('canvas');
     c.width = c.height = 64;
-    const g = c.getContext('2d');
+    const g = c.getContext('2d', LIENZO);
     const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
     grad.addColorStop(0, '#fff'); grad.addColorStop(0.6, '#999'); grad.addColorStop(1, '#000');
     g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
-    return new THREE.CanvasTexture(c);
+    return canvasTexture(c);
   })(),
 });
 
@@ -289,13 +290,13 @@ const orbGeo = new THREE.SphereGeometry(0.24, 12, 8);
 const glowTex = (() => {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const g = c.getContext('2d');
+  const g = c.getContext('2d', LIENZO);
   const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   grad.addColorStop(0, 'rgba(255,255,255,0.9)');
   grad.addColorStop(1, 'rgba(255,255,255,0)');
   g.fillStyle = grad;
   g.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(c);
+  return canvasTexture(c);
 })();
 const arrowGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.8, 6).rotateX(Math.PI / 2);
 const arrowMat = new THREE.MeshBasicMaterial({ color: '#d9c7a0' });
