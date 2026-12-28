@@ -53,8 +53,10 @@ function spy() {
   HTMLCanvasElement.prototype.getContext = function (type, ...a) {
     const gl = getCtx.call(this, type, ...a);
     if (gl && type === 'webgl2' && !S.gl.some((x) => x.gl === gl)) {
-      const rec = { gl, draws: 0, tris: 0, programs: 0, bad: [] };
+      const rec = { gl, draws: 0, programs: 0, bad: [], perdido: [] };   // perdido: ms en que se pierde y vuelve el contexto
       S.gl.push(rec);
+      this.addEventListener('webglcontextlost', () => rec.perdido.push(`-${Math.round(performance.now())}`));
+      this.addEventListener('webglcontextrestored', () => rec.perdido.push(`+${Math.round(performance.now())}`));
       for (const k of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'multiDrawElementsWEBGL']) {
         const o = gl[k];
         if (o) gl[k] = function (...b) { rec.draws++; return o.apply(gl, b); };
@@ -108,7 +110,21 @@ export async function startSpyProxy(port, target = 3000, host = '0.0.0.0') {
       req.on('end', () => { srv.report = JSON.parse(body); res.end(); });
       return;
     }
-    const up = http.request({ port: target, host: '127.0.0.1', path: req.url, method: req.method, headers: { ...req.headers, 'accept-encoding': 'identity' } }, (r) => {
+    const { 'if-none-match': _n, 'if-modified-since': _i, ...reqHeaders } = req.headers;
+    const up = http.request({ port: target, host: '127.0.0.1', path: req.url, method: req.method, headers: { ...reqHeaders, 'accept-encoding': 'identity' } }, (r) => {
+      // Cambios de prueba en el código que se sirve: srv.patches = [[archivo, texto, texto nuevo]]
+      const patches = (srv.patches ?? []).filter(([f]) => req.url.split('?')[0].endsWith(f));
+      if (patches.length) {
+        const js = [];
+        r.on('data', (c) => js.push(c));
+        r.on('end', () => {
+          let t = Buffer.concat(js).toString();
+          for (const [f, a, b] of patches) { if (!t.includes(a)) console.log('OJO: no encuentro', a, 'en', f); t = t.replaceAll(a, b); }
+          res.writeHead(200, { 'content-type': r.headers['content-type'], 'cache-control': 'no-store' });
+          res.end(t);
+        });
+        return;
+      }
       if (!/text\/html/.test(r.headers['content-type'] ?? '')) { res.writeHead(r.statusCode, r.headers); r.pipe(res); return; }
       const parts = [];
       r.on('data', (c) => parts.push(c));
