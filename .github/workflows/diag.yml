@@ -13,7 +13,6 @@ jobs:
       matrix:
         include:
           - { mac: macos-15, nav: safari }
-          - { mac: macos-15, nav: chrome }
           - { mac: macos-26, nav: safari }
     steps:
       - uses: actions/checkout@v4
