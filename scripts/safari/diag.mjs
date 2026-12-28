@@ -7,8 +7,10 @@ const obs = observer(); await obs.ready; fakePlayer('Ana', 'knight');
 const drv = which === 'safari' ? spawn('safaridriver', ['-p', '4444']) : spawn(`${process.env.CHROMEWEBDRIVER}/chromedriver`, ['--port=4444']);
 await sleep(2000);
 const w = await webdriver('http://127.0.0.1:4444', { browserName: which });
+const ANTES = [['/models.js', 'loader.register(', '((x) => x)(']];
 const V = {
-  base: [],
+  conTexturasCompartidas: [],
+  antes: ANTES,
   sinCalentar: [['/main.js', '\nwarmUp();', '']],
   sinAsync: [['/main.js', 'if (renderer.compileAsync)', 'if (false)']],
   sinSombras: [['/scene.js', 'renderer.shadowMap.enabled = true', 'renderer.shadowMap.enabled = false']],
@@ -19,7 +21,7 @@ const V = {
     ['/scene.js', 'antialias: true', 'antialias: false'], ['/scene.js', 'const TORCH_POOL = 12', 'const TORCH_POOL = 1']],
 };
 for (const [name, patches] of Object.entries(V)) {
-  srv.patches = patches;
+  srv.patches = name === 'conTexturasCompartidas' || name === 'antes' ? patches : [...ANTES, ...patches];
   await w.go('http://localhost:4000/shared/config.js'); await sleep(1500);
   await w.go(`http://localhost:4000/?${name}`);
   await sleep(10000);
