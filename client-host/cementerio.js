@@ -145,7 +145,14 @@ function torneado(perfil, [col, fila], x, z, seg = 14) {
 }
 const bola = (r, y) => Array.from({ length: 9 }, (_, i) => { const a = (i / 8) * Math.PI; return [Math.sin(a) * r, y - Math.cos(a) * r]; });
 
-// Muro roto con hiedra y verja encima, de (x0, z0) a (x1, z1). `frente`: hacia dónde miran las hojas.
+// Tramos de muro caídos en cada sala: [lado, desde, hasta]. Dejan ver lo de detrás y rompen el rectángulo.
+// Las piedras del suelo las pone adornos.js.
+export const DERRUMBES = {
+  cemetery: [['oeste', 2.4, 5], ['norte', -4.6, -3.4], ['norte', 9.9, 11]],
+  pumpkins: [['oeste', 2.8, 5.2], ['norte', 3.4, 4.6], ['norte', -11, -10]],
+  mausoleum: [['oeste', -2.6, 1], ['norte', 3.5, 4.6]],
+};
+// Muro roto con hiedra y verja encima, de (x0, z0) a (x1, z1).
 function muroViejo(t, x0, z0, x1, z1) {
   const o = new Obra(), enX = z0 === z1, largo = enX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(largo / 1.1)), l = largo / n;
   const hoja = (s, y, fuera) => {   // una hoja: rombo pegado a la cara del muro
@@ -158,7 +165,9 @@ function muroViejo(t, x0, z0, x1, z1) {
     o.caja(x, y, z, enX ? w : d, h, enX ? d : w, celda);
   };
   for (let i = 0; i < n; i++) {
-    const s = (i + 0.5) * l, roto = t.rand() < 0.16, alto = roto ? 0.3 + t.rand() * 0.15 : 0.66 + t.rand() * 0.16;
+    const s = (i + 0.5) * l, q = (enX ? x0 : z0) + s;
+    const caido = DERRUMBES[t.tema].some(([lado, a, b]) => (lado === 'norte') === enX && q > a && q < b);
+    const roto = caido || t.rand() < 0.16, alto = caido ? 0.08 + t.rand() * 0.2 : roto ? 0.3 + t.rand() * 0.15 : 0.66 + t.rand() * 0.16;
     tramo(s, -0.3, l, alto + 0.3, 0.38, MURO);
     if (!roto) {
       tramo(s, alto, l - 0.05, 0.1, 0.48, REMATE);
@@ -171,7 +180,7 @@ function muroViejo(t, x0, z0, x1, z1) {
     } else {
       for (let j = 0; j < 3; j++) tramo(s + (t.rand() - 0.5) * l, alto - 0.04, 0.22, 0.12 + t.rand() * 0.1, 0.3, REMATE);
     }
-    if (t.rand() < 0.62) {   // mata de hiedra que cuelga
+    if (!caido && t.rand() < 0.62) {   // mata de hiedra que cuelga
       const c = s + (t.rand() - 0.5) * 0.4;
       for (let j = 0; j < 22; j++) {
         const caida = t.rand();
@@ -187,11 +196,14 @@ function muroViejo(t, x0, z0, x1, z1) {
   }
   t.add(o.malla(0, 0));
 }
-function bordillo(x0, z0, x1, z1) {
+// Bordillo mellado: faltan piedras y otras están hundidas o torcidas.
+function bordillo(rand, x0, z0, x1, z1) {
   const o = new Obra(), enX = z0 === z1, largo = enX ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(largo / 1.3)), l = largo / n;
   for (let i = 0; i < n; i++) {
-    const s = (i + 0.5) * l;
-    o.caja(enX ? x0 + s : x0, -0.3, enX ? z0 : z0 + s, enX ? l - 0.05 : 0.32, 0.43 + (i % 3) * 0.02, enX ? 0.32 : l - 0.05, REMATE);
+    const s = (i + 0.5) * l, q = rand(), fuera = (rand() - 0.5) * (q < 0.4 ? 0.26 : 0.05);
+    if (q < 0.13 && i && i < n - 1) continue;
+    const h = q < 0.3 ? 0.34 : 0.43 + (i % 3) * 0.02, lp = l - 0.05 - (q < 0.4 ? rand() * 0.3 : 0);
+    o.caja(enX ? x0 + s : x0 + fuera, -0.3, enX ? z0 + fuera : z0 + s, enX ? lp : 0.32, h, enX ? 0.32 : lp, REMATE);
   }
   return o.malla(0, 0);
 }
@@ -272,7 +284,7 @@ function espantapajaros(t, x, z, rot) {
   o.caja(0, 2.13, 0.26, 0.28, 0.05, 0.02, HIERRO);
   o.caja(0, 2.53, 0, 1.05, 0.08, 0.95, MADERA);
   o.caja(0, 2.6, 0, 0.55, 0.45, 0.5, MADERA);
-  t.add(o.malla(x, z, rot));
+  const m = o.malla(x, z, rot); m.scale.setScalar(1.25); t.add(m);
 }
 
 // Mausoleo con escalera, columnas, frontón y puerta que brilla. Mira a +x.
@@ -294,12 +306,12 @@ function mausoleo(t, x, z) {
 }
 
 // ---------- Niebla ----------
-let niebla = null;
-function materialNiebla(time) {
-  return (niebla ??= new THREE.ShaderMaterial({
-    uniforms: { time }, transparent: true, depthWrite: false,
+const nieblas = {};   // por fuerza: 0.42 fuera de la sala, menos dentro
+function materialNiebla(time, fuerza = 0.42) {
+  return (nieblas[fuerza] ??= new THREE.ShaderMaterial({
+    uniforms: { time, fuerza: { value: fuerza } }, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vUv; varying vec2 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float time; varying vec2 vUv; varying vec2 vW;
+    fragmentShader: `uniform float time, fuerza; varying vec2 vUv; varying vec2 vW;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
@@ -307,13 +319,13 @@ function materialNiebla(time) {
         vec2 q = vW * 0.42;
         float n = noise(q + vec2(time * 0.16, time * 0.05)) * 0.65 + noise(q * 2.4 - vec2(time * 0.22, 0.0)) * 0.35;
         vec2 b = smoothstep(vec2(0.0), vec2(0.22), vUv) * smoothstep(vec2(0.0), vec2(0.22), 1.0 - vUv);
-        gl_FragColor = vec4(0.55, 0.72, 0.76, smoothstep(0.38, 0.8, n) * b.x * b.y * 0.42);
+        gl_FragColor = vec4(0.55, 0.72, 0.76, smoothstep(0.38, 0.8, n) * b.x * b.y * fuerza);
         #include <colorspace_fragment>
       }`,
   }));
 }
-function banco(time, x, y, z, w, d) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), materialNiebla(time));
+function banco(time, x, y, z, w, d, fuerza) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), materialNiebla(time, fuerza));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z);
   m.renderOrder = -5;
   m.userData.noMerge = true;
@@ -327,8 +339,8 @@ function montar(t) {
   muroViejo(t, -W - 0.3, -D - 0.3, -W - 0.3, D + 0.3);
   muroViejo(t, -W - 0.3, -D - 0.3, -puerta - 0.5, -D - 0.3);
   muroViejo(t, puerta + 0.5, -D - 0.3, W + 0.3, -D - 0.3);
-  for (const s of [-1, 1]) add(bordillo(...(s < 0 ? [-W - 0.3, D + 0.25, -puerta - 0.3, D + 0.25] : [puerta + 0.3, D + 0.25, W + 0.3, D + 0.25])));
-  add(bordillo(W + 0.25, -D - 0.3, W + 0.25, D + 0.3));
+  for (const s of [-1, 1]) add(bordillo(t.rand, ...(s < 0 ? [-W - 0.3, D + 0.25, -puerta - 0.3, D + 0.25] : [puerta + 0.3, D + 0.25, W + 0.3, D + 0.25])));
+  add(bordillo(t.rand, W + 0.25, -D - 0.3, W + 0.25, D + 0.3));
 
   // Árboles muertos al oeste, al fondo, y unos pocos cerca.
   const arboles = ['halloween/tree_dead_large.gltf', 'halloween/tree_dead_medium.gltf', 'halloween/tree_dead_large_decorated.gltf'];
@@ -341,6 +353,8 @@ function montar(t) {
   add(banco(t.time, W + 3.6, 0.2, 0, 6, 2 * D + 2));
   add(banco(t.time, 0, 0.12, D + 2.2, 2 * W, 3));
   add(banco(t.time, -W + 0.9, 0.08, 0, 2.6, 2 * D));
+  // Dentro, bajita y tenue, solo alrededor de algunas tumbas: que se siga viendo el suelo (y los avisos rojos).
+  for (const [x, z, w, d] of { cemetery: [[-7.6, 4.4, 8.5, 5.5], [8.4, -3.8, 7, 5]], pumpkins: [[-7, 4.6, 9, 5], [8, -5, 7, 4.4]], mausoleum: [[-8.6, 4.8, 6.5, 5.5], [8.6, -4.4, 6.5, 5.5]] }[tema]) add(banco(t.time, x, 0.1, z, w, d, 0.24));
 
   // Farol-calabaza en el muro: naranja. Dos junto al muro norte y uno al oeste.
   for (const x of [-W + 3.5, W - 3.5]) {
@@ -367,8 +381,8 @@ function filasDeLapidas(t, W) {
   let n = 0;
   for (const x of [-W - 1.5, -W - 5.6]) {
     for (let z = -6.6; z <= 7; z += 1.9) {
-      if (z > -4.2 && z < 1) continue;   // ahí va la cripta
-      t.P(lapidas[n++ % 3], x + (t.rand() - 0.5) * 0.3, z + (t.rand() - 0.5) * 0.3, { rot: 90 + (t.rand() - 0.5) * 22, scale: 1.1 });
+      if (z > -4.2 && (z < 1 || x > -W - 3 || z > 2)) continue;   // ahí van la cripta, la estatua y el árbol
+      t.P(lapidas[n++ % 3], x + (t.rand() - 0.5) * 0.3, z + (t.rand() - 0.5) * 0.3, { rot: 90 + (t.rand() - 0.5) * 50, scale: 0.9 + t.rand() * 0.4 });
     }
   }
 }
@@ -380,14 +394,13 @@ const SALAS = {
     P('halloween/crypt.gltf', -W - 3.7, -1.6, { rot: 90, scale: 1.3 });
     light(-W - 0.9, 1.6, -1.6, '#ffa040', 12);   // la luz de dentro
     for (const z of [-4, 0.8]) velas(t, -W - 0.9, z);   // a los lados de la entrada
-    angel(t, -W - 2.6, 3.8);
-    light(-W - 1, 2.4, 3.8, '#7fe0d0', 8);
+    light(-W - 1, 2.6, 3.8, '#c8e8e8', 7);
     capilla(t, -W - 6.4, -6.2);
     filasDeLapidas(t, W);
     // Dentro, junto a los muros.
-    for (const [z, f] of [[-4.6, 'grave_A'], [-2.2, 'grave_B'], [2.4, 'grave_A'], [5.4, 'grave_B']]) P(`halloween/${f}.gltf`, -W + 0.55, z, { rot: 90 });
-    for (const [x, f] of [[-6.8, 'grave_B'], [-5.2, 'grave_A'], [5.2, 'grave_A'], [6.8, 'grave_B']]) P(`halloween/${f}.gltf`, x, -D + 0.45);
-    velas(t, -W + 0.6, -3.4); velas(t, -W + 0.6, 4);
+    for (const [z, f] of [[-4.8, 'grave_A'], [-1.9, 'grave_B'], [6.3, 'grave_B']]) P(`halloween/${f}.gltf`, -W + 0.55, z, { rot: 90 + z * 4 });
+    for (const [x, f] of [[-7.1, 'grave_B'], [-6, 'grave_A'], [4.6, 'grave_A'], [7.3, 'grave_B']]) P(`halloween/${f}.gltf`, x, -D + 0.45, { rot: x * 2.5 });
+    velas(t, -W + 0.6, -3.4);
     P('halloween/bench_decorated.gltf', W - 1.5, -D + 0.6);
     P('halloween/coffin_decorated.gltf', -W + 0.7, -D + 1.4);
     light(-W + 1.3, 1.4, -D / 2, '#8fd8ff', 5);
@@ -406,8 +419,9 @@ const SALAS = {
     }
     // Vallado roto del huerto.
     for (const z of [-6, 1.6, 6.8]) P('halloween/fence_broken.gltf', -W - 5.7, z, { rot: 90 });
-    for (let z = -D + 2, n = 0; z < D - 1; z += 2.1, n++) P(calabazas[n % 4], -W + 0.6, z, { rot: 80 + n * 17, scale: n % 2 ? 0.8 : 1 });
-    for (const [x, n] of [[-9, 0], [-7.6, 1], [-4.4, 2], [4.6, 3], [7.4, 1], [9, 0]]) P(calabazas[n], x, -D + 0.6, { rot: n * 25 - 20 });
+    // En montoncitos desiguales, no en fila.
+    for (const [z, n, s] of [[-5.8, 0, 1.1], [-5, 1, 0.8], [-2.4, 3, 1], [1.6, 1, 0.9], [6.4, 0, 1.2]]) P(calabazas[n], -W + 0.6, z, { rot: 80 + z * 17, scale: s });
+    for (const [x, n, s] of [[-9.2, 0, 1.2], [-8.4, 1, 0.9], [-4.2, 2, 1], [7.2, 1, 1], [8.1, 0, 0.8]]) P(calabazas[n], x, -D + 0.6, { rot: x * 25, scale: s });
     P('resource/Wood_Log_Stack.gltf', W - 1, -D + 1, { rot: 90 });
   },
   mausoleum(t) {
@@ -419,7 +433,7 @@ const SALAS = {
     light(-W - 0.8, 2.4, 5.4, '#7fe0d0', 7);
     for (const z of [-6.8, 4.2, 6.6]) P('halloween/pillar.gltf', -W - 5.4, z);
     // Dentro, junto a los muros.
-    for (const z of [-4.6, -0.8, 3]) P('halloween/pillar.gltf', -W + 0.55, z, { scale: 0.8 });
+    for (const z of [-4.6, 3]) P('halloween/pillar.gltf', -W + 0.55, z, { scale: 0.8 });
     P('halloween/coffin.gltf', -W + 0.65, 1.1);
     P('halloween/coffin_decorated.gltf', -W + 0.65, 5.4);
     for (const x of [-7.5, 7.5]) { P('halloween/shrine_candles.gltf', x, -D + 0.5); t.flame(x, 0.9, -D + 0.5, 0.18); }
@@ -482,23 +496,58 @@ function hojas(p, W, D, n) {
     g.restore();
   }
 }
-// Tumba pintada: montón de tierra removida y su lápida tumbada con una cruz.
-function tumba(p, x, z) {
-  const { g } = p;
-  p.piedra((c, m) => c.roundRect(x - 0.6 + m, z - 0.9 + m, 1.2 - 2 * m, 2.1 - 2 * m, 0.55), '#75664f');
+// Tumba pintada, girada `giro`: montón de tierra removida y su lápida tumbada con una cruz.
+// tipo: 0 entera, 1 lápida partida, 2 medio hundida en la hierba, 3 sin nombre, con piedras alrededor.
+function tumba(p, x, z, giro = 0, tipo = 0, k = 1) {
+  const { g, h } = p;
+  p.mancha(x, z + 0.2, 2 * k, '64,50,38', 0.42);   // tierra gastada alrededor
+  for (const c of [g, h]) { c.save(); c.translate(x, z); c.rotate(giro); c.scale(k, k); }
+  p.piedra((c, m) => c.roundRect(-0.6 + m, -0.9 + m, 1.2 - 2 * m, 2.1 - 2 * m, 0.55), tipo === 2 ? '#6b6650' : '#75664f');
   for (let i = 0; i < 26; i++) {
     g.fillStyle = p.pick(['rgba(180,160,120,0.4)', 'rgba(50,40,34,0.35)']);
-    g.beginPath(); g.arc(x + (p.rand() - 0.5) * 0.9, z + (p.rand() - 0.35) * 1.4, 0.04 + p.rand() * 0.05, 0, TAU); g.fill();
+    g.beginPath(); g.arc((p.rand() - 0.5) * 0.9, (p.rand() - 0.35) * 1.4, 0.04 + p.rand() * 0.05, 0, TAU); g.fill();
   }
-  p.losa(x - 0.42, z - 1.35, 0.84, 0.55, p.pick(LOSA), 0.22);
-  g.fillStyle = 'rgba(60,66,66,0.7)'; g.fillRect(x - 0.045, z - 1.27, 0.09, 0.38); g.fillRect(x - 0.15, z - 1.18, 0.3, 0.08);
+  const cruz = (a, b) => { g.fillStyle = 'rgba(60,66,66,0.7)'; g.fillRect(a - 0.045, b, 0.09, 0.38); g.fillRect(a - 0.15, b + 0.09, 0.3, 0.08); };
+  if (tipo === 1) {   // partida en dos, con esquirlas
+    const color = p.pick(LOSA);
+    p.piedra((c) => { c.moveTo(-0.46, -1.35); c.lineTo(0.06, -1.38); c.lineTo(-0.06, -1.08); c.lineTo(0.04, -0.8); c.lineTo(-0.44, -0.8); c.closePath(); }, color);
+    p.piedra((c) => { c.moveTo(0.2, -1.3); c.lineTo(0.62, -1.16); c.lineTo(0.5, -0.66); c.lineTo(0.14, -0.72); c.lineTo(0.08, -1); c.closePath(); }, color);
+    for (const [a, b] of [[0.72, -0.6], [0.1, -0.55], [-0.6, -0.66]]) p.losa(a, b, 0.15, 0.12, color, 0.03);
+  } else if (tipo === 3) {
+    for (let i = 0; i < 11; i++) { const a = (i / 11) * TAU; p.losa(Math.cos(a) * 0.72 - 0.12, 0.15 + Math.sin(a) * 1.15 - 0.1, 0.24, 0.2, p.pick(LOSA), 0.08); }
+  } else { p.losa(-0.42, -1.35, 0.84, 0.55, p.pick(LOSA), 0.22); cruz(0, -1.27); }
+  for (const c of [g, h]) c.restore();
+  if (tipo === 2) for (let i = 0; i < 3; i++) p.mancha(x + (p.rand() - 0.5), z + (p.rand() - 0.5) * 1.6, 0.7, '78,104,62', 0.6);
 }
+// Detalle pequeño por toda la sala: ronchas de tierra, grietas secas y piedrecitas sueltas.
+function microdetalle(p, W, D, { tierra = 14, grietas = 16, piedras = 70 } = {}) {
+  const { g } = p, en = () => [(p.rand() * 2 - 1) * W, (p.rand() * 2 - 1) * D];
+  for (let i = 0; i < tierra; i++) { const [x, z] = en(); for (let j = 0; j < 3; j++) p.mancha(x + (p.rand() - 0.5) * 1.2, z + (p.rand() - 0.5), 0.5 + p.rand() * 0.8, '70,54,40', 0.3); }
+  g.lineCap = 'round';
+  for (let i = 0; i < grietas; i++) {
+    let [x, z] = en(), a = p.rand() * TAU;
+    g.strokeStyle = 'rgba(34,28,26,0.5)'; g.lineWidth = 0.035; g.beginPath(); g.moveTo(x, z);
+    for (let j = 0; j < 5; j++) { a += (p.rand() - 0.5) * 1.5; x += Math.cos(a) * 0.3; z += Math.sin(a) * 0.3; g.lineTo(x, z); if (j === 2) { g.lineTo(x + Math.cos(a + 1) * 0.3, z + Math.sin(a + 1) * 0.3); g.moveTo(x, z); } }
+    g.stroke();
+  }
+  for (let i = 0; i < piedras; i++) { const [x, z] = en(), k = 0.08 + p.rand() * 0.12; p.losa(x, z, k * 1.3, k, p.pick(LOSA), k * 0.45); }
+}
+// Zonas más oscuras, para que la luz de faroles y calabazas destaque.
+const sombras = (p, lista) => { for (const [x, z, r] of lista) { p.mancha(x, z, r, '16,20,34', 0.42); p.mancha(x, z, r * 0.6, '16,20,34', 0.2); } };
 
 const SUELOS = {
   // Las Tumbas: caminos en cruz, una rotonda en medio y tumbas a los lados.
   cemetery(p, W, D) {
     campo(p, -W, -D, 2 * W, 2 * D, TIERRA, 0.9);
-    for (const x of [-9.6, -7.6, -5.6, 5.6, 7.6, 9.6]) for (const z of [-3.6, 4.6]) tumba(p, x, z);
+    sombras(p, [[-6.8, 5, 4.6], [9, 5.6, 4], [5.4, -5.4, 3.6]]);
+    microdetalle(p, W, D);
+    // En grupos desiguales: [x, z, giro, tipo, tamaño].
+    for (const q of [
+      [-9.9, -4.3, -0.12], [-8.2, -3.1, 0.2, 2], [-4, -4.6, -0.42, 1, 0.95],
+      [-10, 3.6, 0.1, 3], [-8.5, 5, -0.22], [-6.9, 3.3, 0.34, 1], [-3.6, 5.4, 0.06, 2, 0.85],
+      [4, -4.4, 0.16, 2], [8.3, -3.2, -0.1], [9.9, -4.4, 0.28, 1],
+      [4.6, 3.5, -0.3, 1, 0.9], [6, 5.2, 0.12], [9.8, 4.4, 0.6, 3, 0.9],
+    ]) tumba(p, ...q);
     camino(p, -1.4, -D, 2.8, 2 * D);
     camino(p, -W, -1.1, W - 1.4, 2.2, true);
     camino(p, 1.4, -1.1, W - 1.4, 2.2, true);
@@ -526,8 +575,10 @@ const SUELOS = {
         }
       }
     }
+    sombras(p, [[-7, 5.4, 4.4], [6, -3, 3.8], [10, 6, 3.6]]);
+    microdetalle(p, W, D, { grietas: 10, piedras: 50 });
     camino(p, -1.4, -D, 2.8, 2 * D);
-    hojas(p, W, D, 300);
+    hojas(p, W, D, 340);
   },
   // El Mausoleo: patio de mármol gris y crema con un círculo de luna y estrellas.
   mausoleum(p, W, D) {
@@ -559,7 +610,15 @@ const SUELOS = {
     // Marco junto a los bordes.
     for (const z of [-D, D - 0.5]) p.hiladas(-W, z, 2 * W, 0.5, ['#7d8280', '#878a85'], { alto: 0.5, largo: 1.2 });
     for (const x of [-W, W - 0.5]) p.hiladas(x, -D + 0.5, 0.5, 2 * D - 1, ['#7d8280', '#878a85'], { alto: 1.1, largo: 0.5 });
-    hojas(p, W, D, 200);
+    // Losas partidas, con hierba y tierra asomando por las juntas.
+    sombras(p, [[-8.6, 5.4, 4.2], [8.8, 5, 4], [8.6, -4.6, 3.4]]);
+    for (const [x, z] of [[-9.6, 4.8], [-6.4, 6.4], [8, -4.8], [9.6, 3.2], [6.4, 6.4], [-8, -4.8], [4.8, -6.4]]) {
+      for (let j = 0; j < 4; j++) p.mancha(x + (p.rand() - 0.5) * 1.4, z + (p.rand() - 0.5) * 1.4, 0.5 + p.rand() * 0.5, p.pick(['70,92,58', '66,54,42']), 0.55);
+      g.strokeStyle = '#7f9a58'; g.lineWidth = 0.035;
+      for (let j = 0; j < 9; j++) { const a = x + (p.rand() - 0.5) * 1.6, b = z + (p.rand() - 0.5) * 0.2; g.beginPath(); g.moveTo(a, b); g.lineTo(a + (p.rand() - 0.5) * 0.14, b - 0.2); g.stroke(); }
+    }
+    microdetalle(p, W, D, { tierra: 5, grietas: 24, piedras: 34 });
+    hojas(p, W, D, 260);
   },
 };
 

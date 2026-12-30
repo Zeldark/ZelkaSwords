@@ -42,3 +42,9 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - No gasta luces de verdad: los charcos de luz del suelo son `Halos` (mallas que suman color).
 - Al norte, lo alto (hasta 2,9) pegado al muro; al este, nada más alto que su distancia al borde.
 - Siguiente paso: repasar con Miguel cada zona, sala por sala. A `main` solo con su sí.
+
+### Repaso zona por zona
+
+- **Cementerio** (30-12-2026): tumbas irregulares, suelo con microdetalle, muros caídos (`DERRUMBES` en cementerio.js),
+  vegetación seca, objetos funerarios, niebla tenue dentro y una pieza principal por sala (Parca, espantapájaros, entrada del mausoleo).
+  Pendiente del visto bueno de Miguel; después, las demás zonas y al final los jefes.

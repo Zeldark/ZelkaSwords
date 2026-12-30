@@ -8,6 +8,7 @@ import { TAU } from './suelos.js';
 import { puesto } from './pueblo.js';
 import { cabana, montana, Obra } from './nieve.js';
 import { rio } from './bosque.js';
+import { DERRUMBES } from './cementerio.js';
 
 let halo = null;
 const materialHalo = () => (halo ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -55,12 +56,103 @@ function cripta(t, x, z, rot, s = 1, color = '#c87840', luz = '#ffb050') {
   t.h.en(...junto(x, z, rot, 0, 1.9 * s), 2.3 * s, luz, 0.4);
 }
 // Lápidas: 0 redonda, 1 cruz, 2 obelisco.
-function lapida(t, x, z, rot, tipo = 0, s = 1) {
+// `caida`: [hacia delante, de lado, hundida], para las torcidas.
+function lapida(t, x, z, rot, tipo = 0, s = 1, caida = null) {
   const { o } = pon(t, x, z, rot, s), C = ['#a9b2c4', '#97a0b4', '#b8bcc6'][tipo];
+  if (caida) vuelca(t, ...caida);
   o.caja(0.85, 0.12, 0.42, 0, 0, 0, LISO, '#7f889c');
   if (tipo === 0) o.caja(0.62, 0.6, 0.16, 0, 0.12, 0, LISO, C).forma(new THREE.CylinderGeometry(0.31, 0.31, 0.16, 14), LISO, C, [0, 0.72, 0], [Math.PI / 2, 0, 0]).caja(0.3, 0.05, 0.02, 0, 0.62, 0.09, LISO, '#5a6276').caja(0.36, 0.05, 0.02, 0, 0.48, 0.09, LISO, '#5a6276');
   else if (tipo === 1) o.caja(0.17, 1.05, 0.15, 0, 0.12, 0, LISO, C).caja(0.62, 0.17, 0.15, 0, 0.75, 0, LISO, C);
   else o.caja(0.42, 0.22, 0.42, 0, 0.12, 0, LISO, C).cil(0.22, 0.13, 0.85, 0, 0.34, 0, LISO, C, 4).cil(0.13, 0, 0.16, 0, 1.19, 0, LISO, C, 4);
+}
+// Inclina la pieza que se está montando: hacia delante `a`, de lado `b`, y la hunde `y`.
+const EJE = new THREE.Matrix4();
+const vuelca = (t, a, b, y = 0) => { for (const q of [t.o, t.l]) q.M.multiply(EJE.makeRotationFromEuler(new THREE.Euler(a, 0, b)).setPosition(0, -y, 0)); };
+function lapidaRota(t, x, z, rot, s = 1) {
+  const { o } = pon(t, x, z, rot, s), C = '#a2abbe';
+  o.caja(0.85, 0.12, 0.42, 0, 0, 0, LISO, '#7f889c').caja(0.3, 0.42, 0.16, -0.16, 0.12, 0, LISO, C).caja(0.3, 0.24, 0.16, 0.14, 0.12, 0, LISO, C, [0, 0, 0.12]);
+  o.caja(0.56, 0.14, 0.5, 0.12, 0, 0.55, LISO, C, [0.12, 0.5, 0]).roca(0.1, -0.4, 0.05, 0.42, C, 0.8, 1).roca(0.07, 0.55, 0.04, 0.3, C, 0.8, 2);
+}
+// Vegetación seca. Mata de ramas, hierba alta y zarza que trepa por una piedra.
+function matorral(t, x, z, s = 1, color = '#8a6a58') {
+  const { o } = pon(t, x, z, t.rand() * 360, s);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + t.rand() * 0.4, k = 0.4 + t.rand() * 0.3, h = 0.4 + t.rand() * 0.4, c = Math.cos(a), q = Math.sin(a); o.tubo([[0, 0, 0], [c * k * 0.5, h * 0.7, q * k * 0.5], [c * k, h, q * k]], 0.028, LISO, color, 3).tubo([[c * k * 0.5, h * 0.7, q * k * 0.5], [c * k * 0.5 - q * 0.2, h * 1.15, q * k * 0.5 + c * 0.2]], 0.02, LISO, color, 2); }
+}
+function hierba(t, x, z, s = 1, n = 12) {
+  const { o } = pon(t, x, z, t.rand() * 360, s);
+  for (let i = 0; i < n; i++) { const a = t.rand() * TAU, k = t.rand() * 0.32, h = 0.35 + t.rand() * 0.4; o.cil(0.035, 0, h, Math.cos(a) * k, 0, Math.sin(a) * k, LISO, ['#a8a468', '#7f9a58', '#c0a868'][i % 3], 3, [Math.sin(a) * 0.4, a, -Math.cos(a) * 0.4]); }
+}
+// El árbol protagonista: tronco retorcido con raíces, hueco encendido y ramas como garras.
+function arbolViejo(t, x, z, rot, h = 5) {
+  const { o, l } = pon(t, x, z, rot, h / 5), C = '#a08496', B = '#8a7084';
+  const rama = (pts, r) => { for (let i = 0; i < pts.length - 1; i++) { const u = (q) => pts[Math.min(pts.length - 1, q)]; o.tubo([u(i), u(i).map((v, j) => (v + u(i + 1)[j]) / 2 + (j === 1 ? 0.05 : 0)), u(i + 1)], r * (1 - i / pts.length), TABLA, i % 2 ? B : C, 4); } };
+  o.torno([[0.85, 0], [0.55, 0.3], [0.44, 0.9], [0.5, 1.4], [0.4, 2]], 0, 0, 0, TABLA, C, 9);
+  for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + 0.3; o.tubo([[Math.cos(a) * 0.4, 0.4, Math.sin(a) * 0.4], [Math.cos(a) * 0.9, 0.16, Math.sin(a) * 0.9], [Math.cos(a + 0.3) * 1.5, -0.06, Math.sin(a + 0.3) * 1.5]], 0.14, TABLA, C, 6); }
+  rama([[0, 1.8, 0], [0.35, 2.6, 0.1], [0.05, 3.4, 0], [0.4, 4.2, 0.1], [0.2, 4.9, 0]], 0.36);
+  rama([[0.1, 2.1, 0], [1, 2.7, 0.2], [1.5, 2.5, 0.3], [2.2, 3, 0.3], [2.5, 2.7, 0.4]], 0.26);
+  rama([[0, 2.3, 0], [-0.9, 3, 0.2], [-1.2, 3.7, 0.1], [-2, 3.9, 0.2], [-2.2, 4.5, 0.1]], 0.27);
+  rama([[0.2, 3, 0], [1, 3.7, 0], [1.2, 4.4, 0.1], [1.9, 4.7, 0]], 0.2);
+  rama([[-1.2, 3.7, 0.1], [-0.8, 4.4, 0], [-1.1, 5, 0]], 0.14); rama([[1.5, 2.5, 0.3], [1.8, 2, 0.5], [2.3, 1.8, 0.5]], 0.12); rama([[-0.9, 3, 0.2], [-1.6, 2.7, 0.5], [-1.9, 2.2, 0.5]], 0.12);
+  o.bola(0.26, 0, 1.3, 0.36, LISO, '#241a22', [0.8, 1.35, 0.5]); l.bola(0.17, 0, 1.26, 0.45, LISO, '#ffa840', [0.75, 1.3, 0.3]);
+  for (const [a, b, c, k] of [[2.3, 1.75, 0.5, 1], [-1.9, 2.1, 0.5, 0.9]]) { o.cil(0.015, 0.015, 0.4, a, b - 0.4, c, LISO, '#2a2230', 4).cil(0.2, 0.06, 0.12, a, b - 0.5, c, METAL, '#4a4454', 6).cil(0.17, 0.17, 0.06, a, b - 0.92, c, METAL, '#4a4454', 6); l.cil(0.13, 0.13, 0.34 * k, a, b - 0.86, c, LISO, '#ffc050', 6); }
+  cuervo(o, -2, 4.02, 0.2, 0.6);
+  t.h.en(...junto(x, z, rot, 0.8, 1.6), 2.6, '#ffa040', 0.35);
+}
+function cuervo(o, x, y, z, giro = 0) {
+  const N = '#2c2a3c', c = Math.cos(giro), s = Math.sin(giro);
+  o.bola(0.17, x, y + 0.17, z, LISO, N, [1, 0.9, 1.5], [0, giro, 0]).bola(0.11, x + s * 0.2, y + 0.36, z + c * 0.2, LISO, N).cil(0.045, 0, 0.17, x + s * 0.34, y + 0.27, z + c * 0.34, LISO, '#e0a840', 5, [Math.PI / 2, giro, 0]);
+  o.forma(new THREE.BoxGeometry(0.16, 0.03, 0.3), LISO, N, [x - s * 0.32, y + 0.14, z - c * 0.32], [0.2, giro, 0]);
+}
+const hojaGuadana = () => { const f = new THREE.Shape(); f.moveTo(0.1, 0.3); f.quadraticCurveTo(-0.9, 0.75, -1.7, -0.35); f.quadraticCurveTo(-0.9, 0.25, 0.1, -0.08); return f; };
+// La Parca de piedra: la pieza grande de Las Tumbas. Mira a +z.
+function parca(t, x, z, rot, s = 1) {
+  const { o, l } = pon(t, x, z, rot, s), P = '#aeb8ca', Q = '#8c96ac';
+  o.caja(2.1, 0.25, 2.1, 0, 0, 0, LISO, Q).caja(1.7, 0.25, 1.7, 0, 0.25, 0, LISO, P).caja(1.3, 0.9, 1.3, 0, 0.5, 0, SILLAR, Q).caja(1.5, 0.16, 1.5, 0, 1.4, 0, LISO, P);
+  o.caja(0.8, 0.42, 0.05, 0, 0.75, 0.66, LISO, '#d8b860');
+  o.torno([[0.66, 0], [0.56, 0.35], [0.44, 1], [0.36, 1.5], [0.46, 1.75], [0.3, 1.95], [0, 2]], 0, 1.56, 0, LISO, P, 12);
+  for (let i = 0; i < 7; i++) { const a = (i / 7) * TAU + 0.2; o.tubo([[Math.cos(a) * 0.62, 1.58, Math.sin(a) * 0.62], [Math.cos(a) * 0.44, 2.5, Math.sin(a) * 0.44], [Math.cos(a) * 0.36, 3.1, Math.sin(a) * 0.36]], 0.06, LISO, Q, 4); }
+  o.bola(0.38, 0, 3.65, 0, LISO, P, [1, 1.15, 1.05]).cil(0.2, 0, 0.5, 0, 3.92, -0.14, LISO, P, 9, [-0.5, 0, 0]).bola(0.27, 0, 3.62, 0.17, LISO, '#1c1826', [0.95, 1.1, 0.9]);
+  for (const k of [-1, 1]) { l.bola(0.055, k * 0.1, 3.66, 0.4, LISO, '#7fffe0'); o.tubo([[k * 0.36, 3.2, 0], [k * 0.62, 2.8, 0.2], [k * 0.6, 2.5, 0.55]], 0.16, LISO, P, 6).bola(0.12, k * 0.6, 2.46, 0.6, LISO, '#e6e0cc'); }
+  o.cil(0.06, 0.06, 3.7, 0.66, 1.56, 0.66, TABLA, '#a08a70', 7).forma(new THREE.ShapeGeometry(hojaGuadana()), METAL, '#ffffff', [0.66, 5, 0.72]);
+  o.cil(0.012, 0.012, 0.3, -0.6, 2.1, 0.62, LISO, '#2a2230', 4).cil(0.16, 0.05, 0.1, -0.6, 2.06, 0.62, METAL, '#4a4454', 6); l.cil(0.11, 0.11, 0.28, -0.6, 1.78, 0.62, LISO, '#7fffe0', 6);
+  t.h.en(...junto(x, z, rot, 0, 1.6 * s), 2.4, '#60e0c8', 0.2);
+}
+// Figura encapuchada que reza con una vela, para guardar la entrada del mausoleo.
+function doliente(t, x, z, rot) {
+  const { o } = pon(t, x, z, rot), P = '#c4c2b8', Q = '#9a9ca0';
+  o.caja(0.95, 0.9, 0.95, 0, 0, 0, SILLAR, Q).caja(1.1, 0.14, 1.1, 0, 0.9, 0, LISO, P).torno([[0.42, 0], [0.34, 0.5], [0.24, 0.95], [0.3, 1.12], [0.14, 1.26], [0, 1.28]], 0, 1.04, 0, LISO, P, 12);
+  o.bola(0.21, 0, 2.42, 0.04, LISO, P, [1, 1.15, 1.05]).bola(0.14, 0, 2.38, 0.15, LISO, '#4a4854');
+  for (const k of [-1, 1]) o.tubo([[k * 0.24, 2.1, 0], [k * 0.27, 1.8, 0.2], [0, 1.82, 0.36]], 0.085, LISO, P, 6);
+  o.cil(0.06, 0.06, 0.24, 0, 1.86, 0.36, LISO, '#fff2d8', 7); t.flame(...(([a, b]) => [a, 2.1, b])(junto(x, z, rot, 0, 0.36)), 0.2);
+  t.h.en(...junto(x, z, rot, 0, 0.9), 2.2, '#ffb050', 0.45);
+}
+// ---------- Objetos funerarios ----------
+function velitas(t, x, z, n = 3) { const { o } = pon(t, x, z); for (let i = 0; i < n; i++) { const a = i * 2.3, k = i ? 0.2 : 0, h = 0.16 + ((i * 7) % 3) * 0.08; o.cil(0.075, 0.06, h, Math.cos(a) * k, 0, Math.sin(a) * k, LISO, '#f0e6cc', 8); t.flame(x + Math.cos(a) * k, h, z + Math.sin(a) * k, 0.1); } t.h.en(x, z, 1.2, '#ffb050', 0.35); }
+function flores(t, x, z, rot = 0, color = '#a8647a') { const { o } = pon(t, x, z, rot); o.torno([[0.08, 0], [0.14, 0.12], [0.08, 0.24], [0.12, 0.3]], 0, 0, 0, LISO, '#8890a4', 9); for (let i = 0; i < 5; i++) { const a = i * 1.25, k = 0.16 + (i % 2) * 0.1; o.tubo([[0, 0.25, 0], [Math.cos(a) * k * 0.5, 0.5, Math.sin(a) * k * 0.5], [Math.cos(a) * k, 0.4, Math.sin(a) * k]], 0.015, LISO, '#7a7a48', 4).bola(0.065, Math.cos(a) * k, 0.38, Math.sin(a) * k, LISO, i % 2 ? color : '#c0986a', [1, 0.8, 1]); } }
+function corona(t, x, z, rot, y = 0.36) { const { o } = pon(t, x, z, rot); o.aro(0.27, 0.09, 0, y, 0, TEJA, '#5f7f4c', [-0.25, 0, 0]); for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; o.bola(0.065, Math.cos(a) * 0.27, y + Math.sin(a) * 0.27, 0.09 - Math.sin(a) * 0.07, LISO, i % 2 ? '#d8c8d8' : '#9a5c8c'); } o.caja(0.1, 0.34, 0.03, -0.07, y - 0.52, 0.13, TELA, '#8a5c9c', [0, 0, -0.2]).caja(0.1, 0.34, 0.03, 0.07, y - 0.52, 0.13, TELA, '#8a5c9c', [0, 0, 0.2]); }
+function farol(t, x, z, luz = '#ffc050') { const { o, l } = pon(t, x, z, 20); o.cil(0.17, 0.17, 0.07, 0, 0, 0, METAL, '#4a4454', 6).cil(0.2, 0.05, 0.14, 0, 0.42, 0, METAL, '#4a4454', 6).aro(0.08, 0.015, 0, 0.62, 0, METAL, '#4a4454'); l.cil(0.12, 0.12, 0.35, 0, 0.07, 0, LISO, luz, 6); t.h.en(x, z, 1.9, luz, 0.42); }
+function pala(t, x, z, rot) { pon(t, x, z, rot).o.cil(0.035, 0.035, 1.1, 0, 0.25, 0, TABLA, '#a87a4c', 6, [0, 0, 0.28]).caja(0.26, 0.34, 0.05, 0.19, -0.02, 0, METAL, '#8a90a0', [0, 0, 0.28]).caja(0.26, 0.05, 0.06, -0.15, 1.3, 0, TABLA, '#8a5e3c', [0, 0, 0.28]); }
+function carretilla(t, x, z, rot) {
+  const { o } = pon(t, x, z, rot), M = '#7a6a70';
+  o.torno([[0.3, 0], [0.55, 0.36], [0.5, 0.36], [0.26, 0.05], [0, 0.05]], 0, 0.3, 0, METAL, M, 4).bola(0.4, 0, 0.6, 0, LISO, '#6a5444', [1, 0.5, 1]).aro(0.2, 0.05, 0, 0.22, 0.62, METAL, '#4a4454', [0, Math.PI / 2, 0]);
+  for (const s of [-1, 1]) o.tubo([[s * 0.1, 0.22, 0.62], [s * 0.3, 0.34, 0], [s * 0.34, 0.55, -1]], 0.035, TABLA, '#94693f', 4).cil(0.03, 0.03, 0.34, s * 0.3, 0, -0.35, TABLA, '#94693f', 5);
+}
+// Calabazas apagadas en montón, y una reventada.
+function monton(t, x, z, rs) { const { o } = pon(t, x, z, t.rand() * 360); rs.forEach((r, i) => { const a = i * 2.2, k = i ? rs[0] + r * 0.8 : 0; calabaza(o, Math.cos(a) * k, 0, Math.sin(a) * k, r, ['#c8702c', '#a8763a', '#8f8a4c'][i % 3]); }); }
+function calabazaRota(t, x, z, rot, r) {
+  const { o } = pon(t, x, z, rot), C = '#b8642a';
+  for (let i = 0; i < 5; i++) { const a = Math.PI * 0.95 + (i / 5) * Math.PI * 1.25; o.bola(r * 0.6, Math.cos(a) * r * 0.45, r * 0.5, Math.sin(a) * r * 0.45, LISO, C, [1, 0.9 - (i % 2) * 0.2, 1]); }
+  o.bola(r * 0.62, 0, r * 0.52, r * 0.14, LISO, '#5a3020', [1, 0.8, 0.9]).bola(r * 0.4, 0, r * 0.36, r * 0.5, LISO, '#e0a850', [1.2, 0.5, 1]);
+  for (const [a, b, g] of [[0.9, 0.9, 0.4], [-0.5, 1.3, 1.6], [1.4, 0.1, 2.4]]) o.forma(new THREE.SphereGeometry(r * 0.55, 6, 4, 0, 1.6, 0.6, 1), LISO, C, [a * r, -r * 0.1, b * r], [0, g, 0]);
+}
+// Piedras caídas a los dos lados de cada derrumbe del muro, con hierba.
+function escombros(t) {
+  const { W, D, o } = t;
+  for (const [lado, a, b] of DERRUMBES[t.tema]) for (let i = 0; i < (b - a) * 5; i++) {
+    const s = a + t.rand() * (b - a), f = (t.rand() - 0.35) * 1.3, r = 0.09 + t.rand() * 0.17, [x, z] = lado === 'norte' ? [s, -D - 0.3 + f] : [-W - 0.3 + f, s];
+    if (i % 4 === 3) hierba(t, x, z, 0.7, 6);
+    else o.marco(x, z, t.rand() * 360).caja(r * 2.2, r * 1.3, r * 1.5, 0, -0.02, 0, LISO, ['#9aa4ba', '#838da4', '#aab0be'][i % 3], [t.rand() * 0.5, 0, t.rand() * 0.4]);
+  }
 }
 // Tumba abierta: montón de tierra, hoyo, pala y una mano que sale.
 function tumbaAbierta(t, x, z, rot, mano = '#9ac07a') {
@@ -229,9 +321,15 @@ function cementerio(t) {
   // Árboles de otoño al fondo y al este, y secos con farolillos asomando tras el muro norte.
   arboleda(t, OTONO, [[-W - 8, -7.6], [-W - 6.8, -10.6], [-W - 9.4, -3.5], [-W - 8.8, 1.8], [-W - 8, 6.4], [-W - 4, -11.4, 0.7]], ['#ffc890', '#ffe0a0', '#c8d890'], 0.95, 1.7);
   arboleda(t, OTONO, [[W + 7.5, -6.6, 0.7], [W + 8.4, -1.5, 0.8], [W + 7.6, 3.6, 0.7]], ['#ffc890', '#ffe0a0', '#c8d890'], 0.8, 1.5);
-  // Al este: hileras de lápidas, bajas.
-  for (const [i, z] of [-6.4, -4.2, -2, 0.2, 2.4, 4.6].slice(0, t.tema === 'pumpkins' ? 3 : 6).entries()) { lapida(t, W + 2.2 + (i % 2) * 0.3, z, 80 + rand() * 20, i % 3); lapida(t, W + 4.4 + (i % 2) * 0.4, z + 0.8, 80 + rand() * 20, (i + 1) % 3, 1.15); }
-  linterna(t, W + 1.2, -1.9, 60, 0.42); linterna(t, W + 1.2, 2.5, 50, 0.36);
+  escombros(t);
+  // Al este, tumbas en grupos desiguales: [x, z, tipo, tamaño, inclinación]; tipo 3 = partida.
+  const grupos = [[1.9, -6.6, 0, 1, [0.1, 0.16, 0.1]], [3, -5.7, 1, 1.1, [0, -0.22, 0.05]], [4.6, -6.3, 2, 1.2], [2.2, -3.6, 3, 1.1], [5.2, -3.4, 0, 1.25, [-0.16, 0.1, 0.25]],
+    [2.6, 0.3, 1, 1, [0.12, 0.3, 0.12]], [3.7, 0.9, 0, 0.85], [5.4, 0, 0, 1.1, [0.2, 0, 0.3]], [2, 4.9, 2, 1, [0, 0.16, 0.1]], [3.3, 5.4, 3, 1], [4.5, 4.2, 0, 1.2, [0.05, -0.18, 0.12]]];
+  for (const [x, z, tipo, s, caida] of t.tema === 'pumpkins' ? grupos.slice(0, 5) : grupos) { if (tipo === 3) lapidaRota(t, W + x, z, 70 + rand() * 30, s); else lapida(t, W + x, z, 65 + rand() * 45, tipo, s, caida); }
+  linterna(t, W + 1.2, -1.9, 60, 0.42); monton(t, W + 1.5, 2.8, [0.3, 0.22, 0.18]); calabazaRota(t, W + 3.6, 2.9, 50, 0.36);
+  // Hierba alta y matas secas en las esquinas y pisando el borde.
+  for (const [x, z, k] of [[W - 0.5, D - 0.5, 1.1], [W + 0.4, 5.9, 1], [W + 0.2, 1, 0.8], [W + 0.3, -4.8, 0.9], [-W + 0.4, D - 0.4, 1.1], [-7.4, D + 0.2, 0.9], [4.6, D + 0.3, 1], [8.9, D + 0.1, 0.8], [-W + 0.5, -D + 0.5, 1], [W - 0.4, -D + 0.5, 1], [-W - 1, 1.6, 1.2]]) { hierba(t, x, z, k); if (k > 0.95) hierba(t, x + 0.4, z + 0.25, k * 0.7, 8); }
+  for (const [x, z, k] of [[W + 1.6, -5, 1], [W + 4, -1.6, 1.2], [W + 1, 6.6, 1], [-W - 1.6, 5.6, 1.2], [-9.8, D + 1, 1], [6.6, D + 0.9, 0.9], [-W - 1.2, -7.6, 1.2]]) matorral(t, x, z, k);
   for (const [i, [x, z]] of [[W + 3.4, -3], [W + 3.2, 3.4], [-W - 1.7, -6.6], [7.6, -D - 1.8], [-6.6, -D - 1.8]].entries()) fuegoFatuo(t, x, z, i % 2 ? '#8affd8' : '#9ad0ff', i * 1.7);
 }
 function bosque(t) {
@@ -290,25 +388,42 @@ const ZONAS = { cementerio, bosque, nieve, mazmorra, castillo };
 const SALAS = {
   cemetery: ['cementerio', (t) => {
     const { W, D } = t;
+    parca(t, -W - 2.4, 3.5, 60, 0.92); arbolViejo(t, -W - 2.6, 7.4, 50, 5);
+    velitas(t, -W - 0.9, 2.5, 4); velitas(t, -W - 1, 4.9, 3); corona(t, -W - 1.1, 3.9, 75);
     cripta(t, 8.9, -D - 1.55, 0); cripta(t, -8.6, -D - 1.55, 0, 0.92, '#a86a88', '#8affd8');
-    for (const [x, k] of [[-5.9, 1], [-4.4, 2], [4.2, 0], [5.6, 1]]) lapida(t, x, -D - 1.1, 0, k, 1.25);
+    lapida(t, -5.9, -D - 1.1, 14, 1, 1.25, [0, 0.2, 0.05]); lapida(t, -4.9, -D - 1.3, -10, 2, 1.1); lapida(t, 4.1, -D - 1.1, -8, 0, 1.3, [0, -0.14, 0.1]); lapida(t, 5.2, -D - 1.4, 12, 1, 1.1, [0, 0.24, 0]);
     arbolSeco(t, 6.6, -D - 1.7, 2.8); arbolSeco(t, -11.4, -D - 1.6, 2.7, 40);
-    tumbaAbierta(t, -W - 2, 6.9, 90); tumbaAbierta(t, W + 6.4, 0.6, 90, '#eadfc4');
+    tumbaAbierta(t, W + 7, -1.6, 90, '#eadfc4'); carretilla(t, W + 4.6, 2.2, 200);
+    // Pegado a los muros de dentro.
+    farol(t, -W + 0.6, 7.2); flores(t, -W + 0.8, -4, 20); flores(t, 5.3, -D + 0.6, 0, '#8a78b0'); corona(t, -6.5, -D + 0.85, 0); velitas(t, 6.6, -D + 0.6, 3);
+    pala(t, 8.6, -D + 0.45, 0); matorral(t, -3.7, -D + 0.5, 0.9); matorral(t, 10.4, -D + 0.3, 1);
   }],
   pumpkins: ['cementerio', (t) => {
-    const { W, D } = t;
-    caseta(t, 9, -D - 1.5, 0); carro(t, 5.6, -D - 1.5, 0); for (const [a, b, r] of [[-0.45, 0, 0.32], [0.1, 0.1, 0.36], [0.55, -0.1, 0.28], [0, -0.1, 0.24]]) calabaza(t.o, a, 0.5 + (r === 0.24 ? 0.45 : 0), b, r, r > 0.3 ? '#f08a30' : '#f0b840');
-    for (const [x, r] of [[-10.4, 0.6], [-7.2, 0.5], [-4.6, 0.62], [7.2, 0.4], [11.1, 0.5]]) linterna(t, x, -D - 1.2, 0, r);
-    arbolSeco(t, -8.8, -D - 1.7, 2.8); arbolSeco(t, -5.8, -D - 1.7, 2.5, 160);
-    carro(t, W + 4, 2.9, 70, '#8a6a48'); for (const [a, r] of [[-0.4, 0.34], [0.3, 0.4]]) calabaza(t.o, a, 0.5, 0, r);
-    linterna(t, W + 6, -4, 60, 0.75);
+    const { W, D, o } = t;
+    // El espantapájaros, sobre pacas de paja, con cuervos y farol.
+    for (const [a, b, g] of [[-1.7, 5, 10], [-3.2, 4.9, -14], [-1.3, 2.9, 80]]) o.marco(-W + a, b, g).caja(1.1, 0.55, 0.7, 0, 0, 0, TABLA, '#d8b45c').caja(0.07, 0.57, 0.72, -0.28, 0, 0, LISO, '#a87a3c').caja(0.07, 0.57, 0.72, 0.28, 0, 0, LISO, '#a87a3c');
+    o.marco(-W - 1.7, 5, 40); cuervo(o, 0, 0.55, 0); o.marco(-W - 0.3, 6.4, 100); cuervo(o, 0, 1.45, 0); farol(t, -W - 1, 4);
+    caseta(t, 9, -D - 1.5, 0); carro(t, 5.9, -D - 1.6, 0); for (const [a, b, r] of [[-0.45, 0, 0.32], [0.1, 0.1, 0.36], [0.55, -0.1, 0.28], [0, -0.1, 0.24]]) calabaza(t.o, a, 0.5 + (r === 0.24 ? 0.45 : 0), b, r, r > 0.3 ? '#f08a30' : '#f0b840');
+    // Cada calabaza a lo suyo: encendidas, apagadas en montón y una reventada.
+    linterna(t, -6.6, -D - 1.2, 0, 0.62); linterna(t, 11.1, -D - 1.2, 0, 0.5); monton(t, -10.2, -D - 1.3, [0.6, 0.42, 0.34]); monton(t, -4.4, -D - 1.3, [0.46, 0.3]);
+    calabazaRota(t, 4.2, -D + 0.6, 10, 0.42); monton(t, -W + 0.7, -0.6, [0.32, 0.22]); calabazaRota(t, -W + 0.75, 3.6, 80, 0.36);
+    arbolSeco(t, -8.6, -D - 1.7, 2.8);
+    carro(t, W + 4, 2.4, 70, '#8a6a48'); for (const [a, r] of [[-0.4, 0.34], [0.3, 0.4]]) calabaza(t.o, a, 0.5, 0, r, '#c8702c');
+    linterna(t, W + 6, -4.4, 60, 0.75); carretilla(t, W + 3, 5.4, 160);
+    pala(t, 10.4, -D + 0.45, 0); farol(t, 6, -D + 0.6); matorral(t, -10.6, -D + 0.5, 1); matorral(t, -5.6, -D + 0.45, 0.8);
   }],
   mausoleum: ['cementerio', (t) => {
-    const { W, D } = t;
+    const { W, D, o } = t;
+    // La entrada: dos dolientes con vela, pebeteros y velas por los escalones.
+    for (const z of [-2.75, 1.15]) doliente(t, -W - 1.5, z, 90);
+    for (const z of [-3.9, 2.3]) { o.marco(-W - 2, z).cil(0.3, 0.24, 1.1, 0, 0, 0, SILLAR, '#a8a8a4', 8).torno([[0.16, 0], [0.42, 0.14], [0.5, 0.34], [0, 0.26]], 0, 1.1, 0, METAL, '#8a7a50', 12); t.flame(-W - 2, 1.4, z, 0.7); }
+    for (const [x, z] of [[-1.1, -1.8], [-1.1, 0.2], [-0.6, -2.2], [-0.6, 0.6]]) velitas(t, -W + x, z, 3);
+    corona(t, -W - 1.05, -0.8, 90); t.h.en(-W + 0.8, -0.8, 3.6, '#ffb860', 0.25);
     cripta(t, 10.6, -D - 1.6, 0, 0.95); cripta(t, -9.4, -D - 1.55, 0, 1);
     arbolSeco(t, -6.6, -D - 1.6, 2.7); arbolSeco(t, -11.7, -D - 1.6, 2.6, 90, '#8affd8');
-    tumbaAbierta(t, -W - 2.2, 7.6, 90); tumbaAbierta(t, W + 6.4, 2, 90, '#eadfc4');
-    for (const x of [-5.2, 8.2]) lapida(t, x, -D - 1, 0, 2, 1.3);
+    tumbaAbierta(t, W + 7, 2, 90, '#eadfc4');
+    lapida(t, 8.2, -D - 1, 6, 2, 1.3, [0, 0.12, 0]);
+    farol(t, -W + 0.6, 6.7, '#8affd8'); farol(t, 9, -D + 0.6); flores(t, -W + 0.7, 4.3, 0, '#8a78b0'); flores(t, -8.4, -D + 0.6); corona(t, 6.6, -D + 0.75, 0); matorral(t, -10.9, -D + 0.5, 0.9); matorral(t, 4.1, -D + 0.4, 0.9);
   }],
   glade: ['bosque', (t) => {
     const { W, D } = t; casaSeta(t, 8.2, -D - 1.5, 0, 0.95, '#e0683a'); casaSeta(t, -7.6, -D - 1.5, 0, 0.85, '#9a5cc0');
