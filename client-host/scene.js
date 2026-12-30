@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { suelo, materialSuelo } from './suelos.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
+import { HOGUERA } from './hoguera.js';
+import { pintarJefe } from './jefes.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -269,6 +271,7 @@ BIOMES.throne = { ...BIOMES.castle, floor: 'dungeon/floor_tile_large.gltf', floo
 // La Hoguera: un claro del bosque de noche, con la luz del fuego. Igual en todas las zonas,
 // para que se note que es un sitio aparte (y más pequeño: CAMP_ARENA).
 BIOMES.camp = {
+  zona: HOGUERA,
   floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'resource/Wood_Log_A.gltf', gate: 'halloween/fence_gate.gltf',
   corner: 'forest/Rock_1_A_Color1.gltf', near: 'forest/Rock_3_E_Color1.gltf', lights: 'lantern',
   bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 0.9, sun: '#8090d0', sunI: 0.9,
@@ -702,7 +705,7 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
   const add = (o) => room.group.add(o);
   // La calle de fuera llega hasta la sala siguiente, salvo si es la del jefe (allí empieza su foso).
   const gapN = hasNext ? ROOM_SPACING - halfD - roomDims(k + 1).depth / 2 : 0;
-  const norte = hasNext && ROOMS[k + 1].kind !== 'boss';
+  const norte = hasNext && ROOMS[k + 1].kind !== 'boss' && ROOMS[k].kind !== 'camp';   // la Hoguera es más estrecha: solo el pasillo
   const X = DOOR_HALF_WIDTH, oeste = -halfW - 5.5;
   add(suelo({ x0: oeste, z0: -halfD - gapN, x1: halfW, z1: halfD }, rand, (p) => {
     B.zona.calle(p, oeste, -halfD, -halfW - oeste, 2 * halfD);
@@ -741,14 +744,14 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
 const BONES = ['halloween/bone_B.gltf', 'halloween/skull.gltf', 'halloween/bone_A.gltf'];
 const BOSS_LOOKS = [
   { // 1. Huesitos, el portero de la mazmorra: lava clásica.
-    moat: '#ff4a0c', glow: '#ffb030', disc: '#4a3436', tiles: ['#9a6a64', '#c89a8a'],
+    moat: '#ff4a0c', glow: '#ffb030', disc: '#4a3436',
     back: () => ['dungeon/wall.gltf'], front: 'dungeon/barrier_column.gltf', banner: 'dungeon/banner_triple_red.gltf',
     tower: 'dungeon/pillar.gltf', towerTint: '#5a4a50', flame: ['#ff6a18', '#ffe070'], spikeTint: '#3a2a2a',
     rune: '#ffcc55', edge: BONES, extra: ['dungeon/barrel_large.gltf', 'dungeon/keyring_hanging.gltf', 'dungeon/chest.gltf'],
     light: { bg: '#140608', sky: '#ff9c88', sun: '#ff8a70', sunI: 0.9, hemiI: 0.6, ambient: 'embers' },
   },
   { // 2. Rey Champiñón: ciénaga tóxica verde en el corazón del bosque.
-    moat: '#46b81e', glow: '#c8ff50', disc: '#3a4a2a', floor: 'dungeon/floor_dirt_large.gltf', tiles: ['#7a9a58', '#a8c078'],
+    moat: '#46b81e', glow: '#c8ff50', disc: '#3a4a2a',
     back: (i) => [i % 2 ? 'forest/Tree_1_A_Color1.gltf' : 'forest/Tree_3_A_Color1.gltf', { scale: 1.1 }],
     front: 'forest/Bush_1_A_Color1.gltf', banner: 'dungeon/banner_triple_green.gltf',
     tower: 'forest/Tree_Bare_1_A_Color1.gltf', towerTint: '#6a5a40', flame: ['#7cff3a', '#e8ffa0'], spikeTint: '#3a5a2a',
@@ -757,7 +760,7 @@ const BOSS_LOOKS = [
     light: { bg: '#07120a', sky: '#b8ffa0', sun: '#c8ff90', sunI: 0.8, hemiI: 0.6, ambient: 'spores' },
   },
   { // 3. La Archimaga de las Campanadas: torre de magia morada con campanas.
-    moat: '#7a2cff', glow: '#d0a0ff', disc: '#2e2640', tiles: ['#6a5a8a', '#9a8ab8'],
+    moat: '#7a2cff', glow: '#d0a0ff', disc: '#2e2640',
     back: (i) => [i % 3 ? 'halloween/fence.gltf' : 'halloween/gravestone.gltf'], front: 'halloween/fence_pillar.gltf',
     banner: 'dungeon/banner_patternA_blue.gltf',
     tower: 'halloween/pillar.gltf', towerTint: '#4a4060', flame: ['#a04aff', '#f0d0ff'], spikeTint: '#2a2040',
@@ -766,7 +769,7 @@ const BOSS_LOOKS = [
     light: { bg: '#0c0618', sky: '#c8a8ff', sun: '#b090ff', sunI: 0.8, hemiI: 0.6, ambient: 'arcane' },
   },
   { // 4. El Yeti Cuñado: cueva de hielo con agua helada.
-    moat: '#2aa8ff', glow: '#d0f4ff', disc: '#8ea8b8', floor: 'dungeon/floor_tile_large.gltf', tiles: ['#c8dcea', '#f0f8ff'],
+    moat: '#2aa8ff', glow: '#d0f4ff', disc: '#8ea8b8',
     back: (i) => [i % 2 ? 'forest/Rock_1_A_Color1.gltf' : 'forest/Rock_3_E_Color1.gltf', { scale: 1.8, tint: '#e8f4ff' }],
     front: 'holiday/snowball_pile.gltf', banner: null,
     tower: 'forest/Rock_2_C_Color1.gltf', towerTint: '#d8ecff', towerScale: 2.2, flame: ['#40c8ff', '#e8fcff'], spikeTint: '#bfe6ff',
@@ -776,7 +779,7 @@ const BOSS_LOOKS = [
     light: { bg: '#081420', sky: '#d8f0ff', sun: '#cfe8ff', sunI: 1.0, hemiI: 0.8, ambient: 'snow' },
   },
   { // 5. Belcebú del Cotillón: el escenario de la verbena, con pista de baile y foso de fuego rosa.
-    moat: '#ff2a9a', glow: '#ffb0e0', disc: '#2a2030', disco: ['#ff7ab0', '#7ad0ff', '#ffe07a', '#9aff8a'],
+    moat: '#ff2a9a', glow: '#ffb0e0', disc: '#2a2030',
     back: (i) => [i % 2 ? 'dungeon/wall.gltf' : 'dungeon/wall_window_open.gltf'], front: 'holiday/lantern_decorated.gltf',
     banner: 'dungeon/banner_patternB_yellow.gltf',
     tower: 'dungeon/pillar_decorated.gltf', towerTint: '#8a6a9a', flame: ['#ff40c0', '#fff0a0'], spikeTint: '#4a2a50',
@@ -785,7 +788,7 @@ const BOSS_LOOKS = [
     light: { bg: '#14061a', sky: '#ffb0f0', sun: '#ff9ae0', sunI: 0.9, hemiI: 0.7, ambient: 'confetti' },
   },
   { // 6. Tragauvas, la dragona: su despensa, rodeada de un río de mosto morado.
-    moat: '#8a1a6a', glow: '#e070c0', disc: '#3a2a22', floor: 'dungeon/floor_wood_large.gltf', tiles: ['#a07858', '#c8a070'],
+    moat: '#8a1a6a', glow: '#e070c0', disc: '#3a2a22',
     back: (i) => [i % 2 ? 'dungeon/wall_shelves.gltf' : 'dungeon/wall.gltf'], front: 'dungeon/barrier_column.gltf',
     banner: 'dungeon/banner_shield_yellow.gltf',
     tower: 'dungeon/pillar.gltf', towerTint: '#6a5040', flame: ['#ff8a20', '#ffe070'], spikeTint: '#3a2030',
@@ -794,7 +797,7 @@ const BOSS_LOOKS = [
     light: { bg: '#120810', sky: '#ffb0a0', sun: '#ffa080', sunI: 0.9, hemiI: 0.6, ambient: 'embers' },
   },
   { // 7. El Último Hueso: el salón de Fin de Año al borde del abismo, todo oro y campanas.
-    moat: '#1a0a30', glow: '#9a60ff', disc: '#2a2430', tiles: ['#4a4050', '#e8d8b0'],
+    moat: '#1a0a30', glow: '#9a60ff', disc: '#2a2430',
     back: (i) => [i % 2 ? 'dungeon/wall_arched.gltf' : 'dungeon/wall.gltf'], front: 'dungeon/pillar_decorated.gltf',
     banner: 'dungeon/banner_triple_yellow.gltf',
     tower: 'dungeon/pillar_decorated.gltf', towerTint: '#c8b080', towerScale: 2.8, flame: ['#ffd040', '#fffbe0'], spikeTint: '#1a1020',
@@ -821,21 +824,13 @@ async function buildBossRoom(room, k) {
 
   // Foso alrededor (lava, ciénaga, magia, agua helada…): brilla y fluye (moatMaterial).
   flat(new THREE.RingGeometry(R - 0.5, R + 2.8, 72), moatMaterial(L.moat, L.glow, R, R + 2.8), -0.04).userData.noMerge = true;
-  // Suelo: disco y baldosas en tablero (o pista de baile de colores en la verbena).
-  flat(new THREE.CircleGeometry(R + 0.05, 72), new THREE.MeshStandardMaterial({ color: L.disc, roughness: 0.95 }), 0.0);
-  for (let x = -R + tile / 2; x < R; x += tile) {
-    for (let z = -R + tile / 2; z < R; z += tile) {
-      if (Math.hypot(Math.abs(x) + tile / 2, Math.abs(z) + tile / 2) > R + 0.4) continue;
-      const ix = Math.round((x + R) / tile), iz = Math.round((z + R) / tile);
-      const tint = L.disco ? L.disco[(ix + iz * 3) % L.disco.length] : L.tiles[(ix + iz) % 2];
-      P(L.floor ?? 'dungeon/floor_tile_large.gltf', x, z, { rot: Math.floor(rand() * 4) * 90, tint });
-    }
-  }
+  // Suelo pintado, distinto para cada jefe (jefes.js).
+  add(suelo({ x0: -R - 0.1, z0: -R - 0.1, x1: R + 0.1, z1: R + 0.1 }, rand, (p) => pintarJefe(p, R, BOSS_LOOKS.indexOf(L), L.disc)));
   // Puentes sobre el foso: al sur (entrada) y al norte (salida).
   for (const z of [R + 1.2, -R - 1.2]) P('dungeon/floor_tile_large.gltf', 0, z, { tint: '#8a7068', y: 0.01 });
   if (hasNext) {
     const gapN = ROOM_SPACING - R - roomDims(k + 1).depth / 2;
-    for (let z = -R - tile / 2 - 1; z > -R - gapN; z -= tile) P(biomeOf(k + 1).floor, 0, z);
+    room.group.add(suelo({ x0: -1.2, z0: -R - gapN, x1: 1.2, z1: -R - 0.1, y: 0.02 }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -1.2, p.z0, 2.4, gapN); p.grano(); }));
   }
   // Muro alrededor: alto al fondo y a los lados, bajo delante (para ver la pelea). Huecos para las puertas.
   const SEG = 16;
@@ -1158,25 +1153,6 @@ const THEMES = {
   },
 
   // --- Pueblo en fiestas ---
-  // --- La Hoguera: fuego en el centro, tienda de campaña y el puesto del mercader ---
-  camp(P, halfW, halfD, wallZ, wallX, { light, flame }) {
-    for (const r of [0, 60, 120]) P('resource/Wood_Log_A.gltf', 0, 0, { rot: r, scale: 0.8 });
-    for (let r = 0; r < 8; r++) {
-      const a = (r / 8) * Math.PI * 2;
-      P('forest/Rock_1_A_Color1.gltf', Math.cos(a) * 0.95, Math.sin(a) * 0.95, { scale: 0.4, rot: r * 45 });
-    }
-    flame(0, 0.1, 0, 1.5);
-    light(0, 1.8, 0, '#ff9a40', 14);
-    // Troncos para sentarse alrededor del fuego.
-    for (const [x, z, r] of [[-2.2, 0.3, 90], [2.2, -0.2, 90], [0.3, -2, 0]]) P('resource/Wood_Log_B.gltf', x, z, { rot: r });
-    // Tienda de campaña y el puesto del mercader, con su cofre y sus sacos.
-    P('medieval/tent.gltf', -halfW + 1.5, -halfD + 1.4, { scale: 2.4, rot: 40 });
-    P('medieval/building_market_red.gltf', halfW - 1.4, -halfD + 1.5, { scale: 2.4, rot: -30 });
-    P('dungeon/chest_gold.gltf', halfW - 1, 0.4, { rot: -90 });
-    P('medieval/sack.gltf', halfW - 0.8, 1.5, { scale: 2 });
-    P('resource/Wood_Log_Stack.gltf', -halfW + 0.9, 1.2, { rot: 90 });
-  },
-
   // --- El Fin de Año: trono rojo al fondo, alfombra y fiesta ---
   throne(P, halfW, halfD, wallZ, wallX, { light }) {
     P('holiday/chair_large_red.gltf', 0, -halfD + 1.2, { scale: 2.4 });
