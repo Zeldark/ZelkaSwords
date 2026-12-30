@@ -19,6 +19,8 @@ const LOOKS = {
   spores:    { color: '#c8ff60', size: 0.2,  opacity: 0.85, additive: true,  fall: -0.25, sway: 0.7, blink: true },
   // El Champiñón: esporas de varios colores que suben despacio y laten.
   dominio:   { color: '#ffffff', size: 0.24, opacity: 0.9,  additive: true,  fall: -0.22, sway: 0.8, blink: true, tints: [[0.75, 1, 0.35], [0.5, 0.95, 0.3], [1, 0.9, 0.45], [0.75, 1, 0.35], [0.8, 0.6, 1]] },
+  // La Archimaga: polvo de estrellas violeta, azul y oro. Sutil.
+  astral:    { color: '#ffffff', size: 0.17, opacity: 0.8,  additive: true,  fall: -0.18, sway: 0.5, blink: true, tints: [[0.75, 0.5, 1], [0.5, 0.7, 1], [0.75, 0.5, 1], [1, 0.85, 0.5], [1, 1, 1]] },
   arcane:    { color: '#c890ff', size: 0.18, opacity: 0.9,  additive: true,  fall: -0.5, sway: 0.6,  blink: true },
   confetti:  { color: '#ffd84a', size: 0.2,  opacity: 0.95, additive: false, fall: 0.9,  sway: 0.9,  blink: true },
   gold:      { color: '#ffe080', size: 0.16, opacity: 0.95, additive: true,  fall: -0.4, sway: 0.4,  blink: true },

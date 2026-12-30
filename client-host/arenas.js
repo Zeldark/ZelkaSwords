@@ -145,7 +145,7 @@ export function seta(o, x, z, h, r, color, giro = 0) {
   o.torno([[r, 0], [r * 0.97, r * 0.2], [r * 0.78, r * 0.48], [r * 0.42, r * 0.68], [0, r * 0.75]], cx, h - 0.04, z, LUNARES, color);
   o.torno([[r * 0.2, r * 0.16], [r, 0]], cx, h - 0.04, z, LAMINAS, '#d8c090');
 }
-function campana(o, x, y, z, r) {   // y: de dónde cuelga
+export function campana(o, x, y, z, r) {   // y: de dónde cuelga
   o.torno([[r, 0], [r * 0.95, r * 0.12], [r * 0.68, r * 0.5], [r * 0.56, r * 1.1], [r * 0.3, r * 1.4], [0, r * 1.45]], x, y - r * 1.5, z, METAL, '#e8b23c').bola(r * 0.2, x, y - r * 1.5, z, METAL, '#8a6420').aro(r * 0.14, r * 0.05, x, y, z, METAL, '#e8b23c');
 }
 export function montonOro(o, x, z, r, h) {   // por gajos, para que las monedas de la imagen no salgan estiradas; y unas cuantas sueltas

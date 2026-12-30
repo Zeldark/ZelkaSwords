@@ -17,6 +17,7 @@ import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './portero.js';
 import './champinon.js';
+import './archimaga.js';
 import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
@@ -380,7 +381,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -791,7 +792,7 @@ const BOSS_LOOKS = [
   },
   { // 3. La Archimaga de las Campanadas: torre de magia morada con campanas.
     moat: '#7a2cff', glow: '#d0a0ff', disc: '#2e2640', flame: ['#a04aff', '#f0d0ff'], rune: '#c8a0ff',
-    light: { bg: '#0c0618', sky: '#e4cef4', sun: '#d8c2f4', sunI: 0.96, hemiI: 0.6, ambient: 'arcane' },
+    light: { bg: '#0c0618', terrain: '#2c2a48', sky: '#dcdcff', sun: '#f2e4ff', sunI: 1.1, hemiI: 0.6, ambient: 'astral' },
   },
   { // 4. El Yeti Cuñado: cueva de hielo con agua helada.
     moat: '#2aa8ff', glow: '#d0f4ff', disc: '#8ea8b8', flame: ['#40c8ff', '#e8fcff'], rune: '#a8f0ff',
@@ -855,6 +856,10 @@ async function buildBossRoom(room, k) {
     const geo = new THREE.RingGeometry(r0, r1, 72), q = geo.attributes.position;
     if (n === 1) for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getY(i), q.getX(i)), k = 1 + 0.08 * Math.sin(-a * 3 + 1) + 0.025 * Math.sin(a * 7); q.setXY(i, q.getX(i) * k, q.getY(i) * k); }   // corro de brujas, no círculo
     rune(geo, 0, 0);
+  }
+  if (n === 2) {   // la Archimaga: doce luces, una por campanada, y su línea astral
+    rune(new THREE.RingGeometry(7.96, 8.04, 72), 0, 0);
+    for (let i = 0; i < 12; i++) { const a = ((i + 0.5) / 12) * Math.PI * 2; rune(new THREE.CircleGeometry(0.42, 4), Math.cos(a) * 8, Math.sin(a) * 8, -a); }
   }
   const dado = dadoDe(n);   // [puntas, salto]
   if (dado) for (let i = 0; i < dado[0]; i++) {

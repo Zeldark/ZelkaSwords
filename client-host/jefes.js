@@ -99,16 +99,36 @@ const DIBUJOS = [
       for (let j = 0; j < 4; j++) { const u = x + Math.cos(j * 2.2) * 0.3, v = z + Math.sin(j * 2.2) * 0.26, q = 0.1 + p.rand() * 0.08; p.piedra((d, m) => d.arc(u, v, Math.max(0.02, q - m), 0, TAU), c); g.fillStyle = 'rgba(255,250,230,0.85)'; g.beginPath(); g.arc(u - q * 0.3, v - q * 0.3, q * 0.24, 0, TAU); g.fill(); }
     }
   },
-  (p, R) => {   // Archimaga: mosaico violeta con fases de la luna y estrellas
-    anillos(p, 0.8, R, 0.7, 0.95, (i) => (i % 4 === 3 ? p.pick(['#a896c8', '#b4a4d2']) : p.pick(['#655784', '#5c4f79', '#6f608f'])));
-    p.piedra((c, m) => c.arc(0, 0, 0.77 - m, 0, TAU), '#b4a4d2');
-    for (let i = 0; i < 8; i++) {
-      const [x, z] = POLAR((i / 8) * TAU, 7.1);
-      p.piedra((c, m) => c.arc(x, z, 0.72 - m, 0, TAU), '#3d3360');
-      const { g } = p; g.save(); g.beginPath(); g.arc(x, z, 0.52, 0, TAU); g.clip(); g.fillStyle = '#efe6c4'; g.fillRect(x - 1, z - 1, 2, 2);
-      g.fillStyle = '#3d3360'; g.beginPath(); g.arc(x + (i - 4) * 0.27, z, 0.54, 0, TAU); if (i !== 0) g.fill(); g.restore();
-      const [u, v] = POLAR(((i + 0.5) / 8) * TAU, 7.1); estrella(p, u, v, 0.36, '#d8c88e');
+  (p, R) => {   // Archimaga: observatorio ritual, con las doce horas en fases de la luna
+    const { g } = p, disco = (x, z, r, c) => p.piedra((d, m) => d.arc(x, z, Math.max(0.02, r - m), 0, TAU), c);
+    anillos(p, 5.9, R, 0.82, 1.15, (i) => (i % 3 === 2 ? p.pick(['#5d5a96', '#66619f']) : p.pick(['#4b4680', '#534c8a', '#474479', '#5a4f8c'])));
+    for (let i = 0; i < 9; i++) { const [x, z] = POLAR((i / 9) * TAU, R * 0.8); p.mancha(x, z, 2.6, i % 2 ? '70,110,190' : '120,60,180', 0.22); }
+    // Tarima del centro: un escalón claro alrededor y, dentro, el cielo de noche.
+    p.mancha(0, 0, 6.9, '10,6,24', 0.55);
+    for (let j = 0; j < 36; j++) p.arco(0, 0, 5.15, 5.95, (j / 36) * TAU + 0.01, ((j + 1) / 36) * TAU - 0.01, j % 3 ? '#8a80b4' : '#a99cd0');
+    disco(0, 0, 5.12, '#d0a650'); disco(0, 0, 5, '#2b2858');
+    anillos(p, 1.5, 4.95, 0.86, 1.3, () => p.pick(['#36326a', '#3d3874', '#322f63', '#403a78']));
+    for (const [x, z, r, c] of [[-2, 1, 2.6, '90,120,220'], [1.8, -1.6, 2.4, '160,80,220'], [1, 2.4, 1.8, '90,120,220']]) p.mancha(x, z, r, c, 0.28);
+    // La gran estrella de ocho puntas, y constelaciones a su alrededor.
+    estrella(p, 0, 0, 3.7, '#7f74b8', 8, 0.52); estrella(p, 0, 0, 2.5, '#b9a2dc', 8, 0.5); disco(0, 0, 1.15, '#d0a650'); disco(0, 0, 1.02, '#2b2858');
+    g.fillStyle = '#efe6c4'; g.beginPath(); g.arc(0, 0, 0.78, 0, TAU); g.fill(); g.fillStyle = '#2b2858'; g.beginPath(); g.arc(0.3, -0.3, 0.66, 0, TAU); g.fill();
+    for (let i = 0; i < 6; i++) {
+      const pts = [0, 1, 2, 3].map((j) => POLAR((i / 6) * TAU + j * 0.2 + 0.1, 4.1 + (j % 2) * 0.55));
+      g.strokeStyle = 'rgba(200,215,255,0.55)'; g.lineWidth = 0.035; g.beginPath(); for (const q of pts) g.lineTo(...q); g.stroke();
+      for (const [x, z] of pts) { g.fillStyle = '#eef2ff'; g.beginPath(); g.arc(x, z, 0.075, 0, TAU); g.fill(); }
     }
+    // Doce medallones: cada hora, una fase de la luna. Entre ellos, estrellas doradas.
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * TAU, [x, z] = POLAR(a, 8), f = i / 12, r = 0.68;
+      disco(x, z, 1.02, '#d0a650'); disco(x, z, 0.92, '#262350');
+      // Parte iluminada: medio disco y media elipse, que crece y mengua.
+      g.save(); g.translate(x, z); g.rotate(-TAU / 8); g.fillStyle = '#454080'; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill();
+      const lado = f <= 0.5 ? 1 : -1, k = Math.cos(f * TAU); g.fillStyle = '#f4ecca'; g.beginPath(); g.arc(0, 0, r, -TAU / 4, TAU / 4, lado < 0); g.ellipse(0, 0, Math.abs(k) * r, r, 0, TAU / 4, -TAU / 4, (k > 0) === (lado > 0)); g.fill(); g.restore();
+      const [u, v] = POLAR(a + TAU / 24, 8); estrella(p, u, v, 0.5, '#d9bd6c', 4, 0.36); const [q, w] = POLAR(a + TAU / 24, 9.6); disco(q, w, 0.12, '#cfc4ea');
+    }
+    // Grietas con energía violeta, desde la orilla.
+    for (let i = 0; i < 17; i++) { const a = ((i + p.rand() * 0.7) / 17) * TAU, [x, z] = POLAR(a, R - 0.15); grieta(p, x, z, a + Math.PI + (p.rand() - 0.5), 0.9 + p.rand() * 1.3, '#e2b8ff', 'rgba(150,80,255,0.35)'); }
+    repartir(p, 130, 1.6, R, (x, z) => { g.fillStyle = p.pick(['rgba(255,240,190,0.7)', 'rgba(200,215,255,0.7)', 'rgba(220,190,255,0.7)']); g.beginPath(); g.arc(x, z, 0.02 + p.rand() * 0.03, 0, TAU); g.fill(); });
   },
   (p, R) => {   // Yeti: hielo con vetas, grietas y nieve en la orilla
     const { g } = p;

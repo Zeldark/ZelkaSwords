@@ -77,5 +77,8 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
   suelo, armas y huesos en la orilla, fuegos en grupo y ceniza (`forja` en ambient.js). Con el visto bueno de Miguel.
 - **2, el Rey Champiñón** (30-12-2026): `champinon.js`. Se pelea en un círculo como el del Portero, pero la orilla sobresale en lóbulos (`orla`, en
   jefes.js; solo aspecto) y las raíces cruzan el foso y siguen pintadas en el suelo (`RAICES`). Trono de raíces bajo una seta gigante, setas con luz
-  en vez de braseros, resplandor que late (`t.brillo`), burbujas, niebla y esporas (`dominio` en ambient.js). Pendiente del visto bueno de Miguel.
+  en vez de braseros, resplandor que late (`t.brillo`), burbujas, niebla y esporas (`dominio` en ambient.js). Con el visto bueno de Miguel.
 - Cada jefe puede cambiar el borde (`borde`) y la orilla de fuera (`ondas`) en su objeto de `JEFES`.
+- **3, la Archimaga** (30-12-2026): `archimaga.js`. Torre del reloj con arcos, engranajes y balcones; doce campanas contadas (una rota). Lo que se mueve
+  (manecillas, engranajes, campanas, péndulos, libros) va con `suelto`. En el suelo, doce fases de la luna; polvo de estrellas (`astral` en
+  ambient.js). Pendiente del visto bueno de Miguel.
