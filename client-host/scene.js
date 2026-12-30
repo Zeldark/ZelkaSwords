@@ -6,6 +6,7 @@ import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { HOGUERA } from './hoguera.js';
 import { pintarJefe } from './jefes.js';
 import { NIEVE } from './nieve.js';
+import { BOSQUE } from './bosque.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -222,20 +223,17 @@ const BIOMES = {
       'holiday/candycane_small.gltf', 'dungeon/plate_small.gltf', 'dungeon/coin_stack_small.gltf'],
     ambient: 'snow',
   },
-  // Bosque de día: tierra con hierba, valla de madera, árboles verdes y farolillos.
+  // Bosque de día: hierba y sendero pintados, empalizada, arroyo y árboles.
   forest: {
-    floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
-    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
-    bg: '#6f9fc4', sky: '#fff4dc', ground: '#3d5a2c', hemiI: 1.15, sun: '#fff2d0', sunI: 2.0,
+    zona: BOSQUE,   // suelo pintado y decorado propios (bosque.js); lo monta buildZona
+    floor: 'dungeon/floor_dirt_large.gltf', gate: 'halloween/fence_gate.gltf', corner: 'halloween/fence_pillar.gltf', lights: 'lantern',
+    bg: '#6f9fc4', sky: '#fff0d0', ground: '#3d5a2c', hemiI: 1.1, sun: '#ffe2a8', sunI: 1.85,
     terrain: '#4f8a3c',
-    trees: ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'],
+    // Fuera, al este.
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
       'forest/Bush_2_C_Color1.gltf', 'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_A.gltf'],
-    floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
     floorTint: '#c0ea84', floorBoost: 1.3,
-    grade: { shade: [0.9, 1.0, 1.06], light: [1.08, 1.04, 0.9], clouds: 0.16 },
-    clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Grass_1_A_Color1.gltf',
-      'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_B.gltf'],
+    grade: { shade: [0.9, 1.0, 1.06], light: [1.08, 1.03, 0.9], clouds: 0.16 },
     ambient: 'fireflies',
   },
   // Montañas nevadas al atardecer: nieve azulada, hielo y ventanas doradas.
@@ -1080,36 +1078,6 @@ const THEMES = {
     }
     for (let z = -halfD + 2.2; z < halfD - 1; z += 1.8) P(stuff[n++ % stuff.length], -halfW + 0.7, z, { rot: n * 51 });
     P('dungeon/bottle_A_brown.gltf', -halfW + 1.6, 1, { rot: 20 });
-  },
-
-  // --- Bosque de las setas ---
-  glade(P, halfW, halfD) {
-    P('resource/Wood_Log_Stack.gltf', -halfW + 1, -halfD + 1.2, { rot: 90 });
-    P('resource/Wood_Log_A.gltf', -halfW + 0.9, 1.5, { rot: 10 });
-    P('forest/Tree_Bare_1_A_Color1.gltf', halfW - 1.4, -halfD + 1.2, { scale: 1.2 });
-    P('forest/Rock_2_C_Color1.gltf', -halfW + 1, halfD - 2.5);
-    P('forest/Bush_2_C_Color1.gltf', halfW - 4, -halfD + 0.8);
-    P('forest/Bush_1_A_Color1.gltf', -halfW + 0.8, -2.2);
-  },
-  mushrooms(P, halfW, halfD) {
-    // No hay setas en los packs: calabazas teñidas de rojo con «tapa» blanca hacen de setas gordas.
-    const caps = ['halloween/pumpkin_orange.gltf', 'halloween/pumpkin_orange_small.gltf'];
-    let n = 0;
-    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.7) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
-      P(caps[n++ % 2], x, -halfD + 0.8, { rot: n * 40, tint: '#ff6a6a', scale: 1 + (n % 3) * 0.25 });
-    }
-    for (let z = -halfD + 2.5; z < halfD - 1; z += 2.2) P(caps[n++ % 2], -halfW + 0.8, z, { rot: n * 40, tint: '#ff6a6a' });
-    P('forest/Tree_4_A_Color1.gltf', -halfW + 1.3, -halfD + 1.3, { scale: 1.3 });
-  },
-  camp_ruins(P, halfW, halfD) {
-    P('medieval/tent.gltf', -halfW + 1.8, -halfD + 2, { scale: 2.6, rot: 45 });
-    P('medieval/wheelbarrow.gltf', halfW - 2.2, -halfD + 0.9, { scale: 2.2, rot: 20 });
-    P('medieval/sack.gltf', -halfW + 0.8, 1, { scale: 2 });
-    P('medieval/weaponrack.gltf', -halfW + 0.7, 3, { scale: 2.2, rot: 90 });
-    P('resource/Wood_Log_A.gltf', -halfW + 3.5, -halfD + 0.8, { rot: 80 });
-    P('halloween/bone_A.gltf', -halfW + 1.5, halfD - 2, { rot: 30 });
-    P('halloween/ribcage.gltf', halfW - 5, -halfD + 0.9, { rot: 10 });
   },
 
   // --- Cementerio (sala nueva) ---
