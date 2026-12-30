@@ -1,0 +1,36 @@
+<!doctype html>
+<!-- Visor de salas, para mirar los decorados sin jugar: /salas.html?sala=20 (flechas: cambiar; A: abrir la reja). -->
+<html lang="es"><head><meta charset="utf-8"><title>Salas</title>
+<style>body{margin:0;overflow:hidden;background:#000}canvas{width:100vw;height:100vh;display:block}#n{position:fixed;left:16px;top:12px;color:#fff;font:20px system-ui;text-shadow:0 2px 4px #000}</style>
+<script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script></head>
+<body><canvas id="c"></canvas><div id="n"></div>
+<script type="module">
+import { createScene, ensureRooms, updateTorches, ambientOf } from './scene.js';
+import { initAmbient, updateAmbient } from './ambient.js';
+import { ROOMS } from '/shared/content.js';
+import { roomCenterZ } from '/shared/config.js';
+let k = Number(new URLSearchParams(location.search).get('sala')) || 0, abierta = false, antes = 0;
+const w = createScene(document.getElementById('c'));
+initAmbient(w.scene);
+const paso = (t, dt) => {
+  ensureRooms(w.scene, k, abierta); w.follow(0, roomCenterZ(k), dt); updateTorches(t);
+  updateAmbient(Math.min(dt, 0.1), t, ambientOf(k), 0, roomCenterZ(k));
+};
+const nombre = () => { document.getElementById('n').textContent = `${k} · ${ROOMS[k].name}`; };
+nombre();
+addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight') k = Math.min(ROOMS.length - 1, k + 1);
+  if (e.key === 'ArrowLeft') k = Math.max(0, k - 1);
+  if (e.key === 'a') abierta = !abierta;
+  nombre();
+});
+requestAnimationFrame(function f(ms) { const t = ms / 1000; paso(t, t - antes); antes = t; w.draw(t); requestAnimationFrame(f); });
+// Con la ventana en segundo plano el navegador no anima: `await foto(20)` monta la sala y la dibuja una vez.
+window.foto = async (sala = k, abre = false) => {
+  k = sala; abierta = abre; nombre(); paso(3, 0.1);
+  await new Promise((r) => setTimeout(r, 3000));
+  for (let i = 0; i < 150; i++) paso(3, 0.1);
+  w.renderer.shadowMap.needsUpdate = true; w.draw(3);
+  return document.getElementById('c');
+};
+</script></body></html>

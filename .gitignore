@@ -3,3 +3,4 @@ data/players.json
 .DS_Store
 *.log
 safari-out/
+.claude/worktrees/

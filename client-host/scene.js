@@ -1,6 +1,8 @@
 // Escena 3D: cámara isométrica ortográfica, luz y sala de mazmorra provisional.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
+import { suelo, materialSuelo } from './suelos.js';
+import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -249,15 +251,14 @@ const BIOMES = {
   },
   // Pueblo en fiestas: adoquines, casas detrás de la valla y banderines.
   town: {
-    floor: 'dungeon/floor_tile_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
-    corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
-    bg: '#2a2440', sky: '#ffe2c0', ground: '#3a3040', hemiI: 1.0, sun: '#ffd8b0', sunI: 1.5,
-    terrain: '#7a8a5a',
-    trees: ['medieval/building_home_A_red.gltf', 'medieval/building_home_B_red.gltf', 'forest/Tree_1_A_Color1.gltf'],
-    treeScale: 3.2, treeStep: 3.4,
-    outside: ['medieval/barrel.gltf', 'medieval/sack.gltf', 'forest/Bush_1_A_Color1.gltf', 'medieval/crate_A_big.gltf'],
+    zona: PUEBLO,   // suelo pintado y decorado propios (pueblo.js); lo monta buildZona
+    floor: 'dungeon/floor_tile_large.gltf', gate: 'halloween/fence_gate.gltf', corner: 'halloween/fence_pillar.gltf',
+    bg: '#1c1a34', sky: '#c9c4f0', ground: '#4a3440', hemiI: 1.05, sun: '#ffd2a0', sunI: 1.55,
+    terrain: '#5f7a48',
+    grade: { shade: [0.86, 0.88, 1.16], light: [1.1, 1.03, 0.9], clouds: 0.08 },
+    // Fuera, al este y al sur.
+    outside: ['dungeon/barrel_small.gltf', 'forest/Bush_1_A_Color1.gltf', 'forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf'],
     floorTint: '#ecdcc0', floorBoost: 1.15,
-    clutter: ['medieval/sack.gltf', 'dungeon/coin.gltf', 'holiday/present_A_red.gltf', 'restaurant/crate_tomatoes.gltf'],
     ambient: 'fireflies',
   },
 };
@@ -303,7 +304,7 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
   }
   for (const [k, room] of rooms) {
     // También las de delante que sobran al volver atrás (reintentar, partida nueva).
-    if (k < current - 1 || k > current + 1) { room.gone = true; discard(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
+    if (k < current - 1 || k > current + 1) { room.gone = true; soltarSuelos(room); discard(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
     // Reja de la sala actual: abierta cuando se limpia (las salas ya pasadas, siempre abiertas).
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
@@ -311,6 +312,11 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
   setAmbience(scene, ambienceOf(current), dim);
   setFocus(current, doorOpen);
   assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
+}
+
+// Los suelos pintados llevan su propia imagen: se libera con la sala.
+function soltarSuelos(room) {
+  for (const o of room.group.children) for (const t of o.userData.texturas ?? []) t.dispose();
 }
 
 // Fondo y luces de la zona, con un fundido suave al cambiar.
@@ -433,7 +439,12 @@ function moatMaterial(color, glow, r0, r1) {
 }
 // Una muestra de cada uno, para compilarlos al abrir la pantalla y no en mitad de la partida (main.js).
 export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18', '#ffe070'])),
-  new THREE.Mesh(new THREE.RingGeometry(1, 2, 8), moatMaterial('#ff4a0c', '#ffb030', 1, 2))];
+  new THREE.Mesh(new THREE.RingGeometry(1, 2, 8), moatMaterial('#ff4a0c', '#ffb030', 1, 2)),
+  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialSuelo(noiseTexture(), noiseTexture())),
+  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialPueblo()),
+  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat())];
+let fiesta = null;
+const fiestaMat = () => (fiesta ??= materialFiesta(fxTime));
 
 function makeFlame(room, x, y, z, s = 1, colors = ['#ff6a18', '#ffe070']) {
   const g = new THREE.Group();
@@ -528,6 +539,14 @@ async function buildRoom(room, k) {
   base.receiveShadow = true;
   room.group.add(base);
 
+  // Zonas con suelo y decorado propios.
+  if (B.zona) {
+    buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B });
+    await Promise.all(jobs);
+    mergeStatic(room);
+    return;
+  }
+
   // Suelo
   for (let x = -halfW + tile / 2; x < halfW; x += tile) {
     for (let z = -halfD + tile / 2; z < halfD; z += tile) {
@@ -555,7 +574,10 @@ async function buildRoom(room, k) {
     }
   }
   // Pasillo hacia la sala siguiente (al norte), con el suelo de la sala siguiente.
-  if (hasNext) {
+  if (hasNext && biomeOf(k + 1).zona) {
+    const gapN = ROOM_SPACING - halfD - roomDims(k + 1).depth / 2, X = DOOR_HALF_WIDTH;
+    room.group.add(suelo({ x0: -X, z0: -halfD - gapN, x1: X, z1: -halfD }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); }));
+  } else if (hasNext) {
     const nextFloor = biomeOf(k + 1).floor;
     const gapN = ROOM_SPACING - halfD - roomDims(k + 1).depth / 2;   // largo del pasillo al norte
     for (let z = -halfD - tile / 2; z > -halfD - gapN; z -= tile) {
@@ -671,6 +693,39 @@ async function buildRoom(room, k) {
   THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, flame, runes, tower, rand, B, k, hasNext });
   await Promise.all(jobs);
   mergeStatic(room);
+}
+
+// Salas de una zona con suelo pintado y decorado propios (B.zona, ver PUEBLO en pueblo.js).
+function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) {
+  const add = (o) => room.group.add(o);
+  // La calle de fuera llega hasta la sala siguiente, salvo si es la del jefe (allí empieza su foso).
+  const gapN = hasNext ? ROOM_SPACING - halfD - roomDims(k + 1).depth / 2 : 0;
+  const norte = hasNext && ROOMS[k + 1].kind !== 'boss';
+  const X = DOOR_HALF_WIDTH, oeste = -halfW - 5.5;
+  add(suelo({ x0: oeste, z0: -halfD - gapN, x1: halfW, z1: halfD }, rand, (p) => {
+    B.zona.calle(p, oeste, -halfD, -halfW - oeste, 2 * halfD);
+    if (norte) B.zona.calle(p, oeste, p.z0, halfW - oeste, gapN);
+    else if (hasNext) biomeOf(k + 1).zona?.calle(p, -X, p.z0, 2 * X, gapN);
+    B.zona.pintar(p, halfW, halfD, theme);
+    p.grano();
+    p.deshilachar(oeste, p.z0, halfD, 1.3);
+  }));
+  // Reja al norte entre dos pilares.
+  if (hasNext) {
+    for (const x of [-1, 1]) jobs.push(place(room, B.gate, x, -halfD - 0.25).then((o) => o && room.gate.push(o)));
+    for (const x of [-X - 0.25, X + 0.25]) P(B.corner, x, -halfD - 0.25, { scale: 1.5 });
+  }
+  const guirnalda = new Guirnalda();
+  B.zona.montar({
+    P, add, rand, halfW, halfD, norte, tema: theme, guirnalda,
+    light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
+    agua: (r, color = '#3b8fc0', brillo = '#d8f4ff') => moatMaterial(color, brillo, -r * 0.3, r * 1.6),
+  });
+  if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));
+  // Cosas bajas al este, para que el terreno no quede vacío.
+  for (let n = 0; n < 12; n++) {
+    P(B.outside[Math.floor(rand() * B.outside.length)], halfW + 1.3 + rand() * 5, -halfD + rand() * 2 * halfD, { rot: rand() * 360, scale: 0.9 + rand() * 0.6 });
+  }
 }
 
 // Sala del jefe: redonda, rodeada de un foso de lava, con muro alto al fondo y columnas bajas
@@ -1099,36 +1154,6 @@ const THEMES = {
   },
 
   // --- Pueblo en fiestas ---
-  square(P, halfW, halfD, wallZ, wallX) {
-    P('medieval/building_well_red.gltf', -halfW + 1.6, -halfD + 1.8, { scale: 2.4 });
-    P('medieval/flag_red.gltf', -halfW + 0.7, 1, { scale: 2.5 });
-    P('medieval/flag_red.gltf', halfW - 1.4, -halfD + 0.7, { scale: 2.5 });
-    P('medieval/barrel.gltf', halfW - 3, -halfD + 0.7, { scale: 2 });
-    P('holiday/lantern_decorated.gltf', -halfW + 0.8, halfD - 2.5);
-    P('medieval/building_windmill_red.gltf', wallX - 4, wallZ + 2, { scale: 3.4, rot: 90 });
-  },
-  market(P, halfW, halfD, wallZ, wallX) {
-    P('medieval/building_market_red.gltf', wallX - 2.2, -2, { scale: 3, rot: 90 });
-    const stuff = ['medieval/sack.gltf', 'medieval/barrel.gltf', 'medieval/crate_A_big.gltf'];
-    let n = 0;
-    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.8) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
-      P(stuff[n++ % 3], x, -halfD + 0.7, { scale: 2, rot: n * 30 });
-    }
-    P('restaurant/crate_tomatoes.gltf', -halfW + 0.8, 2);
-    P('restaurant/crate_cheese.gltf', -halfW + 0.8, 3.3);
-    P('medieval/wheelbarrow.gltf', -halfW + 1, halfD - 2, { scale: 2.2, rot: 60 });
-  },
-  tavern(P, halfW, halfD, wallZ, wallX) {
-    P('medieval/building_tavern_red.gltf', wallX - 2.4, -1, { scale: 3.2, rot: 90 });
-    P('dungeon/keg.gltf', -halfW + 0.8, -halfD + 0.8);
-    P('dungeon/keg.gltf', -halfW + 2, -halfD + 0.8);
-    P('dungeon/table_small_decorated_A.gltf', halfW - 2, -halfD + 1.2);
-    P('dungeon/table_small_decorated_A.gltf', -halfW + 1.2, 2.5);
-    P('dungeon/stool.gltf', -halfW + 2.2, 2.5);
-    P('medieval/barrel.gltf', halfW - 4, -halfD + 0.7, { scale: 2 });
-  },
-
   // --- La Hoguera: fuego en el centro, tienda de campaña y el puesto del mercader ---
   camp(P, halfW, halfD, wallZ, wallX, { light, flame }) {
     for (const r of [0, 60, 120]) P('resource/Wood_Log_A.gltf', 0, 0, { rot: r, scale: 0.8 });

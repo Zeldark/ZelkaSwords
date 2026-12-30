@@ -1,0 +1,29 @@
+# Escenografía de la v1
+
+Objetivo: que las salas normales luzcan como las de jefe, con el estilo de siempre (dibujos, colores vivos) y texturas con más detalle. Rama `v1-escenografia`; `main` no se toca hasta que Miguel lo pruebe y diga que sí.
+
+## Cómo se hace una zona
+
+Cada zona tiene su archivo en `client-host/` y exporta un objeto como `PUEBLO` (pueblo.js):
+
+- `calle(p, x, z, w, d)`: suelo de fuera de la sala y del pasillo de entrada.
+- `pintar(p, W, D, tema)`: suelo de la sala. `p` es el pincel de `suelos.js` (`piedra`, `losa`, `arco`, `hiladas`, `tarima`, `mancha`, `charco`, `sueltos`, `grano`).
+- `montar(t)`: lo que va de pie. `t` trae `P` (pieza de KayKit), `add` (malla propia), `light`, `agua`, `guirnalda`, `rand`, `halfW`, `halfD`, `norte`, `tema`.
+
+En `BIOMES`, `zona: ELOBJETO` la activa. Las paredes, muros y objetos propios se hacen con `Piezas` (obra.js) y una sola imagen por zona.
+
+## Lo que hay que respetar
+
+- La sala mide 24 x 16 y se ve desde el sureste. El servidor no conoce el decorado: dentro de la sala solo cosas pegadas al muro norte y al oeste, a menos de 1,2 del muro. Las piezas grandes van fuera, al oeste.
+- Al norte, fuera, hay 4 de hueco hasta la sala siguiente: nada más alto de 2,1. Al sur y al este, nada más alto de 0,2 junto al borde.
+- Suelo sin rojos vivos ni contrastes fuertes en el centro: las zonas rojas de peligro y los muñecos tienen que verse.
+- Como mucho 10 luces por sala (hay 12 para la sala actual y la siguiente).
+- Las texturas propias de una sala van en `userData.texturas` para que se liberen; las de la zona se crean una vez.
+- Los lienzos se crean con `LIENZO` y `canvasTexture` (lienzo.js): si no, en Safari salen vacíos.
+
+Para mirar: `npm start` y abrir `http://localhost:3000/salas.html?sala=20` (flechas para cambiar, A abre la reja).
+
+## Estado
+
+- [x] El Pueblo en Fiestas (salas 20 a 22)
+- [ ] Mazmorras (0 a 2) · Bosque (5 a 7) · Cementerio (10 a 12) · Nieve (15 a 17) · Castillo (25 a 27)
