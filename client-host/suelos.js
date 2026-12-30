@@ -86,7 +86,7 @@ class Pincel {
     g.fillStyle = d; g.fillRect(x - r, z - r, 2 * r, 2 * r);
   }
   // Charco: liso en el relieve, con el cielo reflejado.
-  charco(x, z, r) {
+  charco(x, z, r, agua = '92,106,142', reflejo = '214,226,255') {
     const o = this.rand() * 9;
     const forma = (c, k) => {
       c.beginPath();
@@ -97,10 +97,10 @@ class Pincel {
     };
     const { g, h } = this;
     forma(g, 1.12); g.fillStyle = 'rgba(40,28,34,0.3)'; g.fill();
-    forma(g, 1); g.fillStyle = 'rgba(92,106,142,0.62)'; g.fill();
+    forma(g, 1); g.fillStyle = `rgba(${agua},0.62)`; g.fill();
     forma(h, 1); h.fillStyle = '#606060'; h.fill();
     g.save(); forma(g, 0.93); g.clip();
-    g.strokeStyle = 'rgba(214,226,255,0.55)'; g.lineWidth = 0.06; g.lineCap = 'round';
+    g.strokeStyle = `rgba(${reflejo},0.55)`; g.lineWidth = 0.06; g.lineCap = 'round';
     for (const k of [0.72, 0.5]) { g.beginPath(); g.arc(x, z, r * k, 3.5, 3.5 + 1.5 * k); g.stroke(); }
     g.restore();
   }

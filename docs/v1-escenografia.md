@@ -74,4 +74,8 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
   El encuadre y la claridad van en `VISTAS` (scene.js). Una prueba comprueba que ninguna sala pisa a la siguiente.
 - La barra de vida del jefe tapa el 10 % de arriba de la pantalla: lo importante de la fachada tiene que quedar por debajo.
 - **1, el Portero** (30-12-2026): `portero.js`. Un 20 % más de diámetro, puerta-fortaleza con calavera, borde doble y roto, emblema en el
-  suelo, armas y huesos en la orilla, fuegos en grupo y ceniza (`forja` en ambient.js). Pendiente del visto bueno de Miguel.
+  suelo, armas y huesos en la orilla, fuegos en grupo y ceniza (`forja` en ambient.js). Con el visto bueno de Miguel.
+- **2, el Rey Champiñón** (30-12-2026): `champinon.js`. Se pelea en un círculo como el del Portero, pero la orilla sobresale en lóbulos (`orla`, en
+  jefes.js; solo aspecto) y las raíces cruzan el foso y siguen pintadas en el suelo (`RAICES`). Trono de raíces bajo una seta gigante, setas con luz
+  en vez de braseros, resplandor que late (`t.brillo`), burbujas, niebla y esporas (`dominio` en ambient.js). Pendiente del visto bueno de Miguel.
+- Cada jefe puede cambiar el borde (`borde`) y la orilla de fuera (`ondas`) en su objeto de `JEFES`.

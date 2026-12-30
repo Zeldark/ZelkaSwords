@@ -16,6 +16,7 @@ import { CASTILLO } from './castillo.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './portero.js';
+import './champinon.js';
 import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
@@ -379,7 +380,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -786,7 +787,7 @@ const BOSS_LOOKS = [
   },
   { // 2. Rey Champiñón: ciénaga tóxica verde en el corazón del bosque.
     moat: '#46b81e', glow: '#c8ff50', disc: '#3a4a2a', flame: ['#7cff3a', '#e8ffa0'], rune: '#d8ff70',
-    light: { bg: '#07120a', sky: '#dcfac4', sun: '#e4fabc', sunI: 0.96, hemiI: 0.6, ambient: 'spores' },
+    light: { bg: '#07120a', terrain: '#2c3a2a', sky: '#eef2e2', sun: '#fff0d0', sunI: 1.15, hemiI: 0.6, ambient: 'dominio' },
   },
   { // 3. La Archimaga de las Campanadas: torre de magia morada con campanas.
     moat: '#7a2cff', glow: '#d0a0ff', disc: '#2e2640', flame: ['#a04aff', '#f0d0ff'], rune: '#c8a0ff',
@@ -821,10 +822,11 @@ async function buildBossRoom(room, k) {
   const P = (file, x, z, opts) => jobs.push(place(room, file, x, z, opts));
   const add = (o) => { o.userData.noMerge ??= false; room.group.add(o); return o; };
 
+  const vuelo = n === 1 ? 1.5 : 0.1;   // la arena del Champiñón sobresale del círculo (orla, en jefes.js)
   // Foso alrededor: brilla y fluye (moatMaterial).
   const foso = add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
   foso.rotation.x = -Math.PI / 2; foso.position.y = -0.04; foso.userData.noMerge = true;
-  await ponSuelo(room, { x0: -R - 0.1, z0: -R - 0.1, x1: R + 0.1, z1: R + 0.1 }, rand, (p) => pintarJefe(p, R, n, L.disc));
+  await ponSuelo(room, { x0: -R - vuelo, z0: -R - vuelo, x1: R + vuelo, z1: R + vuelo }, rand, (p) => pintarJefe(p, R, n, L.disc));
   // Camino hasta la sala siguiente, y la reja al norte entre dos pilares.
   if (hasNext) {
     const gapN = pasilloNorte(k), X = DOOR_HALF_WIDTH;
@@ -849,7 +851,11 @@ async function buildBossRoom(room, k) {
     m.userData.noMerge = true;
     add(m);
   };
-  for (const [r0, r1] of [[5.6, 5.85], [4.2, 4.34]]) rune(new THREE.RingGeometry(r0, r1, 72), 0, 0);
+  for (const [r0, r1] of n === 1 ? [[5.05, 5.17]] : [[5.6, 5.85], [4.2, 4.34]]) {
+    const geo = new THREE.RingGeometry(r0, r1, 72), q = geo.attributes.position;
+    if (n === 1) for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getY(i), q.getX(i)), k = 1 + 0.08 * Math.sin(-a * 3 + 1) + 0.025 * Math.sin(a * 7); q.setXY(i, q.getX(i) * k, q.getY(i) * k); }   // corro de brujas, no círculo
+    rune(geo, 0, 0);
+  }
   const dado = dadoDe(n);   // [puntas, salto]
   if (dado) for (let i = 0; i < dado[0]; i++) {
     const a0 = (i / dado[0]) * Math.PI * 2 - Math.PI * 0.75, a1 = a0 + (dado[1] / dado[0]) * Math.PI * 2;

@@ -45,6 +45,22 @@ function emblemaPortero(p) {
   poli([[0, 0], [0.2, -0.46], [-0.2, -0.46]], N);
   for (let i = -2; i <= 2; i++) poli([[i * 0.24 - 0.025, -0.95], [i * 0.24 + 0.025, -0.95], [i * 0.24 + 0.025, -1.6], [i * 0.24 - 0.025, -1.6]], N);
 }
+// La orilla de la arena del Champiñón: cuánto sobresale del círculo en cada ángulo (0 junto a los puentes).
+// Solo es aspecto: se sigue peleando dentro del círculo, y en lo que sobra crecen musgo y setas.
+export function orla(a) {
+  const puerta = Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.26) / 0.24));
+  return puerta * Math.min(1.3, Math.max(0.1, 0.62 + 0.42 * Math.sin(a * 3 + 1) + 0.28 * Math.sin(a * 5 + 2.2) + 0.16 * Math.sin(a * 9)));
+}
+// Raíces que entran en esa arena: [ángulo en grados, tamaño]. Las usan el suelo y el decorado.
+export const RAICES = [[-163, 1.2], [-148, 0.8], [-118, 1], [-60, 1], [-40, 1.25], [-22, 0.8], [6, 1], [30, 0.8], [60, 0.7], [120, 0.7], [142, 1], [172, 1.1]];
+// Una raíz pintada: entra desde el radio r0 serpenteando y se va afinando.
+function raiz(p, a, r0, largo, ancho, rama = true) {
+  let [x, z] = POLAR(a, r0), d = a + Math.PI; const pts = [[x, z]], n = Math.round(largo / 0.22);
+  for (let i = 0; i < n; i++) { d += (p.rand() - 0.5) * 0.55 + Math.sin(i * 0.7 + a * 5) * 0.12; x += Math.cos(d) * 0.22; z += Math.sin(d) * 0.22; pts.push([x, z]); }
+  const pasa = (c, k, dx, estilo) => { c.strokeStyle = estilo; c.lineCap = 'round'; for (let i = 1; i < pts.length; i++) { c.lineWidth = Math.max(0.03, ancho * 2 * k * (1 - i / pts.length)); c.beginPath(); c.moveTo(pts[i - 1][0] + dx, pts[i - 1][1] + dx); c.lineTo(pts[i][0] + dx, pts[i][1] + dx); c.stroke(); } };
+  pasa(p.g, 1.35, 0.05, 'rgba(24,20,12,0.4)'); pasa(p.g, 1, 0, '#6e5038'); pasa(p.g, 0.4, -0.03, '#93704c'); pasa(p.h, 1, 0, '#909090'); pasa(p.h, 0.5, 0, '#d0d0d0');
+  if (rama) { const [u, v] = pts[Math.floor(n * 0.4)]; raiz(p, Math.atan2(v, u) + (p.rand() < 0.5 ? 0.12 : -0.12), Math.hypot(u, v), largo * 0.5, ancho * 0.55, false); }
+}
 const DIBUJOS = [
   (p, R) => {   // Huesitos: basalto agrietado con brasas por debajo
     anillos(p, 0.6, R, 0.82, 1.25, (i) => (i % 5 === 4 ? p.pick(['#8c6f62', '#96786a']) : p.pick(['#665057', '#5b474e', '#705a5e', '#614c50'])));
@@ -56,17 +72,32 @@ const DIBUJOS = [
     for (let i = 0; i < 24; i++) { const a = ((i + p.rand() * 0.7) / 24) * TAU, [x, z] = POLAR(a, R - 0.15); grieta(p, x, z, a + Math.PI + (p.rand() - 0.5), 0.9 + p.rand() * 1.5, '#ffb648', 'rgba(255,120,30,0.3)'); }
     for (let i = 0; i < 40; i++) p.mancha(...POLAR((i / 40) * TAU, R - 0.3), 1.3, '255,170,90', 0.07);
   },
-  (p, R) => {   // Rey Champiñón: hierba húmeda, losas con musgo y corros de setas
-    repartir(p, 170, 0, R, (x, z) => p.mancha(x, z, 0.7 + p.rand() * 1.1, p.pick(['112,146,62', '70,98,44', '140,168,80', '92,82,52']), 0.4));
-    repartir(p, 46, 0.6, R - 0.8, (x, z) => {
-      const r = 0.35 + p.rand() * 0.4, o = p.rand() * 9;
-      p.piedra((c, m) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = (r - m) * (0.85 + 0.15 * Math.sin(a * 3 + o)); c.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q); } c.closePath(); }, p.pick(['#8b9270', '#7d8566', '#969b78']));
-    });
-    for (const [r, n] of [[3.2, 20], [7.6, 44]]) for (let i = 0; i < n; i++) {
-      const [x, z] = POLAR((i / n) * TAU + p.rand() * 0.1, r + (p.rand() - 0.5) * 0.35), q = 0.13 + p.rand() * 0.1;
-      p.piedra((c, m) => c.arc(x, z, Math.max(0.02, q - m), 0, TAU), p.pick(['#e6d6a8', '#d9b96a', '#cfe0a0']));
+  (p, R) => {   // Rey Champiñón: un claro del bosque, con todo creciendo desde la orilla hacia dentro
+    const { g } = p, borde = R + 1.4;
+    repartir(p, 230, 0, borde, (x, z) => p.mancha(x, z, 0.7 + p.rand() * 1.2, p.pick(['112,146,62', '70,98,44', '134,160,78', '92,82,52']), 0.4));
+    repartir(p, 60, R * 0.72, borde, (x, z) => p.mancha(x, z, 0.8 + p.rand() * 0.8, '52,84,34', 0.5));
+    // El claro del centro: tierra pisada y losas gastadas, con el contorno desigual. Limpio, para la pelea.
+    for (let i = 0; i < 70; i++) { const a = p.rand() * TAU, r = p.rand() * 4.4 * (1 + 0.12 * Math.sin(a * 3 + 1)); p.mancha(...POLAR(a, r), 1.3, '150,140,92', 0.16); }
+    const losa = (x, z, r, color) => { const o = p.rand() * 9; p.piedra((c, m) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = (r - m) * (0.85 + 0.15 * Math.sin(a * 3 + o)); c.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q); } c.closePath(); }, color); };
+    for (let r = 0.1, k = 0; r < 4.7; r += 0.92, k++) { const n = Math.max(1, Math.round((TAU * r) / 1.05)); for (let i = 0; i < n; i++) { const a = ((i + k * 0.4) / n) * TAU, q = r * (1 + 0.1 * Math.sin(a * 3 + 1)); if (k < 4 || p.rand() < 0.55) losa(...POLAR(a, q), 0.44 + p.rand() * 0.08, p.pick(['#8b9270', '#7d8566', '#969b78', '#868c68'])); } }
+    repartir(p, 26, 5.6, R - 0.4, (x, z) => losa(x, z, 0.3 + p.rand() * 0.35, p.pick(['#7f8864', '#727c58'])));
+    // Zonas húmedas y alguna charca verdosa.
+    for (const [gr, r, q] of [[-150, 7.6, 1.05], [-15, 8, 0.9], [118, 7.4, 0.8], [38, 8.4, 1.1], [-55, 8.6, 0.6]]) { const [x, z] = POLAR((gr * TAU) / 360, r); p.mancha(x, z, q * 2, '30,52,30', 0.55); p.charco(x, z, q, '46,92,96', '200,250,220'); }
+    // Manchas de esporas: polvo claro alrededor de un punto.
+    for (const [gr, r] of [[-120, 6.4], [-35, 6.2], [160, 6.6], [75, 6.8], [10, 6.1], [-172, 8.8]]) {
+      const [x, z] = POLAR((gr * TAU) / 360, r), c = p.pick(['214,196,110', '176,140,206', '190,226,120']);
+      p.mancha(x, z, 1.2, c, 0.3);
+      for (let i = 0; i < 34; i++) { const a = p.rand() * TAU, q = 1.25 * Math.sqrt(p.rand()); g.fillStyle = `rgba(${c},0.75)`; g.beginPath(); g.arc(x + Math.cos(a) * q, z + Math.sin(a) * q, 0.025 + p.rand() * 0.035, 0, TAU); g.fill(); }
     }
-    repartir(p, 420, 0, R, (x, z, a) => { const g = p.g; g.strokeStyle = p.pick(['#8fae4c', '#6f9140', '#a9c45e']); g.lineWidth = 0.035; g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.cos(a) * 0.1, z - 0.24); g.stroke(); });
+    repartir(p, 520, 4.4, borde, (x, z, a) => { g.strokeStyle = p.pick(['#8fae4c', '#6f9140', '#a9c45e']); g.lineWidth = 0.035; g.beginPath(); g.moveTo(x, z); g.lineTo(x + Math.cos(a) * 0.1, z - 0.24); g.stroke(); });
+    p.sueltos(150, ['#b8863c', '#8a6a34', '#a8a04a', '#6f8a3c'], 0.2, (x, z) => Math.hypot(x, z) > 4.8);
+    // Las raíces que entran desde la orilla (las de bulto están en champinon.js).
+    for (const [gr, k] of RAICES) raiz(p, (gr * TAU) / 360, R + 0.5, 2.2 + k * 2.2, 0.2 * k);
+    // Hongos pequeños pintados, en corros sueltos.
+    for (let i = 0; i < 15; i++) {
+      const [x, z] = POLAR((i / 15) * TAU + p.rand() * 0.3, 5.7 + p.rand() * 4), c = p.pick(['#e8b060', '#c89ad8', '#e6d6a8']);
+      for (let j = 0; j < 4; j++) { const u = x + Math.cos(j * 2.2) * 0.3, v = z + Math.sin(j * 2.2) * 0.26, q = 0.1 + p.rand() * 0.08; p.piedra((d, m) => d.arc(u, v, Math.max(0.02, q - m), 0, TAU), c); g.fillStyle = 'rgba(255,250,230,0.85)'; g.beginPath(); g.arc(u - q * 0.3, v - q * 0.3, q * 0.24, 0, TAU); g.fill(); }
+    }
   },
   (p, R) => {   // Archimaga: mosaico violeta con fases de la luna y estrellas
     anillos(p, 0.8, R, 0.7, 0.95, (i) => (i % 4 === 3 ? p.pick(['#a896c8', '#b4a4d2']) : p.pick(['#655784', '#5c4f79', '#6f608f'])));
@@ -120,12 +151,13 @@ const DIBUJOS = [
 
 // Pinta el círculo de radio R del jefe número `n` (el mismo orden que BOSS_LOOKS en scene.js).
 export function pintarJefe(p, R, n, fondo) {
-  for (const c of [p.g, p.h]) { c.save(); c.beginPath(); c.arc(0, 0, R + 0.05, 0, TAU); c.clip(); }
-  p.fondo(-R - 1, -R - 1, 2 * R + 2, 2 * R + 2, fondo);
+  const fuera = n === 1 ? orla : () => 0;
+  for (const c of [p.g, p.h]) { c.save(); c.beginPath(); for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; c.lineTo(...POLAR(a, R + 0.05 + fuera(a))); } c.closePath(); c.clip(); }
+  p.fondo(-R - 2, -R - 2, 2 * R + 4, 2 * R + 4, fondo);
   DIBUJOS[n](p, R);
   for (let i = 0; i < 26; i++) p.mancha(...POLAR(p.rand() * TAU, p.rand() * R), 1 + p.rand() * 2, p.pick(['24,14,30', '255,236,210']), 0.12);
   // El borde se oscurece un poco, junto al foso.
-  for (let i = 0; i < 60; i++) p.mancha(...POLAR((i / 60) * TAU, R), 1.1, '20,10,24', 0.22);
+  for (let i = 0; i < 60; i++) p.mancha(...POLAR((i / 60) * TAU, R + fuera((i / 60) * TAU)), 1.1, '20,10,24', 0.22);
   p.grano();
   for (const c of [p.g, p.h]) c.restore();
 }

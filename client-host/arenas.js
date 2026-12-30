@@ -53,6 +53,8 @@ export function materialArena() {
   return (solido = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
 }
 export const materialLuz = () => (luz ??= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+let brillo = null;   // como el haz, pero late despacio
+const materialBrillo = () => (brillo ??= materialHaz().clone());
 const materialHaz = () => (haz ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
 
 // ---------- Constructor: formas de color que acaban en una sola malla ----------
@@ -354,11 +356,14 @@ export async function montarArena(t, n) {
   const J = JEFES[n], { R, rand, add, hasNext } = t;
   const [o, l, h] = [materialArena(), materialLuz(), materialHaz()].map((m) => new Taller(m).aplazar());
   Object.assign(t, { o, l, h });
+  // `halos`: charcos de luz; `brillo`: resplandor que late; `con`: para piezas de las zonas, que usan t.h como charcos.
+  t.halos = new Halos(); t.con = { ...t, h: t.halos }; t.brillo = new Taller(materialBrillo()).aplazar();
   const puertas = hasNext ? [1, -1] : [1];   // 1 = sur (entrada), -1 = norte (salida)
   const enPuerta = (x, z, m) => Math.abs(x) < m && puertas.includes(Math.sign(z));
   // Borde de la arena: piedras a ras por delante y algo más altas al fondo, con una gema de luz de vez en cuando.
   const g = J.grueso ?? 0, nBorde = Math.round(48 * (R / 9)), nOrilla = Math.round(62 * (R / 9));   // `grueso`: borde doble y roto
-  for (let i = 0; i < nBorde; i++) {
+  if (J.borde) J.borde(t, enPuerta);   // el jefe que quiera otro borde lo hace a su manera
+  else for (let i = 0; i < nBorde; i++) {
     const gr = (i + 0.5) * (360 / nBorde), [x, z, r] = punto(gr, R + 0.22), alto = x + z < -4 ? 0.34 : 0.2;
     if (enPuerta(x, z, 2.5)) continue;
     o.marco(x, z, r).caja(1.16, alto + 0.3, 0.46, 0, -0.3, 0, LISO, J.piedra);
@@ -370,7 +375,7 @@ export async function montarArena(t, n) {
   }
   // Orilla de fuera: rocas irregulares que cierran el foso.
   for (let i = 0; i < nOrilla; i++) {
-    const [x, z] = punto((i + rand() * 0.5) * (360 / nOrilla), R + FOSO + 0.42 + rand() * 0.25);
+    const [x, z] = punto((i + rand() * 0.5) * (360 / nOrilla), R + FOSO + 0.42 + rand() * 0.25 + (J.ondas?.((i / nOrilla) * 360) ?? 0));
     if (enPuerta(x, z, 2.7)) continue;
     o.marco().roca(0.5 + rand() * 0.25, x, 0, z, J.orilla, x + z < -4 ? 0.85 : 0.5, rand() * 6);
   }
@@ -402,8 +407,7 @@ export async function montarArena(t, n) {
   // La construcción del fondo, de cara a la cámara, y lo de los lados.
   const [gx, gz, gr] = punto(FONDO, R + FOSO + (J.lejos ?? 2.1)), k = J.escala ?? 0.74, c = Math.cos((gr * Math.PI) / 180), s = Math.sin((gr * Math.PI) / 180);
   t.sitio = (x, z) => [gx + k * (x * c + z * s), gz + k * (z * c - x * s)];
-  for (const q of [o, l, h]) q.marco(gx, gz, gr, k);   // a esta escala cabe entera en pantalla
-  t.halos = new Halos(); t.con = { ...t, h: t.halos };   // `con`: para piezas de las zonas, que usan t.h como charcos de luz
+  for (const q of [o, l, h, t.brillo]) q.marco(gx, gz, gr, k);   // a esta escala cabe entera en pantalla
   J.grande(t);
   J.lados(t);
   // Fuegos: dos junto a la obra grande, dos a los lados y dos en la puerta (seis luces en total).
@@ -415,11 +419,15 @@ export async function montarArena(t, n) {
     postes.slice(1).forEach((p, i) => g.cuerda(postes[i], p, 0.9));
     add(g.malla(t.fiesta));
   }
-  for (const q of [o, l, h]) await q.cocer(t.turno);
+  for (const q of [o, l, h, t.brillo]) await q.cocer(t.turno);
   add(o.malla());
   if (t.halos.pos.length) add(t.halos.malla());
-  for (const q of [l, h]) if (q.pos.length) { const m = q.malla(); m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; if (q === h) m.renderOrder = 5; add(m); }
+  for (const q of [l, h, t.brillo]) if (q.pos.length) {
+    const m = q.malla(); m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; if (q !== l) m.renderOrder = 5;
+    if (q === t.brillo) m.onBeforeRender = () => { m.material.opacity = 0.11 + Math.sin(t.time.value * 1.4) * 0.06; };
+    add(m);
+  }
 }
 
 // Una muestra de cada material, para compilarlos al abrir la pantalla (scene.js).
-export const muestrasArena = () => [materialArena(), materialLuz(), materialHaz()].map((m) => new Taller(m).caja(0.1, 0.1, 0.1, 0, 0, 0, LISO, '#fff').malla());
+export const muestrasArena = () => [materialArena(), materialLuz(), materialHaz(), materialBrillo()].map((m) => new Taller(m).caja(0.1, 0.1, 0.1, 0, 0, 0, LISO, '#fff').malla());
