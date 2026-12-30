@@ -48,3 +48,6 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Cementerio** (30-12-2026): tumbas irregulares, suelo con microdetalle, muros caídos (`DERRUMBES` en cementerio.js),
   vegetación seca, objetos funerarios, niebla tenue dentro y una pieza principal por sala (Parca, espantapájaros, entrada del mausoleo).
   Pendiente del visto bueno de Miguel; después, las demás zonas y al final los jefes.
+- **Bosque** (30-12-2026): piezas en `maleza.js` (matas, helechos, troncos, raíces, tocones, árboles, restos del campamento),
+  árboles que asoman por el borde (`ARBOLES_OESTE` y `ARBOLES_ESTE` en adornos.js), sombras de copas, hojas, musgo y tierra pintados,
+  y camino de borde irregular. Dentro de la sala solo hay vegetación baja, que se pisa. Pendiente del visto bueno de Miguel.

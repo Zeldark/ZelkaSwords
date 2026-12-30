@@ -249,7 +249,7 @@ function rayo(x, z, ancho, time) {
 }
 
 // ---------- Montaje alrededor de una sala ----------
-const ARBOLES = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'];
+const ARBOLES = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'];
 const TONOS = [null, '#c8e88a', '#8fc4a0'];   // verdes: normal, soleado y en sombra
 function montar(t) {
   const { P, add, light, rand, halfW: W, halfD: D, tema, time } = t, puerta = 2;
@@ -277,7 +277,6 @@ function montar(t) {
   for (const z of [tema === 'glade' && zS, tema === 'camp_ruins' && zN]) {
     if (z === false) continue;
     for (const [dx, dz, r] of [[-0.7, 0, 0.6], [0.05, 0.1, 0.75], [0.8, -0.05, 0.55], [-0.3, -0.5, 0.35], [0.5, 0.55, 0.4]]) add(piedra(rio(W, z) + dx, 0.1, z + dz, r, rand() * 6));
-    for (const dx of [-1.4, 1.35]) P('forest/Bush_2_C_Color1.gltf', rio(W, z) + dx, z + 0.2, { scale: 1.1, rot: rand() * 360 });
   }
   // Bosque denso en tres filas, al otro lado del arroyo.
   for (const [fila, x] of [[0, -W - 6.4], [1, -W - 8.4], [2, -W - 10.4]]) {
@@ -286,7 +285,7 @@ function montar(t) {
       P(pick(ARBOLES), x + rand() * 0.9 - 0.4, z + rand() * 0.5, { scale: 1 + fila * 0.3 + rand() * 0.5, rot: rand() * 360, tint: pick(TONOS) });
     }
   }
-  for (let z = zN + 1; z < zS; z += 1.4) P(pick(['forest/Bush_1_A_Color1.gltf', 'forest/Bush_2_C_Color1.gltf', 'forest/Grass_2_B_Color1.gltf']), -W - 4 - rand() * 0.9, z, { scale: 0.8 + rand() * 0.6, rot: rand() * 360 });
+  for (let z = zN + 1; z < zS; z += 1.4) P(pick(['forest/Bush_1_A_Color1.gltf', 'forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf']), -W - 4 - rand() * 0.9, z, { scale: 0.8 + rand() * 0.6, rot: rand() * 360 });
   // Matas pegadas a la empalizada, por dentro.
   for (let i = 0; i < 16; i++) {
     const norte = i % 2 === 0, x = norte ? (rand() < 0.5 ? -1 : 1) * (puerta + 0.8 + rand() * (W - puerta - 1.2)) : -W + 0.3 + rand() * 0.3;
@@ -326,7 +325,6 @@ const PIEZAS = {
     P('resource/Wood_Log_Stack.gltf', -W + 0.7, -D + 1.1, { rot: 90 });
     P('resource/Wood_Log_A.gltf', -W + 0.7, 2.6, { rot: 10 });
     P('forest/Rock_2_C_Color1.gltf', -W + 0.7, D - 2.5, { scale: 0.8 });
-    P('forest/Bush_2_C_Color1.gltf', W - 3, -D + 0.7);
     for (const q of [-4.6, 3.4]) { P('halloween/post_lantern.gltf', -W - 1.2, q, { rot: 90 }); light(-W - 0.7, 1.5, q, '#ffc46a', 6); }
     light(W - 3, 1.5, -D + 0.9, '#ffd48a', 5);
   },
@@ -337,7 +335,7 @@ const PIEZAS = {
     seta(t, -W - 4.7, -5, 2.5, 1.6, 2);
     seta(t, -W - 4.3, 6, 1.4, 1, 0);
     seta(t, -W - 6, -8, 2.2, 1.4, 1);
-    for (let i = 0; i < 14; i++) seta(t, -W - 3.9 - rand() * 1.1, -D - 2 + rand() * (2 * D + 3), 0.25 + rand() * 0.4, 0.2 + rand() * 0.22, i % 3);
+    for (let i = 0; i < 8; i++) seta(t, -W - 3.9 - rand() * 1.1, -D - 2 + rand() * (2 * D + 3), 0.25 + rand() * 0.4, 0.2 + rand() * 0.22, i % 3);
     // Setitas dentro, pegadas a los muros.
     for (const [x, z] of [[-W + 0.5, -D + 0.6], [-W + 1, -D + 0.45], [-W + 0.45, 0.5], [-W + 0.55, 4.8], [W - 1.2, -D + 0.5], [W - 1.7, -D + 0.45], [-6, -D + 0.45]]) {
       seta(t, x, z, 0.22 + rand() * 0.3, 0.2 + rand() * 0.18, Math.floor(rand() * 3));
@@ -381,11 +379,9 @@ const PIEZAS = {
     for (const [giro, y] of [[0.5, 0.1], [2.1, 0.18]]) { const m = tronco(fx, y, fz, 0.1, 0.95, 'x'); m.rotation.y = giro; add(m); }
     add(humo(fx, fz, time));
     light(fx, 0.6, fz, '#ff7a30', 5);
-    P('medieval/sack.gltf', -W + 0.7, 1, { scale: 2 });
     P('medieval/weaponrack.gltf', -W + 0.6, 3.4, { scale: 2.2, rot: 90 });
     P('dungeon/barrel_large.gltf', -W + 0.7, -D + 0.7);
     P('dungeon/crates_stacked.gltf', -W + 2.1, -D + 0.6, { scale: 0.8 });
-    P('resource/Wood_Log_A.gltf', -W + 0.7, -3, { rot: 80 });
     P('halloween/bone_A.gltf', -W + 0.7, D - 2 + rand() * 0.4, { rot: 30 });
     P('medieval/wheelbarrow.gltf', W - 2, -D + 0.8, { scale: 2, rot: 20 });
     for (const q of [-4.8, 4.6]) light(-W - 2.6, 1.6, q, '#ffb060', 6);
@@ -436,43 +432,108 @@ function floresYTreboles(p, W, D) {
     punto(g, x, z, 0.035, '#d99a2c');
   }
 }
-// Sendero de puerta a puerta: `x(z)` marca por dónde pasa.
-function sendero(p, D, x, ancho) {
-  const g = p.g;
-  const traza = (w, color) => {
-    g.strokeStyle = color; g.lineWidth = w; g.lineCap = g.lineJoin = 'round';
-    g.beginPath(); for (let z = -D - 0.5; z <= D + 0.5; z += 0.25) g.lineTo(x(z), z); g.stroke();
+// ---------- Detalles del suelo ----------
+const OTONO = ['#c5a23e', '#a9b04a', '#b88a42', '#8f9a3c', '#a88046'];
+function hojita(p, x, z, k = 1) {
+  const { g } = p;
+  g.save(); g.translate(x, z); g.rotate(p.rand() * TAU); g.scale(k, k);
+  g.fillStyle = p.pick(OTONO); g.beginPath(); g.ellipse(0, 0, 0.13, 0.065, 0, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(70,44,20,0.5)'; g.lineWidth = 0.014; g.beginPath(); g.moveTo(-0.15, 0); g.lineTo(0.1, 0); g.stroke(); g.restore();
+}
+// Punto al azar dentro de un corro, más junto en el centro.
+const cerca = (p, x, z, r) => { const a = p.rand() * TAU, q = r * p.rand(); return [x + Math.cos(a) * q, z + Math.sin(a) * q * 0.8]; };
+function hojarasca(p, x, z, r) {   // montón de hojas secas
+  p.mancha(x, z, r * 1.15, '92,66,34', 0.45);
+  for (let i = 0; i < r * r * 60; i++) hojita(p, ...cerca(p, x, z, r), 0.9 + p.rand() * 0.4);
+}
+function calva(p, x, z, r) {   // parche de tierra con hierba comiéndole el borde
+  for (let i = 0; i < 7; i++) p.mancha(...cerca(p, x, z, r * 0.7), r * (0.5 + p.rand() * 0.4), p.pick(['148,132,80', '128,112,66', '162,144,92']), 0.45);
+  for (let i = 0; i < r * 5; i++) { const [a, b] = cerca(p, x, z, r), w = 0.07 + p.rand() * 0.13; p.losa(a, b, w * 1.3, w, p.pick(GUIJARRO), w * 0.45); }
+  matas(p, r * 26, () => { const a = p.rand() * TAU, q = r * (0.75 + p.rand() * 0.4); return [x + Math.cos(a) * q, z + Math.sin(a) * q * 0.85]; }, HIERBA);
+}
+function musgo(p, x, z, r) {
+  for (let i = 0; i < 6; i++) p.mancha(...cerca(p, x, z, r), r * 0.55, p.pick(['58,110,58', '84,132,52']), 0.42);
+  for (let i = 0; i < r * r * 70; i++) punto(p.g, ...cerca(p, x, z, r), 0.025 + p.rand() * 0.035, p.pick(['#8fbf58', '#5c9444', '#a8cc6c']));
+}
+function humedal(p, x, z, r) {   // tierra mojada, charco y juncos
+  p.mancha(x, z, r * 2, '44,52,34', 0.55); p.charco(x, z, r);
+  matas(p, r * 40, () => { const a = p.rand() * TAU, q = r * (1.05 + p.rand() * 0.35); return [x + Math.cos(a) * q, z + Math.sin(a) * q]; }, ['#4f8a4a', '#7aa84c', '#3f7440']);
+}
+// Raíz pintada: se afina y se abre en ramas.
+function raiz(p, x, z, a, largo, w = 0.3) {
+  const ramas = [], traza = (x0, z0, a0, l, w0) => {
+    const pts = [[x0, z0, w0]]; let q = a0;
+    const n = Math.max(4, Math.round(l / 0.22));
+    for (let i = 1; i <= n; i++) {
+      q += (p.rand() - 0.5) * 0.42; const [u, v] = pts[i - 1], k = 1 - i / n;
+      pts.push([u + Math.cos(q) * 0.22, v + Math.sin(q) * 0.22, w0 * (0.18 + 0.82 * k)]);
+      if (w0 > 0.12 && i > 1 && i < n - 2 && p.rand() < 0.3) traza(pts[i][0], pts[i][1], q + (p.rand() < 0.5 ? -1 : 1) * (0.5 + p.rand() * 0.4), l * k * 0.6, pts[i][2] * 0.65);
+    }
+    ramas.push(pts);
   };
-  traza(ancho + 0.55, 'rgba(104,110,52,0.45)');
-  traza(ancho + 0.2, '#8d7048');
-  traza(ancho - 0.1, '#ae8d60');
-  for (let z = -D; z < D; z += 0.3) p.mancha(x(z) + (p.rand() - 0.5) * ancho * 0.7, z, 0.3 + p.rand() * 0.45, p.pick(['214,184,132', '122,94,60']), 0.3);
-  // Guijarros en los bordes y alguna losa plana.
-  for (let z = -D + 0.1; z < D; z += 0.34) {
-    const s = p.rand() < 0.5 ? -1 : 1, w = 0.14 + p.rand() * 0.2;
-    p.losa(x(z) + s * (ancho / 2 - p.rand() * 0.2) - w / 2, z, w, w * 0.75, p.pick(GUIJARRO), w * 0.35);
+  traza(x, z, a, largo, w);
+  const { g } = p; g.lineCap = 'round';
+  for (const [k, color, o] of [[1.35, 'rgba(30,24,14,0.3)', 0.07], [1, '#74543a', 0], [0.35, '#9c7a54', -0.045]]) {
+    g.strokeStyle = color;
+    for (const pts of ramas) for (let i = 1; i < pts.length; i++) { g.lineWidth = pts[i][2] * k; g.beginPath(); g.moveTo(pts[i - 1][0], pts[i - 1][1] + o); g.lineTo(pts[i][0], pts[i][1] + o); g.stroke(); }
   }
-  for (let z = -D + 0.9; z < D - 0.5; z += 2.3) p.losa(x(z) - 0.35 + (p.rand() - 0.5) * 0.7, z, 0.6 + p.rand() * 0.2, 0.45, p.pick(TIERRA), 0.2);
+}
+// Sombra de la copa de un árbol, con la luz colándose entre las hojas.
+function sombraCopa(p, x, z, r) {
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + p.rand(), k = i ? r * 0.55 : 0; p.mancha(x + Math.cos(a) * k, z + Math.sin(a) * k * 0.85, r * (0.5 + p.rand() * 0.2), '14,42,30', 0.27); }
+  for (let i = 0; i < r * 16; i++) { const a = p.rand() * TAU, k = r * (0.5 + p.rand() * 0.55); p.g.fillStyle = 'rgba(14,42,30,0.16)'; p.g.beginPath(); p.g.ellipse(x + Math.cos(a) * k, z + Math.sin(a) * k * 0.85, 0.16 + p.rand() * 0.2, 0.1 + p.rand() * 0.1, a, 0, TAU); p.g.fill(); }
+  for (let i = 0; i < r * 4; i++) p.mancha(...cerca(p, x, z, r * 0.9), 0.16 + p.rand() * 0.22, '232,240,140', 0.34);
+}
+// Sendero de puerta a puerta: `x(z)` marca por dónde pasa. El ancho cambia y la hierba se mete en los bordes.
+function sendero(p, D, x, ancho) {
+  const { g } = p, f = [p.rand() * 9, p.rand() * 9];
+  const borde = (z, s) => ancho / 2 + Math.sin(z * 1.7 + f[0] + s) * 0.15 + Math.sin(z * 4.3 + f[1] * s) * 0.09 + Math.sin(z * 9.1 + s * 2) * 0.04;
+  // El borde se mide en perpendicular al camino, para que no se estreche en las curvas.
+  const lado = (z, s, m = 0) => { const d = (x(z + 0.05) - x(z - 0.05)) / 0.1, l = Math.hypot(1, d), q = s * (borde(z, s) + m); return [x(z) + q / l, z - (q * d) / l]; };
+  const traza = (m, color) => {
+    g.fillStyle = color; g.beginPath();
+    for (let z = -D - 0.6; z <= D + 0.6; z += 0.12) g.lineTo(...lado(z, 1, m));
+    for (let z = D + 0.6; z >= -D - 0.6; z -= 0.12) g.lineTo(...lado(z, -1, m));
+    g.fill();
+  };
+  traza(0.24, 'rgba(98,104,50,0.4)'); traza(0.08, '#8a6d47'); traza(-0.09, '#a88a5e');
+  for (let z = -D; z < D; z += 0.24) p.mancha(x(z) + (p.rand() - 0.5) * ancho * 0.7, z, 0.3 + p.rand() * 0.45, p.pick(['206,176,126', '118,92,60', '96,108,52']), 0.3);
+  // Rodadas hundidas, piedras sueltas de varios tamaños y alguna losa.
+  g.strokeStyle = 'rgba(92,68,42,0.28)'; g.lineWidth = 0.14; g.lineCap = 'round';
+  for (const s of [-1, 1]) for (let z = -D; z < D; z += 1.5 + p.rand()) { g.beginPath(); for (let q = z; q < z + 1; q += 0.15) g.lineTo(...lado(q, s, -ancho * 0.29)); g.stroke(); }
+  for (let z = -D + 0.1; z < D; z += 0.2 + p.rand() * 0.45) {
+    const w = 0.1 + p.rand() ** 2 * 0.34, [a, b] = lado(z, p.rand() < 0.5 ? -1 : 1, -p.rand() * 0.25);
+    p.losa(a - w / 2, b - w / 3, w, w * 0.75, p.pick(GUIJARRO), w * 0.35);
+  }
+  for (let z = -D + 0.9; z < D - 0.5; z += 1.7 + p.rand() * 1.6) p.losa(x(z) - 0.35 + (p.rand() - 0.5) * 0.9, z, 0.4 + p.rand() * 0.4, 0.3 + p.rand() * 0.2, p.pick(TIERRA), 0.16);
+  // Lenguas de hierba que invaden el camino y matas en el borde.
+  for (let i = 0; i < 9; i++) {
+    const s = i % 2 ? 1 : -1, z = -D + 1 + ((i + p.rand() * 0.7) / 9) * (2 * D - 2), [a, b] = lado(z, s, 0.1), r = 0.3 + p.rand() * 0.35;
+    for (let j = 0; j < 4; j++) p.mancha(...cerca(p, a, b, r), r * 0.8, '96,150,62', 0.6);
+    matas(p, 16, () => cerca(p, a, b, r * 1.2), HIERBA);
+  }
+  matas(p, 190, () => lado((p.rand() * 2 - 1) * D, p.rand() < 0.5 ? -1 : 1, p.rand() * 0.3 - 0.06), HIERBA);
 }
 const SUELOS = {
   // Sendero: camino serpenteante con raíces que asoman.
   glade(p, W, D) {
     const x = (z) => Math.sin((z / D) * Math.PI) * 3.4;
     sendero(p, D, x, 2.3);
-    const g = p.g;
-    for (const [x0, z0, x1, z1] of [[-W, -4, -7.4, -2.6], [-W, 3, -8, 5.2], [W, -2, 8.2, -3.6], [-6, -D, -5, -5.4], [7, D, 6, 5.4], [W, 4.6, 8.6, 3.6]]) {
-      for (const [w, color, o] of [[0.3, 'rgba(32,22,14,0.35)', 0.06], [0.24, '#7a5738', 0], [0.07, '#a98258', -0.04]]) {
-        g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round';
-        g.beginPath(); g.moveTo(x0, z0 + o); g.quadraticCurveTo((x0 + x1) / 2, z0 + o, x1, z1 + o);
-        g.moveTo((x0 + x1) / 2, (z0 * 3 + z1) / 4 + o); g.lineTo((x0 + x1 * 2) / 3, z0 + (z0 - z1) * 0.25 + o); g.stroke();
-      }
-    }
+    for (const q of [[-9.4, -5.2, 1.3], [-5.4, 1.2, 1.1], [8.6, 0.6, 1.4], [4.6, -5.8, 1]]) calva(p, ...q);
+    musgo(p, -10.4, 1.6, 1.3); musgo(p, 6.6, -3.4, 1.1); musgo(p, -7.4, 6.6, 1.2); humedal(p, -9.3, 5.4, 0.7);
+    for (const q of [[-W, -3.6, 0.35, 4.2], [-W, 3.4, 0.1, 3.4, 0.24], [W, -2.4, 2.8, 4], [-6.4, -D, 1.2, 3.2], [7.4, D, -1.9, 3.4], [W, 5.2, 3.4, 2.6, 0.22]]) raiz(p, ...q);
+    // Hojas amontonadas en las curvas.
+    hojarasca(p, 5.7, 3.4, 1.5); hojarasca(p, -5.9, -4.4, 1.3); hojarasca(p, 10.4, -6.3, 1);
+    for (const q of [[-9.6, -1.4, 2.8], [7.6, -5.4, 2.7], [-6.6, 5.9, 2.3], [9.8, 4.4, 2.6], [1.8, 6.7, 1.7]]) sombraCopa(p, ...q);
   },
   // Claro de las Setas: corro de setas pintado y tierra húmeda.
   mushrooms(p, W, D) {
     p.mancha(0, 0, 5.6, '92,76,48', 0.62);
     p.mancha(-1, 0.6, 3.4, '70,58,42', 0.4);
     sendero(p, D, (z) => -Math.sin((z / D) * Math.PI) * 2, 1.8);
+    for (const q of [[-9.6, -4.6, 1.2], [6.4, 5.8, 1.1], [10, -1, 1]]) calva(p, ...q);
+    for (const q of [[-8.6, 0.4, 1.6], [3.4, -6.2, 1.3], [8.6, 4.6, 1.9], [-4, 6.4, 1.2], [0.6, -1.8, 1.4]]) musgo(p, ...q);
+    for (const q of [[-W, -2, 0.2, 3], [W, 1.6, 3, 3], [4.6, -D, 1.8, 2.4, 0.22]]) raiz(p, ...q);
     for (let i = 0; i < 30; i++) {
       const a = (i / 30) * TAU + p.rand() * 0.08, x = Math.cos(a) * (6 + p.rand() * 0.35), z = Math.sin(a) * (4.7 + p.rand() * 0.3), r = 0.17 + p.rand() * 0.12;
       if (Math.abs(x) < 1.2) continue;   // el sendero corta el corro
@@ -481,7 +542,8 @@ const SUELOS = {
       p.piedra((c, m) => c.ellipse(x, z, Math.max(0.01, r - m), Math.max(0.01, r * 0.75 - m), 0, 0, TAU), p.pick(['#b9775c', '#c79a62', '#9a7aa4']));
       for (const [dx, dz] of [[-0.45, -0.1], [0.2, -0.35], [0.4, 0.2]]) punto(p.g, x + dx * r, z + dz * r, r * 0.14, '#efe5cc');
     }
-    for (const [x, z, r] of [[-8.4, 3.8, 0.85], [8, -4.2, 0.7]]) p.charco(x, z, r);
+    humedal(p, -8.4, 3.8, 0.85); humedal(p, 8, -4.2, 0.7); hojarasca(p, -10.2, 6.6, 1);
+    for (const q of [[-9.4, -5.6, 2.7], [9.6, -6, 2.3], [-7, 6.8, 2], [9.8, 1.4, 2.4], [4.8, 7, 1.8]]) sombraCopa(p, ...q);
   },
   // Campamento: tierra pisada, ceniza, huellas y alfombras viejas.
   camp_ruins(p, W, D) {
@@ -504,15 +566,18 @@ const SUELOS = {
       for (let i = 0; i < 16; i++) p.mancha((p.rand() - 0.5) * w, (p.rand() - 0.5) * h, 0.3 + p.rand() * 0.4, '130,104,72', 0.4);
       g.restore();
     };
+    for (const q of [[W, 6, 3.3, 3], [-W, -6.2, 0.4, 2.8], [3.8, -D, 1.3, 2.6, 0.24]]) raiz(p, ...q);
+    musgo(p, -10.4, 6.8, 1.2); musgo(p, 10.2, -1, 1.2); hojarasca(p, 10.2, 6.6, 1.2); hojarasca(p, -4.4, -6.8, 1);
     alfombra(-7.6, 3.6, 3.4, 2, 0.22, '#5f7686', '#c4ac78');
     alfombra(6.8, -4.8, 3, 1.8, -0.14, '#9a7a4c', '#54695a');
     alfombra(7.8, 3.8, 2.2, 1.4, 0.5, '#70627c', '#bda982');
-    for (const [cx, cz, r] of [[-6.2, -3.4, 1.3], [5.4, 4.8, 0.8]]) {
+    for (const [cx, cz, r] of [[-9, -3, 1.4], [5.4, 4.8, 0.8]]) {
       p.mancha(cx, cz, r * 1.5, '50,44,42', 0.6);
       for (let i = 0; i < 90; i++) { const a = p.rand() * TAU, q = Math.sqrt(p.rand()) * r; punto(g, cx + Math.cos(a) * q, cz + Math.sin(a) * q * 0.75, 0.02 + p.rand() * 0.05, p.pick(['#77716c', '#948e86', '#4a4240'])); }
     }
+    for (const q of [[-10, 0.6, 2.4], [9.4, -6.4, 2.4], [-5, 7, 2], [9.6, 2.6, 2.6], [-4.6, -4.4, 1.8]]) sombraCopa(p, ...q);
     // Huellas: dos rastros de pisadas.
-    for (const [x0, z0, x1, z1] of [[-6, -2.4, -0.6, 3], [0.8, -5.8, 7, -0.4]]) {
+    for (const [x0, z0, x1, z1] of [[-7.6, -2.2, -0.8, 3.4], [0.8, -5.8, 7, -0.4]]) {
       const n = 14, a = Math.atan2(z1 - z0, x1 - x0);
       for (let i = 0; i < n; i++) {
         const k = i / n, s = i % 2 ? 0.17 : -0.17;
@@ -537,9 +602,7 @@ function pintar(p, W, D, tema) {
   for (let i = 0; i < 170; i++) {
     const x = (p.rand() * 2 - 1) * W, z = (p.rand() * 2 - 1) * D;
     if (Math.hypot(x / W, z / D) < 0.5 && p.rand() < 0.85) continue;
-    g.save(); g.translate(x, z); g.rotate(p.rand() * TAU);
-    g.fillStyle = p.pick(['#c59a3a', '#a9b04a', '#b57c3c', '#7f9a3c']); g.beginPath(); g.ellipse(0, 0, 0.12, 0.06, 0, 0, TAU); g.fill();
-    g.strokeStyle = 'rgba(70,44,20,0.5)'; g.lineWidth = 0.014; g.beginPath(); g.moveTo(-0.14, 0); g.lineTo(0.1, 0); g.stroke(); g.restore();
+    hojita(p, x, z, 0.92);
   }
   for (let i = 0; i < 50; i++) {
     const norte = p.rand() < 0.5, k = p.rand() * 2 - 1;

@@ -8,6 +8,7 @@ import { TAU } from './suelos.js';
 import { puesto } from './pueblo.js';
 import { cabana, montana, Obra } from './nieve.js';
 import { rio } from './bosque.js';
+import { helecho, hierbaAlta, mata, florecillas, setitas, musgosa, tocon, troncoCaido, raices, arbol, senal, rescoldo, tiendaCaida, mochila, saco, cajon, merienda, cuerdaRota } from './maleza.js';
 import { DERRUMBES } from './cementerio.js';
 
 let halo = null;
@@ -215,14 +216,6 @@ function tienda(t, x, z, rot, color, s = 1) {
   for (const k of [-1, 1]) o.cil(0.05, 0.05, 1.9, 0, 0, k * 0.98, TABLA, '#6a4630', 6);
   t.h.en(...junto(x, z, rot, 0, 1.5 * s), 1.7, '#ffb050', 0.35);
 }
-// Hoguera con trípode y olla.
-function olla(t, x, z) {
-  const { o, l } = pon(t, x, z);
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU; o.roca(0.18, Math.cos(a) * 0.62, 0.04, Math.sin(a) * 0.62, '#8a8488', 0.8, i); }
-  for (let i = 0; i < 3; i++) { const a = (i / 3) * TAU + 0.5; o.tubo([[Math.cos(a) * 0.75, 0, Math.sin(a) * 0.75], [0, 1.75, 0]], 0.045, TABLA, '#7a5238', 2); }
-  o.cil(0.015, 0.015, 0.55, 0, 1.15, 0, METAL, '#5a5458', 4).torno([[0, 0], [0.3, 0.05], [0.42, 0.3], [0.36, 0.52], [0.42, 0.58]], 0, 0.62, 0, METAL, '#5a5460', 14); l.disco(0.35, 0, 1.12, 0, LISO, '#d8a040', [-Math.PI / 2, 0, 0]);
-  t.flame(x, 0.12, z, 0.55); t.h.en(x, z, 2.6, '#ff9030', 0.5);
-}
 function puente(t, x, z, largo = 2.6) {   // de oeste a este, con un poco de arco
   const { o } = pon(t, x, z), n = 9, y = (u) => 0.12 + Math.sin(u * Math.PI) * 0.35;
   for (let i = 0; i < n; i++) { const u = (i + 0.5) / n; o.caja(largo / n - 0.03, 0.09, 1.3, (u - 0.5) * largo, y(u), 0, TABLA, i % 2 ? '#b8834e' : '#a87444', [0, 0, Math.cos(u * Math.PI) * 0.35]); }
@@ -333,15 +326,32 @@ function cementerio(t) {
   for (const [i, [x, z]] of [[W + 3.4, -3], [W + 3.2, 3.4], [-W - 1.7, -6.6], [7.6, -D - 1.8], [-6.6, -D - 1.8]].entries()) fuegoFatuo(t, x, z, i % 2 ? '#8affd8' : '#9ad0ff', i * 1.7);
 }
 function bosque(t) {
-  const { W, D } = t, A = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf'], V = ['#d8f0a0', '#b0e08a', '#90d8a0', '#e8e890'];
+  const { W, D } = t, A = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'], V = ['#d8f0a0', '#b0e08a', '#90d8a0', '#e8e890'];
   arboleda(t, A, [[-W - 7.6, -8.2], [-W - 6.4, -10.8], [-W - 8.6, -4.6], [-W - 8.4, 2.4], [-W - 7.6, 5.2], [-W - 6.6, 7.6], [-W - 10, -1.4], [-W - 9.8, -7.2]], V, 1.45, 1.35);
-  // Tras la empalizada de la reja: árboles bajos y matas.
-  arboleda(t, A.slice(0, 2), t.norte ? [[-10.6, -D - 1.4], [-4.4, -D - 1.3], [4.6, -D - 1.3], [11, -D - 1.4]] : [[-10.6, -D - 1.4], [-8.4, -D - 1.5, 0.8], [11, -D - 1.3]], V, 1.2, 1.3);
-  arboleda(t, ['forest/Bush_2_C_Color1.gltf'], [[-9.2, -D - 1], [-5.8, -D - 1.1], [6.2, -D - 1], [9.4, -D - 1.1], [W + 2, 6], [W + 1.9, -6.4]], V, 1.1, 1.3);
-  if (t.tema !== 'camp_ruins') arboleda(t, A, [[W + 5.4, -6, 0.8], [W + 7.4, -3.2], [W + 6.6, 0.8, 0.9], [W + 5.6, 4.4, 0.8], [W + 8.6, 4.6]], V, 1.15, 1.3);
+  // Árboles entre la empalizada y el arroyo: las copas se asoman a la sala. Al norte, más bajos.
+  for (const [z, h] of ARBOLES_OESTE[t.tema]) { arbol(t, -W - 0.85, z, h, [0.75, 0.1]); raices(t, -W - 0.4, z + 0.3, 90, 0.8); }
+  for (const [x, h, c] of t.norte ? [[-10.9, 2.9], [-4.3, 2.6, '#8aba50'], [4.5, 2.7], [11.2, 2.9, '#5f9a3c']] : [[-11, 2.9], [11.2, 2.8, '#8aba50']]) arbol(t, x, -D - 1.25, h, [0, 0.35], c);
+  // Al este se acercan al borde sin tapar la pelea: cuanto más cerca, más bajos.
+  for (const [x, z, h, c] of ARBOLES_ESTE[t.tema]) arbol(t, W + x, z, h, [-0.4, 0], c);
+  // Matas, helechos e hierba en grupos desiguales, por fuera y pegados a los bordes.
+  const grupo = (x, z, k = 1) => { mata(t, x, z, 0.95 * k); mata(t, x + 0.75 * k, z + 0.35, 0.6 * k, t.rand() < 0.5 ? '#d8584a' : null); helecho(t, x - 0.75 * k, z + 0.3, 0.95 * k); hierbaAlta(t, x + 0.1, z + 0.75 * k, k); };
+  for (const [x, z, k] of [[W + 1.9, -6.6, 1], [W + 1.4, -0.4, 0.8], [W + 2.2, 5.6, 1.1], [W + 5, 1.6, 1.2], [W + 4.4, -3.6, 1.1]]) grupo(x, z, k);
+  for (const x of t.norte ? [-9.6, -3.3, 3.3, 5.9, 10] : [-9.7, 9.8]) { mata(t, x, -D - 1, 0.8); helecho(t, x + 0.6, -D - 0.75, 0.9); }
+  for (const z of [-7, -2.6, 2.2, 6.4]) { mata(t, -W - 0.85, z, 0.7); helecho(t, -W - 0.75, z + 0.8, 0.85); }
+  for (const x of [-10.6, -7.4, 4.6, 7.8, 10.8]) { mata(t, x, D + 1.1, 0.55); helecho(t, x + 0.8, D + 0.85, 0.7); hierbaAlta(t, x - 0.6, D + 0.7, 0.7); }
+  // Por dentro, pegado a los muros y bajito: se puede pisar.
+  for (const [x, z] of [[-W + 0.55, -5.2], [-W + 0.6, 4.3], [-8.8, -D + 0.55], [6.2, -D + 0.5], [W - 0.7, 3.4], [W - 0.7, -4.6], [-8.6, D - 0.6], [6.2, D - 0.6]]) { helecho(t, x, z, 0.75); hierbaAlta(t, x + 0.6, z + 0.15, 0.6, 8); }
+  for (const [x, z, c] of [[-W + 1, 0.9, '#f4eede'], [9.3, -D + 0.7, '#c9a8e0'], [W - 1, 6.6, '#f2d25c'], [-10.2, D - 0.8, '#c9a8e0'], [3.4, D - 0.6, '#f4eede']]) florecillas(t, x, z, c);
   // Setitas de luz por los bordes.
-  for (const [x, z, c] of [[W + 1.3, -3.4, '#8affc8'], [W + 1.8, -2.9, '#ffd070'], [W + 1.4, 2.6, '#c8a0ff'], [-7.6, -D - 1, '#8affc8'], [7.8, -D - 1, '#ffd070']]) { const { o, l } = pon(t, x, z); for (const [dx, k] of [[0, 1], [0.3, 0.7], [-0.25, 0.6]]) { o.cil(0.06 * k, 0.05 * k, 0.4 * k, dx, 0, dx * 0.6, LISO, '#f0e8d0', 7); l.bola(0.2 * k, dx, 0.4 * k, dx * 0.6, LISO, c, [1, 0.65, 1]); } t.h.en(x, z, 1.3, c, 0.3); }
+  for (const [x, z, c] of [[W + 1.2, -3, '#8affc8'], [W + 1.3, 2.9, '#c8a0ff'], [-7, -D - 0.95, '#ffd070']]) setitas(t, x, z, 4, null, c, 0.35);
+  for (const [x, z, r] of [[W + 1.2, 4.2, 0.4], [-W + 0.6, 7.3, 0.35], [7.2, D + 1.4, 0.4]]) musgosa(t, x, z, r);
 }
+const ARBOLES_OESTE = { glade: [[-6.2, 3.7], [5.9, 3.4]], mushrooms: [[-6.4, 3.5], [1.9, 3.3]], camp_ruins: [[-5.6, 3.6], [6.2, 3.7]] };
+const ARBOLES_ESTE = {
+  glade: [[4, -6.4, 3.1], [6.2, -2.4, 4.4, '#8aba50'], [4.6, 3.6, 3.6, '#5f9a3c'], [8.4, 1.4, 4.8]],
+  mushrooms: [[4, -6.4, 3.1], [7.4, -2.2, 4.8, '#5f9a3c'], [4.4, 5.9, 3.3, '#8aba50']],
+  camp_ruins: [[4, -6.8, 3.1], [4.5, 6, 3.4, '#8aba50'], [9, -0.6, 4.8]],
+};
 function nieve(t) {
   const { W, D, o } = t;
   // Abetos con luces en fila tras el muro norte, al oeste y al este.
@@ -426,21 +436,51 @@ const SALAS = {
     farol(t, -W + 0.6, 6.7, '#8affd8'); farol(t, 9, -D + 0.6); flores(t, -W + 0.7, 4.3, 0, '#8a78b0'); flores(t, -8.4, -D + 0.6); corona(t, 6.6, -D + 0.75, 0); matorral(t, -10.9, -D + 0.5, 0.9); matorral(t, 4.1, -D + 0.4, 0.9);
   }],
   glade: ['bosque', (t) => {
-    const { W, D } = t; casaSeta(t, 8.2, -D - 1.5, 0, 0.95, '#e0683a'); casaSeta(t, -7.6, -D - 1.5, 0, 0.85, '#9a5cc0');
+    const { W, D } = t; casaSeta(t, 8.2, -D - 1.5, 0, 0.95, '#e0683a');
     puente(t, rio(W, 1.2), 1.2); molino(t, -W - 5, 5.4);
+    // Señales en las dos puertas, tronco caído junto a la entrada y tocones.
+    senal(t, -3.1, -D + 0.6, 12); senal(t, -2.9, D + 0.8, -8);
+    troncoCaido(t, 4.9, D + 1.5, 14, 2.9, 0.36); troncoCaido(t, -W + 0.75, -2.2, 96, 2.5, 0.3);
+    troncoCaido(t, -7.4, -D - 1.15, -6, 2.6, 0.34); setitas(t, -5.7, -D - 1, 5);
+    tocon(t, 3.7, -D + 0.65, 0.36); tocon(t, W + 2.3, 0.8, 0.5); tocon(t, -6.2, D + 1.3, 0.42);
+    // Bajitos, por fuera de las curvas del camino.
+    for (const [x, z] of [[-5.3, -3.2], [-6.2, -5.2], [5.3, 4.6], [6.5, 2.7]]) helecho(t, x, z, 0.62);
+    for (const [x, z] of [[-4.9, -4.6], [5.9, 3.7], [-1.6, 0.9], [2.4, -1.7], [-5.2, 6.3], [9, 1.4]]) hierbaAlta(t, x, z, 0.55, 8);
+    florecillas(t, 7.3, 4.2, '#c9a8e0', 5); florecillas(t, -7, -3.6, '#f2d25c', 5); setitas(t, 10.6, -D + 0.6, 5);
   }],
   mushrooms: ['bosque', (t) => {
-    const { W, D, o } = t; casaSeta(t, 8.4, -D - 1.5, 0, 1, '#9a5cc0'); casaSeta(t, -8, -D - 1.5, 0, 0.95, '#e2a03a'); casaSeta(t, -W - 4.6, 5, 90, 1.05, '#e0683a');
+    const { W, D, o } = t; casaSeta(t, 8.4, -D - 1.5, 0, 1, '#9a5cc0'); casaSeta(t, -W - 4.6, 5, 90, 1.05, '#e0683a');
     puente(t, rio(W, 5), 5);
-    o.marco(W + 4.2, -4.4); seta(o, 0, 0, 1.6, 1.1, '#e0683a'); seta(o, 1.4, 0.6, 1, 0.7, '#e2a03a', 0.1); o.marco(W + 4, 3); seta(o, 0, 0, 1.4, 1, '#9a5cc0', -0.08); seta(o, -0.9, 0.7, 0.7, 0.5, '#e0683a');
-    o.marco(6.2, -D - 1.2); seta(o, 0, 0, 1.2, 0.8, '#e0683a'); o.marco(-5.6, -D - 1.2); seta(o, 0, 0, 1.4, 0.85, '#e2a03a');
+    // Dos grandes que mandan, cada una con su familia de pequeñas.
+    o.marco(-7.6, -D - 1.3); seta(o, 0, 0, 1.75, 1.15, '#e2a03a'); setitas(t, -6, -D - 1, 7, undefined, null, 0.6); setitas(t, -9, -D - 0.95, 5, ['#f4bc58', '#f8dc98'], null, 0.4);
+    o.marco(W + 3.9, 0.4); seta(o, 0, 0, 1.9, 1.3, '#e0683a', 0.05); setitas(t, W + 2.2, 1.7, 8, ['#f08a5a', '#f8b880'], null, 0.75); setitas(t, W + 1.9, -0.9, 5, ['#f08a5a', '#f8dcb0'], null, 0.45);
+    setitas(t, 6.2, -D - 0.9, 6, ['#b886dc', '#d0a8f0'], null, 0.5); setitas(t, 10.4, -D - 0.9, 5, ['#b886dc', '#f0b8dc'], null, 0.4);
+    // Corro de las hadas en la esquina: setitas en círculo, con una luz tenue en medio.
+    for (let i = 0; i < 13; i++) { const a = (i / 13) * TAU, x = 8.6 + Math.cos(a) * 1.75, z = 4.9 + Math.sin(a) * 1.45; if (i % 4 === 1) setitas(t, x, z, 2, null, ['#8affc8', '#c8a0ff', '#ffe08a'][(i >> 2) % 3], 0.16); else setitas(t, x, z, 2, undefined, null, 0.16); }
+    t.h.en(8.6, 4.9, 2.1, '#a8ffd8', 0.16); florecillas(t, 8.6, 4.9, '#f4eede', 5);
+    // Diminutas y luminosas por los muros, y piedras con musgo.
+    for (const [x, z, c] of [[-W + 0.6, -1.6, '#8affc8'], [-W + 0.7, 2.8, '#c8a0ff'], [-4.4, -D + 0.5, '#ffe08a'], [4.4, -D + 0.5, '#8affc8'], [-9.6, 4.9, '#8affc8']]) setitas(t, x, z, 5, null, c, 0.3);
+    for (const [x, z, r] of [[-W + 0.8, -4.2, 0.5], [3.3, -D + 0.6, 0.42], [-9.9, 3, 0.3], [W + 1.4, 3.6, 0.55], [-5.4, D + 1.2, 0.5]]) musgosa(t, x, z, r);
+    tocon(t, -W + 0.85, 6.1, 0.38); troncoCaido(t, 5.4, D + 1.5, -12, 2.6, 0.33); raices(t, 10.9, -D - 0.2, 0, 0.9);
+    for (const [x, z] of [[-7.2, 2.9], [6.9, -4.9], [-6.4, -5.9]]) helecho(t, x, z, 0.6);
+    for (const [x, z] of [[-9.7, 4.3], [9.1, -3.7], [6.6, 6.1], [-3.4, 6.2]]) hierbaAlta(t, x, z, 0.55, 8);
   }],
   camp_ruins: ['bosque', (t) => {
-    const { W, D } = t; tienda(t, 9.4, -D - 1.6, 0, '#d8824a'); tienda(t, -8.2, -D - 1.6, 0, '#6a9ab8'); tienda(t, -5.4, -D - 1.6, 0, '#d8b04a', 0.9);
-    olla(t, W + 3.4, -1); tienda(t, W + 5.4, -4, -60, '#6a9ab8'); tienda(t, W + 5.6, 2.4, -110, '#c86a5a');
-    for (const [a, b, r] of [[2.2, -2.6, 30], [2.4, 0.6, -20]]) t.P('resource/Wood_Log_A.gltf', W + a, b, { rot: r, scale: 1.1 });
+    const { W, D } = t; tienda(t, 8.9, -D - 1.6, 0, '#c8824e'); tiendaCaida(t, -7.6, -D - 1.6, 8, '#6a9ab8');
+    // Dentro, al fondo: el fuego casi apagado con troncos para sentarse y lo que dejaron tirado.
+    rescoldo(t, -9, -3, 1.1); troncoCaido(t, -W + 0.75, -3.2, 92, 2.4, 0.28); troncoCaido(t, -7.3, -D + 0.75, 4, 2.2, 0.27);
+    mochila(t, -W + 0.75, -1.2, 70); merienda(t, -W + 1.7, -4.7, 40); saco(t, -W + 0.7, 0.7); saco(t, -W + 1.2, 1.25, 0.85, '#b89a68');
+    cajon(t, 5.2, -D + 0.75, 14, 0.9); cajon(t, 6.3, -D + 0.7, -8, 0.75, true); saco(t, 4.4, -D + 0.6, 0.85); mochila(t, 7.4, -D + 0.6, -14, '#6a7a9a');
+    tocon(t, -4.1, -D + 0.75, 0.4, true); cuerdaRota(t, -W + 0.6, 6.6, 20, 1.7); cuerdaRota(t, -3, -D + 0.55, 15, 1.6);
+    // Al este, el resto del campamento: otro fuego frío, tienda hundida y cajas.
+    rescoldo(t, W + 3.2, -1, 1.25); troncoCaido(t, W + 1.9, -2.7, 24, 2, 0.3); troncoCaido(t, W + 2, 1, -28, 1.9, 0.28); tienda(t, W + 5.6, -3.6, -60, '#c86a5a'); tiendaCaida(t, W + 5.4, 2.6, -110, '#d8b04a');
+    cajon(t, W + 3.4, 3.8, 30, 0.9, true); saco(t, W + 2.6, 4.6); farol(t, W + 4.2, 0.6);
+    // Al sur, una carga olvidada.
+    cajon(t, 5.4, D + 1.4, 12, 0.6); saco(t, 6.3, D + 1.3, 0.8); troncoCaido(t, -5.4, D + 1.5, -8, 2.6, 0.32);
     puente(t, rio(W, -4), -4);
-    postes(t, [[-W - 0.6, -D - 1], [-7, -D - 1], [-2.6, -D - 1]]); postes(t, [[7.6, -D - 1], [W + 0.4, -D - 1]]); postes(t, [[W + 7, -5.5], [W + 7.4, -1], [W + 7, 3.4]], 2.6);
+    postes(t, [[6.6, -D - 1], [W + 0.4, -D - 1]]); cuerdaRota(t, W + 7, 0.4, 200, 2.2); cuerdaRota(t, -5.4, -D - 1, 0, 2);
+    for (const [x, z] of [[8.6, 5.9], [-5.9, 5.6]]) helecho(t, x, z, 0.6);
+    for (const [x, z] of [[9.4, 5], [-9.6, 5.6], [3.6, -4.9], [-3.2, 0.4], [9.6, -2.4], [4.2, 2.2]]) hierbaAlta(t, x, z, 0.5, 8);
   }],
   snowfield: ['nieve', (t) => {
     const { W, D } = t; iglu(t, 6.4, -D - 1.9, 0, 1.25); chocolate(t, -6.4, -D - 1.6, 0, 1); trineo(t, W + 3.8, -0.4, 100);

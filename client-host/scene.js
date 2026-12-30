@@ -235,7 +235,7 @@ const BIOMES = {
     terrain: '#4f8a3c',
     // Fuera, al este.
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
-      'forest/Bush_2_C_Color1.gltf', 'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_A.gltf'],
+      'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_A.gltf'],
     floorTint: '#c0ea84', floorBoost: 1.3,
     grade: { shade: [0.9, 1.0, 1.06], light: [1.08, 1.03, 0.9], clouds: 0.16 },
     ambient: 'fireflies',
