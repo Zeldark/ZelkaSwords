@@ -1,9 +1,10 @@
 // Modo prueba: atajos para que una sola persona pueda probarlo todo (salas, jefes, revivir, mejoras).
 // Se activa con la casilla "Modo prueba" del lobby; las teclas del PC mandan MSG.TEST.
 import { ROOMS, ROOM_EVENTS, actStart } from '../shared/content.js';
-import { CLASSES, CAMERA_YAW_DEG, COMBAT, ENEMIES } from '../shared/config.js';
+import { CLASSES, CAMERA_YAW_DEG, COMBAT, ENEMIES, PLAYER } from '../shared/config.js';
 import { CHARGED, STATS } from '../shared/skills.js';
 import { inZone } from './abilities.js';
+import { hitsBreakable } from './loot.js';
 
 // Ejecuta una orden de prueba. Devuelve true si ha cambiado algo.
 export function runTestCommand(game, cmd, arg) {
@@ -149,6 +150,13 @@ function tapAttack(p, plan) {
   return { ...plan, attack: !p.prevInput?.attack };
 }
 
+// Andar hacia un sitio; si una caja estorba justo delante, la rompe en vez de quedarse empujándola.
+function walkTo(game, p, x, z) {
+  const dx = x - p.x, dz = z - p.z, len = Math.hypot(dx, dz) || 1;
+  const blocked = hitsBreakable(game, p.x + (dx / len) * 0.4, p.z + (dz / len) * 0.4, PLAYER.radius);
+  return { ...IDLE, ...worldToStick(dx, dz), attack: blocked };
+}
+
 function decide(game, p, m) {
   const cls = CLASSES[p.cls];
   const ranged = cls.attack !== 'melee';
@@ -180,7 +188,7 @@ function decide(game, p, m) {
       const danger = foes.some((e) => dist(e, fallen.o) < 3);
       if (!danger || fallen.d < COMBAT.reviveRange) {
         if (fallen.d <= COMBAT.reviveRange * 0.8) return { ...IDLE, block: danger && p.shield > 30 };
-        return { ...IDLE, ...worldToStick(fallen.o.x - p.x, fallen.o.z - p.z) };
+        return walkTo(game, p, fallen.o.x, fallen.o.z);
       }
     }
   }
@@ -189,7 +197,7 @@ function decide(game, p, m) {
   // (como mucho 2,5 s y no más de una vez cada 8 s: si no, nadie pelearía nunca).
   if (hpFrac < m.brave && !finale) {
     const heal = nearest(p, (game.pickups ?? []).filter((it) => it.kind === 'heart' || it.kind === 'potion'));
-    if (heal && heal.d < 14) return { ...IDLE, ...worldToStick(heal.o.x - p.x, heal.o.z - p.z) };
+    if (heal && heal.d < 14) return walkTo(game, p, heal.o.x, heal.o.z);
     if (!m.retreatUntil || game.time > m.retreatUntil + 8) m.retreatUntil = game.time + 2.5;
     if (foe && foe.d < 4 && game.time < m.retreatUntil) {
       const away = worldToStick(p.x - foe.o.x, p.z - foe.o.z);
@@ -199,9 +207,9 @@ function decide(game, p, m) {
 
   if (!foe) {
     // Reja abierta: cruzar a la sala siguiente. Si no, recoger monedas cercanas.
-    if (game.doorOpen) return { ...IDLE, ...worldToStick(0 - p.x, game.roomZ - 20 - p.z) };
+    if (game.doorOpen) return walkTo(game, p, 0, game.roomZ - 20);
     const coin = nearest(p, (game.pickups ?? []).filter((it) => it.kind === 'coin'));
-    if (coin && coin.d < 8) return { ...IDLE, ...worldToStick(coin.o.x - p.x, coin.o.z - p.z) };
+    if (coin && coin.d < 8) return walkTo(game, p, coin.o.x, coin.o.z);
     return IDLE;
   }
 

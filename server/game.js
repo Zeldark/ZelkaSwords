@@ -7,7 +7,7 @@ import {
 } from './loot.js';
 import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
-  ROOM_GAP, DOOR_HALF_WIDTH, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
+  ROOM_GAP, DOOR_HALF_WIDTH, STRAGGLER, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
@@ -84,6 +84,7 @@ export class Game {
   // ---------- Salas y oleadas ----------
 
   resetRun(roomIndex) {
+    this.stragglerT = 0;             // segundos esperando a los rezagados
     this.room = roomIndex;
     this.doorOpen = false;
     this.enemies = [];
@@ -789,7 +790,7 @@ export class Game {
     this.updateLater();
     updateLoot(this, dt);
     if (this.state === 'playing' && !this.paused) updateTraps(this, dt);
-    this.updateRoomTransition();
+    this.updateRoomTransition(dt);
     if (this.phase === 'finale') { this.updateFinale(dt); return; }
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
@@ -1403,12 +1404,20 @@ export class Game {
   }
 
   // Con la reja abierta, cuando todos los vivos han llegado a la sala siguiente, cambia de sala.
-  updateRoomTransition() {
-    if (!this.doorOpen) return;
+  // A quien se queda atrás (móvil encendido en la mesa) se le espera un rato y luego aparece con el grupo.
+  updateRoomTransition(dt) {
+    if (!this.doorOpen) { this.stragglerT = 0; return; }
     const nextZ = roomCenterZ(this.room + 1);
     const edge = nextZ + roomDims(this.room + 1).depth / 2 - PLAYER.radius - 0.5;
     const alive = this.alivePlayers();
-    if (!alive.length || !alive.every((p) => p.z <= edge)) return;
+    const crossed = alive.filter((p) => p.z <= edge).length;
+    if (!crossed) { this.stragglerT = 0; return; }
+    if (crossed < alive.length) {
+      const most = crossed * 2 >= alive.length && this.roomDef?.kind !== 'camp';
+      this.stragglerT += dt;
+      if (this.stragglerT < (most ? STRAGGLER.mostS : STRAGGLER.fewS)) return;
+    }
+    this.stragglerT = 0;
     this.room++;
     this.doorOpen = false;
     this.waveIdx = -1;
