@@ -155,12 +155,14 @@ function renderLobby(msg) {
 }
 
 // El audio solo puede empezar tras una tecla o un clic del anfitrión.
-function onFirstGesture() {
+function onFirstGesture(e) {
+  if (e.key === 'Escape') return;   // para los navegadores Esc no cuenta como permiso
+  for (const t of ['pointerdown', 'keydown']) window.removeEventListener(t, onFirstGesture);
   unlockAudio();
   if (gameState === 'lobby') playMusic('lobby');
 }
-window.addEventListener('pointerdown', onFirstGesture, { once: true });
-window.addEventListener('keydown', onFirstGesture, { once: true });
+window.addEventListener('pointerdown', onFirstGesture);
+window.addEventListener('keydown', onFirstGesture);
 
 // Enter: empezar en el lobby, o reintentar tras perder/ganar.
 // Esc: salta la intro o el epílogo; si no, pausa (con menú). P: pausa. M: silencio. F: pantalla completa.

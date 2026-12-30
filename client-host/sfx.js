@@ -13,6 +13,10 @@ const available = fetch('/api/audio').then((r) => r.json()).then((l) => new Set(
 export function unlockAudio() {
   ctx ??= new (window.AudioContext ?? window.webkitAudioContext)();
   if (ctx.state === 'suspended' && !muted) ctx.resume();
+  // Safari da permiso a cada reproductor por separado y solo durante el clic: se crean todos ahora, porque
+  // luego la partida dura una hora sin que nadie toque el teclado y uno nuevo saldría mudo.
+  if (!voiceEl) { voiceEl = new Audio(); voiceEl.load(); }
+  for (const name of MUSIC) musicEl(name);
   for (const name of Object.keys(SYNTH)) tryLoad(name);
 }
 
@@ -101,18 +105,24 @@ const SYNTH = {
 };
 
 // ---------- Música (opcional) ----------
+const MUSIC = ['lobby', 'battle', 'boss'];
 const music = {};
+function musicEl(name) {
+  if (!music[name]) {
+    const el = music[name] = new Audio();
+    el.loop = true;
+    el.volume = 0.35;
+    el.load();   // sin canción todavía: solo guarda el permiso (ver unlockAudio)
+  }
+  return music[name];
+}
 export async function playMusic(which) {
   if (!ctx || !(await available).has(`music-${which}.mp3`)) return;
   if (music[which] && !music[which].paused) return;   // ya está sonando
   for (const [name, el] of Object.entries(music)) if (name !== which) el.pause();
-  if (!music[which]) {
-    const el = new Audio(`/assets/audio/music-${which}.mp3`);
-    el.loop = true;
-    el.volume = 0.35;
-    music[which] = el;
-  }
-  music[which]?.play().catch(() => {});
+  const el = musicEl(which);
+  if (!el.src) el.src = `/assets/audio/music-${which}.mp3`;
+  el.play().catch(() => {});
 }
 
 // Silencio (tecla M): para efectos y música. Devuelve si queda silenciado.
@@ -167,33 +177,33 @@ const voiceFiles = fetch('/api/voice').then((r) => r.json()).catch(() => []).the
 let recorded = new Map();
 voiceFiles.then((m) => { recorded = m; });
 let voiceQueue = [];      // [{ file, onend }]
-let voiceAudio = null;    // el que suena ahora
-let voiceNow = null;      // y su entrada de la cola
+let voiceEl = null;       // un solo reproductor para todas las frases (lo crea unlockAudio)
+let voiceNow = null;      // la frase que suena ahora
 
 function playNextRecorded() {
-  if (voiceAudio || !voiceQueue.length) return;
-  voiceNow = voiceQueue.shift();
-  const { file, onend, onstart } = voiceNow;
-  const a = new Audio(`/assets/audio/voz/${encodeURIComponent(file)}`);
-  voiceAudio = a;
+  if (voiceNow || !voiceQueue.length) return;
+  const line = voiceNow = voiceQueue.shift();
+  const { file, onend, onstart } = line;
+  const a = voiceEl ??= new Audio();
+  a.src = `/assets/audio/voz/${encodeURIComponent(file)}`;
   speaking++; duck(true);
   onstart?.();
   const done = () => {
-    if (voiceAudio !== a) return;
-    voiceAudio = voiceNow = null;
+    if (voiceNow !== line) return;   // ya la había cortado otra
+    voiceNow = null;
     speaking = Math.max(0, speaking - 1); if (!speaking) duck(false);
     onend?.();
     playNextRecorded();
   };
-  a.addEventListener('ended', done);
-  a.addEventListener('error', done);
+  a.onended = done;
+  a.onerror = done;
   a.play().catch(done);
 }
 
 // Corta lo que se esté diciendo (voz grabada y del navegador).
 export function stopVoice() {
   voiceQueue = [];
-  if (voiceAudio) { const a = voiceAudio; voiceAudio = voiceNow = null; a.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
+  if (voiceNow) { voiceNow = null; voiceEl.pause(); speaking = Math.max(0, speaking - 1); if (!speaking) duck(false); }
   window.speechSynthesis?.cancel();
 }
 

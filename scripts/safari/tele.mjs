@@ -1,7 +1,7 @@
 // Prueba de la pantalla de la tele en el Safari de verdad de un Mac (safaridriver).
 // Uso (en un Mac): sudo safaridriver --enable && npm ci && node scripts/safari/tele.mjs
 // Con argumentos solo prueba eso: jefes (`tele.mjs 1 2 3`), `zonas` (una sala de cada zona y dos campamentos),
-// `final` (los tres actos del último jefe) o `memoria` (que no crezca al cambiar de sala). Sin ellos, lobby, intro, combate y pausa.
+// `voces` (que suenen sin tocar el teclado), `final` (los tres actos del último jefe) o `memoria` (que no crezca al cambiar de sala). Sin ellos, lobby, intro, combate y pausa.
 // Deja capturas y resultados en safari-out/. Lo lanza .github/workflows/safari.yml.
 import { spawn } from 'node:child_process';
 import { ROOMS } from '../../shared/content.js';
@@ -9,6 +9,8 @@ import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info,
 
 const args = process.argv.slice(2), acts = args.map(Number).filter(Boolean);
 const name = ['tele', ...args].join('-');
+// Sin gráfica todo va muy lento: con ANCHO se encoge la ventana y con ESPERA (segundos) se deja acabar la plaza final.
+const ANCHO = +process.env.ANCHO || 1600, ESPERA = +process.env.ESPERA || 4;
 const ESC = '\uE00C', DRIVER = 4444, PROXY = 4000;
 const game = await startGame();
 const proxy = await startSpyProxy(PROXY);
@@ -17,7 +19,7 @@ const driver = spawn('safaridriver', ['-p', String(DRIVER)], { stdio: 'inherit' 
 await sleep(2000);
 const obs = observer();
 await obs.ready;
-const w = await webdriver(`http://127.0.0.1:${DRIVER}`, { browserName: 'safari' });
+const w = await webdriver(`http://127.0.0.1:${DRIVER}`, process.env.NAVEGADOR ? JSON.parse(process.env.NAVEGADOR) : { browserName: 'safari' });   // NAVEGADOR: para usar otro WebKit
 let code = 1;
 const spy = () => w.js(() => ({ ...window.__spy, gl: window.__spy.gl.map((x) => ({ ...x, gl: undefined })), ctx: window.__spy.ctx.map((c) => ({ state: c.state, t: c.currentTime })) }));
 // Fotogramas por segundo reales durante unos segundos.
@@ -35,7 +37,7 @@ const until = async (fn, ms) => { for (const end = Date.now() + ms; Date.now() <
 try {
   info('Navegador', `${w.caps.browserName} ${w.caps.browserVersion} (${w.caps.platformName})`);
   await w.raw('POST', '/timeouts', { script: 60000 });
-  await w.raw('POST', '/window/rect', { x: 0, y: 0, width: 1600, height: 1000 }).catch(() => {});
+  await w.raw('POST', '/window/rect', { x: 0, y: 0, width: ANCHO, height: Math.round(ANCHO / 1.6) }).catch(() => {});
   await w.go(`http://localhost:${PROXY}/__vacio`);
   info('Imágenes en la gráfica, sin el juego', await imageControl(w).catch(String));
   await w.go(`http://localhost:${PROXY}/`);
@@ -110,6 +112,14 @@ try {
       info(`Fluidez en la sala ${k} (${ROOMS[k].name})`, await fps(3));
     }
   }
+  // Un rato sin tocar el teclado, como en la fiesta: la música y las voces tienen que seguir sonando.
+  if (args.includes('voces')) {
+    await sleep(8000);
+    for (const k of [1, 3, 4, 6]) { sala(k); await sleep(18000); }
+    const { media } = await spy(), suena = (re) => media.some((m) => re.test(m.src) && m.result === 'ok');
+    check('Sin tocar nada, suena la música del jefe', suena(/^music-boss/));
+    check('Sin tocar nada, hablan el narrador y el jefe', suena(/^sala-7/) && suena(/^jefe/), media.filter((m) => !/^music/.test(m.src)).map((m) => `${m.src} ${m.result}`));
+  }
   if (args.includes('final')) {
     const jefe = () => obs.snap?.enemies.find((e) => e.boss);
     sala(ROOMS.length - 1);
@@ -123,7 +133,7 @@ try {
       await w.shot(`tele-8-trance-${form + 1}`);
       await drawn(`final-trance-${form + 1}`);
       check('El trance se acaba solo', await until(() => !obs.snap?.trance, 8000));
-      await sleep(4000);
+      await sleep(ESPERA * 1000);
       check(`Es la forma ${form + 1}`, jefe()?.form === form, jefe()?.name ?? '');
       await w.shot(`tele-9-acto-${form + 1}`);
       await drawn(`final-acto-${form + 1}`);
