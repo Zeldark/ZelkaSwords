@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { suelo, materialSuelo } from './suelos.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
+import { CASTILLO } from './castillo.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -207,6 +208,7 @@ const BIOMES = {
   },
   // Castillo en fiesta: suelo de madera, ventanales y estandartes de colores.
   castle: {
+    zona: CASTILLO, cornerScale: 0.9,   // suelo pintado y decorado propios (castillo.js)
     floor: 'dungeon/floor_wood_large.gltf',
     wall: (i) => (i % 2 ? 'dungeon/wall_window_open.gltf' : 'dungeon/wall.gltf'),
     gate: 'dungeon/wall_gated.gltf', corner: 'dungeon/pillar_decorated.gltf', near: 'dungeon/column.gltf', lights: 'torch',
@@ -1030,47 +1032,6 @@ const THEMES = {
     P('halloween/plaque_candles.gltf', -halfW + 0.7, -halfD + 0.8, { rot: 45 });
     P('halloween/shrine.gltf', halfW - 1.8, -halfD + 0.9);
     P('halloween/pumpkin_yellow_jackolantern.gltf', -halfW + 0.7, halfD - 2);
-  },
-
-  // --- Zona 3: castillo en fiesta ---
-  kitchen(P, halfW, halfD) {
-    P('restaurant/kitchencounter_straight_decorated.gltf', -halfW + 2.2, -halfD + 0.6);
-    P('restaurant/stove_multi_decorated.gltf', -halfW + 4.2, -halfD + 0.6);
-    P('restaurant/kitchencounter_sink_backsplash.gltf', halfW - 4.4, -halfD + 0.6);
-    P('restaurant/fridge_A_decorated.gltf', halfW - 2.4, -halfD + 0.6);
-    P('restaurant/shelf_papertowel_decorated.gltf', -halfW + 0.6, -halfD + 2.6, { rot: 90 });
-    P('restaurant/crate_tomatoes.gltf', -halfW + 0.7, -1, { rot: 90 });
-    P('restaurant/crate_cheese.gltf', -halfW + 0.7, 0.4, { rot: 90 });
-    P('restaurant/crate_ham.gltf', -halfW + 0.7, 1.8, { rot: 90 });
-    P('restaurant/stew_pot.gltf', -halfW + 0.8, halfD - 2.5);
-    P('restaurant/pot_A_stew.gltf', -halfW + 4.2, -halfD + 0.6, { y: 0.95 });
-  },
-  banquet(P, halfW, halfD) {
-    P('dungeon/table_long_tablecloth_decorated_A.gltf', -halfW + 1.2, -2, { rot: 90 });
-    P('dungeon/table_long_tablecloth_decorated_A.gltf', -halfW + 1.2, 3, { rot: 90 });
-    P('restaurant/table_round_A_decorated.gltf', halfW - 1.6, -halfD + 1.4);
-    P('restaurant/food_dinner.gltf', -halfW + 1.2, -2.6, { y: 0.95 });
-    P('restaurant/food_burger.gltf', -halfW + 1.2, 2.4, { y: 0.95 });
-    P('furniture/couch_pillows.gltf', -halfW + 3.2, -halfD + 0.8);
-    P('furniture/armchair_pillows.gltf', -halfW + 1, -halfD + 1, { rot: 45 });
-    P('furniture/lamp_standing.gltf', -halfW + 5, -halfD + 0.6);
-    P('furniture/shelf_B_large_decorated.gltf', halfW - 4, -halfD + 0.5);
-    P('furniture/pictureframe_large_A.gltf', -5, -halfD + 0.05, { y: 1.3 });
-  },
-  newyear(P, halfW, halfD, wallZ) {
-    P('holiday/christmas_tree_decorated.gltf', halfW - 1.6, -halfD + 1.4);
-    P('holiday/present_A_red.gltf', halfW - 3.2, -halfD + 0.8, { rot: 20 });
-    P('holiday/present_B_green.gltf', halfW - 0.6, -halfD + 3.0, { rot: -15 });
-    P('holiday/present_C_white.gltf', halfW - 2.6, -halfD + 1.9, { rot: 50 });
-    P('holiday/present_D_yellow.gltf', halfW - 0.7, -halfD + 4.2, { rot: 10 });
-    P('holiday/present_sphere_A_red.gltf', -halfW + 1.2, -halfD + 1.2);
-    P('holiday/lantern_decorated.gltf', halfW - 4.2, -halfD + 0.6);
-    P('holiday/bell_decorated.gltf', -halfW + 2.4, -halfD + 0.6);
-    P('holiday/gingerbread_house_decorated.gltf', -halfW + 0.9, halfD - 2.5, { rot: 90 });
-    P('holiday/chair_large_red.gltf', -halfW + 0.8, 0, { rot: 90 });
-    P('holiday/carpet_round_large.gltf', -halfW + 2.2, 0, { y: 0.02 });
-    P('holiday/snowman_A.gltf', -halfW + 0.8, halfD - 5, { rot: 60 });
-    P('holiday/wreath.gltf', -6, wallZ + 0.3, { y: 1.0 });
   },
 
   // --- Mazmorra (sala nueva) ---
