@@ -30,6 +30,9 @@ export const RECONNECT_GRACE_S = 60;
 export const ARENA = { width: 24, depth: 16 };
 export const ROOM_GAP = 4;                       // largo del pasillo entre salas
 export const ROOM_SPACING = ARENA.depth + ROOM_GAP;
+// Rezagados: si ya ha cruzado al menos la mitad del grupo, se espera `mostS` al resto y luego aparecen
+// en la sala nueva. Si ha cruzado menos gente, o en la Hoguera (están comprando), se espera `fewS`.
+export const STRAGGLER = { mostS: 20, fewS: 60 };
 export const DOOR_HALF_WIDTH = 2;                // la reja va de x = -2 a x = 2
 export const roomCenterZ = (k) => -k * ROOM_SPACING;
 // La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).
