@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
-import { ENEMIES } from '../shared/config.js';
+import { ENEMIES, BOSS_EVOLVE_S } from '../shared/config.js';
 import { BOSSES, ABILITIES, ROOMS, WAVES } from '../shared/content.js';
 import { startAbility, inZone } from '../server/abilities.js';
 
@@ -151,6 +151,26 @@ test('el élite usa sus habilidades', () => {
   }
   assert.ok(seen.size >= 1, `habilidades: ${[...seen]}`);
   for (const id of seen) assert.ok(ENEMIES.skeleton_elite.abilities.includes(id));
+});
+
+test('al transformarse el jefazo todo se para: nadie se mueve, ataca ni recibe daño, y luego se sueltan', () => {
+  const { g, p, b } = bossFight(FINAL);
+  b.state = 'chase'; p.x = 6; p.z = g.roomZ; p.invuln = 0;
+  g.addZone({ shape: 'circle', x: p.x, z: p.z, r: 3, left: 1, total: 1, damage: 50, owner: b.id });
+  g.damageEnemy(b, b.hp + 5, p);
+  assert.equal(b.form, 1);
+  assert.equal(g.zones.length, 0, 'los ataques en marcha se borran');
+  assert.ok(g.snapshot().trance && g.padStatus('t').trance);
+  const { x, z, hp } = p, vida = b.hp;
+  p.input = { ...p.input, mx: 1, my: 0, attack: true };
+  ticks(g, BOSS_EVOLVE_S - 0.2);
+  assert.deepEqual([p.x, p.z, p.hp, b.hp], [x, z, hp, vida]);
+  assert.ok(g.trance > 0);
+  ticks(g, 0.4);
+  assert.equal(g.trance, 0);
+  assert.ok(p.invuln > 0, 'un respiro al soltarse');
+  ticks(g, 0.5);
+  assert.ok(Math.hypot(p.x - x, p.z - z) > 0.3, 'ya se mueve');
 });
 
 test('el jefazo tiene tres formas: al acabarse la vida se transforma con la barra llena', () => {

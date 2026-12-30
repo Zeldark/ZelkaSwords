@@ -42,6 +42,7 @@ export const ROOM_SIZES = {
   18: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // la guarida del Yeti
   23: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // la verbena de Belcebú
   28: { width: 23.4, depth: 23.4, round: true, antes: 3.1, despues: 4 },   // la bodega de Tragauvas: un 30 % más
+  30: { width: 23.4, depth: 23.4, round: true, antes: 5, despues: 0 },   // la Plaza de la Última Campanada; lo de alrededor llega mucho más lejos
 };
 export const roomCenterZ = (k) => Object.entries(ROOM_SIZES).reduce((z, [n, s]) => z - (k >= n ? s.antes : 0) - (k > n ? s.despues : 0), -k * ROOM_SPACING);
 // La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).
@@ -245,8 +246,10 @@ export const LOOT = {
 // Presentación del jefe: surge del suelo en el centro de la sala, la cámara se acerca y nadie
 // (ni él ni sus esbirros) ataca durante estos segundos.
 export const BOSS_INTRO_S = 4;
-// Transformación del jefazo entre fases: se queda quieto y no recibe daño estos segundos.
-export const BOSS_EVOLVE_S = 2.2;      // segundos de presentación del jefe (surge del suelo en el centro)
+// Transformación del jefazo entre formas: estos segundos el juego entero se para (nadie se mueve, ataca ni
+// recibe daño) mientras él evoluciona y la plaza cambia.
+export const BOSS_EVOLVE_S = 5.5;
+export const TRANCE_INVULN_S = 1.5;  // al soltarse, un respiro sin daño
 export const BOSS_PUSH_R = 4.5;     // al surgir, aparta hasta aquí a los que estén en el centro
 
 // ---------- Trampas ----------

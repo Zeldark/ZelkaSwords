@@ -6,7 +6,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S, TRANCE_INVULN_S,
   ROOM_GAP, DOOR_HALF_WIDTH, STRAGGLER, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
@@ -103,6 +103,7 @@ export class Game {
     this.later = [];                 // golpes retrasados de las especiales (meteoros, vueltas, ráfagas)
     spawnBreakables(this);           // cajas y barriles
     spawnTraps(this);                // barriles explosivos y pinchos
+    this.trance = 0;                 // segundos que quedan de transformación del jefazo (todo parado)
     this.slowmo = 0;                 // segundos de cámara lenta que quedan (al caer un jefe)
     this.pickRoomEvent();
     if (this.roomDef?.kind === 'camp') this.enterCamp();
@@ -235,8 +236,8 @@ export class Game {
     this.event('wave', { wave: w.wave, boss: !!w.boss, room: this.room, n: this.waveIdx + 1, of: this.roomDef.waves.length });
   }
 
-  // El jefazo cambia de forma: otro modelo (e.type), nombre y ataques. Mientras se transforma
-  // se queda quieto, no recibe daño, se borran sus zonas y aparta a quien tenga pegado.
+  // El jefazo cambia de forma: otro modelo (e.type), nombre y ataques. Aparta a quien tenga pegado, se borran
+  // los ataques en marcha y entra el trance: todo parado hasta que acaba de transformarse (ver tick).
   evolveBoss(e) {
     const f = e.bossDef.forms[e.form ?? 0];
     e.form = (e.form ?? 0) + 1;
@@ -248,9 +249,10 @@ export class Game {
     e.name = f.name;
     e.enraged = true;
     e.cast = null; e.spin = 0;
-    e.state = 'spawn'; e.timer = BOSS_EVOLVE_S;
-    e.abilityCd = BOSS_EVOLVE_S + 0.8;
-    this.zones = this.zones.filter((z) => z.owner !== e.id);
+    e.state = 'spawn'; e.timer = 0.5;   // corre al acabar el trance
+    e.abilityCd = 2;
+    this.zones = []; this.projectiles = []; this.shots = []; this.later = [];
+    this.trance = BOSS_EVOLVE_S;
     for (const p of this.activePlayers()) {
       const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
       if (d < BOSS_PUSH_R) this.moveWithin(p, (dx / d) * (BOSS_PUSH_R - d), (dz / d) * (BOSS_PUSH_R - d), PLAYER.radius);
@@ -774,6 +776,7 @@ export class Game {
 
   tick(dt) {
     if (this.paused && this.state === 'playing') return;   // todo congelado, también los relojes
+    if (this.trance > 0 && this.state === 'playing') { this.updateTrance(dt); return; }
     // Cámara lenta: el reloj de verdad corre igual, pero el juego avanza más despacio.
     if (this.slowmo > 0) { this.slowmo = Math.max(0, this.slowmo - dt); dt *= SLOWMO.factor; }
     this.time += dt;
@@ -799,6 +802,18 @@ export class Game {
       this.state = 'gameover';
       this.event('gameover', {});
     }
+  }
+
+  // El jefazo se transforma: como una pausa que se acaba sola. Al terminar, todos se sueltan a la vez.
+  updateTrance(dt) {
+    this.trance = Math.max(0, this.trance - dt);
+    for (const p of this.players.values()) {   // lo que se pulse mientras tanto no cuenta
+      if (p.act !== 'block') { p.act = null; p.actTimer = 0; p.pendingHit = -1; }
+      p.holdT = 0; p.prevInput = p.input;
+      for (const k of PRESS_KEYS) p.buf[k] = 0;
+      if (this.trance === 0) p.invuln = Math.max(p.invuln, TRANCE_INVULN_S);
+    }
+    if (this.trance === 0) this.event('tranceEnd', {});
   }
 
   updateConnections() {
@@ -1680,6 +1695,7 @@ export class Game {
       doorOpen: this.doorOpen,
       roomEvent: this.roomEvent ?? undefined,
       slowmo: this.slowmo > 0 || undefined,
+      trance: this.trance > 0 || undefined,   // el jefazo se transforma: todo parado
       phase: this.phase,
       phaseTimer: n(Math.max(0, this.phase === 'finale' ? this.finaleTimer : this.phaseTimer)),
       wave: this.currentWave?.wave ?? null,
@@ -1758,6 +1774,7 @@ export class Game {
       points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
       canSpend: this.canSpendNow(),
       special: sp?.name, specialLevel: sp?.level, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
+      trance: this.trance > 0 || undefined,
       charged: CHARGED[p.cls]?.name,
       wallet: p.wallet ?? 0, shop: this.shopOpen(),
       potions: p.potions ?? 0, phoenix: !!p.phoenix,   // lo comprado en la tienda

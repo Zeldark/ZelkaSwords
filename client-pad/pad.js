@@ -119,6 +119,7 @@ function updateHealth({ hp, maxHp, down }) {
 // ---------- Nivel, mejoras y habilidad especial ----------
 let lastStatus = null;
 let lastLevel = null;
+let lastTrance = false;
 let lastPoints = null;
 function updateProgress(st) {
   if (st.level == null) return;
@@ -128,6 +129,8 @@ function updateProgress(st) {
   $('points').textContent = st.points;
   $('btn-skills').classList.toggle('hidden', st.points <= 0);
   $('btn-skills').classList.toggle('pulse', st.points > 0);
+  // El jefazo se transforma: nadie se puede mover. Dos campanadas en la mano, al empezar y al soltarse.
+  if (!!st.trance !== lastTrance) { lastTrance = !!st.trance; $('trance-overlay').classList.toggle('hidden', !lastTrance); vibrate(lastTrance ? [400, 120, 400] : 250); }
   if (lastPoints !== null && st.points > lastPoints) vibrate([40, 30, 40]);   // punto nuevo
   lastPoints = st.points;
   if (lastLevel !== null && st.level > lastLevel) vibrate([60, 40, 60, 40, 120]);

@@ -336,6 +336,7 @@ function moveActor(a, sa, sb, t, dt) {
     a.turned = true;
   }
 }
+let trance = 0;   // hasta cuándo dura la transformación del jefazo
 const TURN_RATE = 22;   // cuanto más alto, antes encara (22 ≈ 0,1 s para girar del todo)
 
 // ---------- Lo que se llama cada fotograma ----------
@@ -365,6 +366,7 @@ export function updateActors(scene, a, b, t, dt, now) {
         av.orbs.add(sp);
       });
     }
+    av.ring.scale.setScalar(now < trance ? 1.45 + Math.sin(now / 90) * 0.2 : 1);   // clavados en el sitio: el aro late
     statusFx(av, pb.fx, dt);   // quemado / lento por los magos elementales
     updateChargeRing(av, pb.charge, now);
     updateFinder(av, now);
@@ -384,7 +386,9 @@ export function updateActors(scene, a, b, t, dt, now) {
   // Esqueletos
   for (const [id, eb] of b.enemies) {
     const ea = a.enemies.get(id) ?? eb;
-    const av = ensureEnemy(scene, eb, b.room);
+    // Mientras se transforma se ve la forma vieja, hasta el fogonazo; luego ya la nueva.
+    const muda = mudando.get(id), km = muda ? Math.min(1, (now - muda.start) / muda.ms) : 1;
+    const av = (km < 0.6 && enemies.get(id)) || ensureEnemy(scene, eb, b.room);
     moveActor(av, ea, eb, t, dt);
     // Jefe surgiendo: sube desde debajo del suelo con un temblor.
     const rise = rising.get(id);
@@ -394,6 +398,13 @@ export function updateActors(scene, a, b, t, dt, now) {
       av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
       av.bar.visible = false;
       if (k >= 1) rising.delete(id);
+    }
+    if (muda) {   // se eleva temblando, se hincha y cae ya cambiado
+      const sube = km < 0.6 ? km / 0.6 : (1 - km) / 0.4;
+      av.root.position.y = 2.2 * sube * (2 - sube);
+      av.root.position.x += Math.sin(now / 22) * 0.07 * sube;
+      av.root.scale.setScalar(km < 0.6 ? 1 + 0.35 * sube * sube : 1 + 0.45 * sube);
+      if (km >= 1) { av.root.position.y = 0; av.root.scale.setScalar(1); mudando.delete(id); }
     }
     av.bar.userData.set(eb.hp / eb.maxHp);
     // La barra solo sale cuando ya le han dado: con 6 jugadores y muchos enemigos se despeja la pantalla.
@@ -457,9 +468,12 @@ export function updateActors(scene, a, b, t, dt, now) {
 // Sucesos puntuales del servidor: golpes, ataques, esquivas…
 // Jefes que están surgiendo del suelo: id -> { start, ms }.
 const rising = new Map();
+const mudando = new Map();   // jefazo que se está transformando: id -> { start, ms }
 
 export function handleActorEvent(scene, ev, now) {
   if (ev.k === 'locate') { const av = players.get(ev.id); if (av) av.pingUntil = now + PING_MS; return; }
+  if (ev.k === 'bossEvolve') { mudando.set(ev.id, { start: now, ms: ev.s * 1000 }); trance = now + ev.s * 1000; }
+  if (ev.k === 'tranceEnd') trance = 0;
   if (ev.k === 'bossIntro') rising.set(ev.id, { start: now, ms: ev.s * 1000 * 0.6 });
   const p = players.get(ev.id), e = enemies.get(ev.id);
   switch (ev.k) {

@@ -381,7 +381,7 @@ export async function montarArena(t, n) {
     o.marco().roca(0.5 + rand() * 0.25, x, 0, z, J.orilla, x + z < -4 ? 0.85 : 0.5, rand() * 6);
   }
   // Puentes con tablero, pretil bajo y cuatro postes.
-  for (const s of puertas) {
+  if (!J.sinPuente) for (const s of puertas) {
     const z0 = R - 0.25, largo = FOSO + 0.95, zc = s * (z0 + largo / 2);
     o.marco(); const tablas = 6;
     for (let i = 0; i < tablas; i++) o.caja(4.3, 0.2, largo / tablas - 0.05, 0, -0.17, s * (z0 + (i + 0.5) * (largo / tablas)), n === 0 || n === 2 || n === 6 ? LISO : TABLA, n === 0 || n === 2 || n === 6 ? J.piedra : ['', '#8a6a42', '', '#a88a6c', '#a06a78', '#94694a'][n]);
@@ -414,7 +414,7 @@ export async function montarArena(t, n) {
   // Fuegos: dos junto a la obra grande, dos a los lados y dos en la puerta (seis luces en total).
   for (const [g, alto] of J.fuegos ?? [[-162, 1.5], [-111, 1.5], [-69, 1.3], [-25, 1.1], [172, 0.7], [18, 0.5]]) brasero(t, g, R + FOSO + 1.5, alto, J.piedra);
   // Piedras sueltas por delante, bajas, para que el terreno no quede vacío.
-  for (let i = 0; i < 22; i++) { const [x, z] = punto(-20 + rand() * 200, R + 5 + rand() * 6); if (Math.abs(x) > 3.2 && z < R + 2) o.marco().roca(0.16 + rand() * 0.3, x, 0, z, J.orilla, 0.6, rand() * 6); }
+  if (!J.sinPuente) for (let i = 0; i < 22; i++) { const [x, z] = punto(-20 + rand() * 200, R + 5 + rand() * 6); if (Math.abs(x) > 3.2 && z < R + 2) o.marco().roca(0.16 + rand() * 0.3, x, 0, z, J.orilla, 0.6, rand() * 6); }
   if (J.cuerdas) {
     const g = new Guirnalda(), postes = [[-186, 4], [-160, 5.4], [-110, 5.4], [-64, 4.2], [-42, 4.2], [-8, 3.6]].map(([a, y]) => { const [x, z] = punto(a, 15.6); o.marco().cil(0.1, 0.07, y, x, 0, z, LISO, J.cuerdas, 7); return [x, y, z]; });
     postes.slice(1).forEach((p, i) => { if (i !== J.sinCuerda) g.cuerda(postes[i], p, 0.9); });

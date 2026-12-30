@@ -214,20 +214,25 @@ const DIBUJOS = [
     [[-9.6, -0.6], [-7.6, 0.6], [-5.4, -0.7], [-3.4, 0.7], [3.6, -0.7], [5.6, 0.7], [7.6, -0.5], [9.6, 0.8]].forEach(([a, b]) => { const d = TAU / 8 + (a > 0 ? -0.35 : 0); pie(Math.cos(d) * a - Math.sin(d) * b * 1.3, Math.sin(d) * a + Math.cos(d) * b * 1.3, d); });
     repartir(p, 8, 7, borde - 0.6, (x, z, a) => grieta(p, x, z, a, 1.4 + p.rand() * 1.6, '#3a2824'));
   },
-  (p, R) => {   // El Último Hueso: el reloj de la Puerta del Sol, a punto de dar las doce
+  (p, R) => {   // El Último Hueso: el suelo es la maquinaria del reloj del fin de año, con engranajes bajo cristal (final.js)
     const { g } = p;
-    anillos(p, 0.7, 6.2, 0.78, 1.15, (i, j) => ((i + j) % 2 ? p.pick(['#4d4256', '#463c50']) : p.pick(['#6a5d70', '#62566a'])));
-    anillos(p, 6.2, 8.1, 1.9, 3.3, (i, j) => (j % 2 ? '#c7b483' : '#d2c092'));
-    anillos(p, 8.1, R, R - 8.1, 0.95, (i, j) => (j % 2 ? '#4d4256' : '#a98d4e'));
+    anillos(p, 0.9, 7.3, 0.8, 1.2, (i, j) => ((i + j) % 2 ? p.pick(['#6a5a78', '#625270']) : p.pick(['#85749a', '#7c6c90'])));
+    anillos(p, 7.55, 9.65, 2.1, 3.92, (i, j) => (j % 2 ? '#d2bc8c' : '#c4ac7c'));
+    anillos(p, 9.85, R, R - 9.85, 1.02, (i, j) => (j % 2 ? '#54466a' : '#b0935a'));
+    for (const r of [7.42, 9.75]) for (const [w, c] of [[0.26, '#3a2c44'], [0.16, '#c89a4a']]) { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
     const N = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
-    g.fillStyle = '#33283c'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'bold 44px Georgia, serif';
     // Las letras se pintan en píxeles: con la escala del mundo saldrían a tamaño 1.
-    N.forEach((t, i) => { const [x, z] = POLAR((i / 12) * TAU - TAU * 3 / 8, 7.15); g.save(); g.translate(x, z); g.rotate(-TAU / 8); g.scale(0.02, 0.02); g.font = 'bold 44px Georgia, serif'; g.fillText(t, 0, 0); g.restore(); });
-    for (const [a, l, w] of [[-TAU * 3 / 8 - 0.09, 5.9, 0.3], [-TAU * 3 / 8 - 0.02, 4, 0.42]]) p.piedra((c, m) => {
-      const [x, z] = POLAR(a, l - m), [u, v] = POLAR(a + TAU / 4, w / 2 - m * 0.5), [q, s] = POLAR(a, l * 0.8);
-      c.moveTo(-u, -v); c.lineTo(q - u * 1.6, s - v * 1.6); c.lineTo(x, z); c.lineTo(q + u * 1.6, s + v * 1.6); c.lineTo(u, v); c.closePath();
-    }, '#d9bd6c');
-    p.piedra((c, m) => c.arc(0, 0, 0.55 - m, 0, TAU), '#d9bd6c');
+    N.forEach((t, i) => { const [x, z] = POLAR((i / 12) * TAU - TAU * 3 / 8, 8.6); for (const [d, c] of [[0.05, 'rgba(255,240,200,0.6)'], [0, '#3a2446']]) { g.save(); g.translate(x + d, z + d); g.rotate(-TAU / 8); g.scale(0.03, 0.03); g.fillStyle = c; g.fillText(t, 0, 0); g.restore(); } });
+    // Los tres cristales, por los que se ve la maquinaria.
+    for (const gr of [-105, 15, 135]) { const [x, z] = POLAR((gr * TAU) / 360, 4.9);
+      p.piedra((c, m) => c.arc(x, z, 1.78 - m, 0, TAU), '#c89a4a'); g.fillStyle = '#1c1230'; g.beginPath(); g.arc(x, z, 1.52, 0, TAU); g.fill(); p.mancha(x, z, 1.3, '120,80,200', 0.35);
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; p.piedra((c, m) => c.arc(x + Math.cos(a) * 1.65, z + Math.sin(a) * 1.65, 0.07 - m * 0.3, 0, TAU), '#ffe08a'); } }
+    // Entre cristal y cristal, tres brazos de bronce; y en el centro, el eje.
+    for (const gr of [-45, 75, 195]) { const a = (gr * TAU) / 360, [u, v] = POLAR(a + TAU / 4, 0.3), [x, z] = POLAR(a, 1), [q, s2] = POLAR(a, 7.2); p.piedra((c) => { c.moveTo(x - u, z - v); c.lineTo(q - u * 0.6, s2 - v * 0.6); c.lineTo(q + u * 0.6, s2 + v * 0.6); c.lineTo(x + u, z + v); c.closePath(); }, '#b08a4c'); }
+    for (const [r, c] of [[1.75, '#8a6a3c'], [1.45, '#e0b85c'], [1.05, '#5a4468'], [0.5, '#ffe08a']]) p.piedra((d, m) => d.arc(0, 0, r - m, 0, TAU), c);
+    p.sueltos(420, ['#ffe08a', '#ff9ac8', '#9adcff', '#fff4e0', '#c8a0ff'], 0.12);
+    repartir(p, 10, 7.8, R - 0.4, (x, z, a) => grieta(p, x, z, a + 2, 1.2 + p.rand() * 1.6, '#3a2a44'));
   },
 ];
 

@@ -14,6 +14,7 @@ import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
 import { applyShake, shake, slowmo } from './juice.js';
+import { ponActo, entraFinal, reiniciaFinal } from './final.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
 
 const modelsReady = preloadModels();
@@ -321,6 +322,8 @@ function onEvent(ev, snap) {
       slidesDone = null;
       $('intro').classList.add('hidden');
       banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
+      // La plaza final: las puertas se cierran a la espalda y los faroles se apagan uno a uno.
+      if (ev.room === ROOMS.length - 1) { reiniciaFinal(); setTimeout(() => { entraFinal(); playSfx('clang', 0.9); shake(0.5); }, 700); }
       // En la Hoguera suena la música navideña tranquila del menú; en el resto, la de batalla.
       playMusic(ROOMS[ev.room].kind === 'camp' ? 'lobby' : 'battle');
       // Evento sorpresa: se anuncia después del nombre de la sala.
@@ -380,16 +383,27 @@ function onEvent(ev, snap) {
       if (ev.boss) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
       break;
     case 'bossEvolve':
-      // El jefazo se transforma: columna de luz, runas encendidas, temblor y su nueva frase.
-      bossCam = { x: ev.x, z: ev.z, until: performance.now() + ev.s * 1000 };
+      // El jefazo se transforma y todos se quedan clavados (trance): campanada, la cámara se acerca,
+      // luego se aleja para ver romperse la plaza, y al final sale su nombre nuevo.
+      bossCam = { x: ev.x, z: ev.z, until: performance.now() + ev.s * 1000 * 0.42 };
+      clearTimeout(narrateTimer); $('narrator').classList.add('hidden');   // que no tape la escena
+      document.body.classList.add('cinema');
+      destello();
+      playSfx('bell', 1);
       bossEntranceFx(ev);
       flareRunes(ev.s);
       shake(0.6);
-      playSfx('bossRoar');
-      setTimeout(() => { shake(0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.6);
-      banner(`¡${ev.name}!`, ev.line, 3500);
-      speak(ev.line, { who: 'boss', interrupt: true });
+      evolveTimers = [
+        setTimeout(() => { shake(0.8); playSfx('earth', 0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.4),
+        setTimeout(() => {
+          destello(); shake(0.9); playSfx('bossRoar');
+          $('boss-card-name').textContent = ev.name; $('boss-card-title').textContent = ev.line ?? '';
+          $('boss-card').classList.remove('hidden');
+          speak(ev.line, { who: 'boss', interrupt: true });
+        }, ev.s * 1000 * 0.6),
+      ];
       break;
+    case 'tranceEnd': finTrance(); playSfx('bell', 1); destello(); shake(0.5); break;
     case 'bossPhase':
       playSfx('bossRoar');
       shake(0.5);
@@ -444,6 +458,11 @@ function onEvent(ev, snap) {
     case 'revive': playSfx('revive'); toast(pick(LINES.revive).replace('{name}', ev.name)); break;
   }
 }
+
+// Fogonazo blanco a pantalla completa.
+function destello() { const d = $('destello'); d.classList.remove('va'); void d.offsetWidth; d.classList.add('va'); }
+let evolveTimers = [];
+function finTrance() { evolveTimers.forEach(clearTimeout); evolveTimers = []; document.body.classList.remove('cinema'); $('boss-card').classList.add('hidden'); }
 
 let bossCam = null;   // { x, z, until }: presentación del jefe y golpe final
 let lastBossName = null;   // para el cartel del golpe final
@@ -665,6 +684,10 @@ renderer.setAnimationLoop((time) => {
   const now = performance.now();
   interpolate(dt, now);
   if (latest) {
+    // La plaza final cambia con la forma del jefe; fuera de ella, vuelve a estar entera.
+    if (latest.room === ROOMS.length - 1) { for (const e of latest.enemies.values()) if (e.forms > 1) ponActo(e.form ?? 0); }
+    else reiniciaFinal();
+    if (evolveTimers.length && !latest.trance) finTrance();   // también si la partida se corta a medias
     ensureRooms(scene, latest.room, latest.doorOpen, ROOM_EVENTS.list[latest.roomEvent]?.dim ?? 1);
     // Cámara: centro de la sala; con la reja abierta, sigue al grupo hacia la siguiente.
     const c = playersCentroid();

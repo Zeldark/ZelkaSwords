@@ -21,6 +21,7 @@ import './archimaga.js';
 import './yeti.js';
 import { muestraPista } from './belcebu.js';
 import './tragauvas.js';
+import { mueveFinal, muestrasFinal, actoFinal } from './final.js';
 import { orlaBodega } from './jefes.js';
 import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
@@ -300,7 +301,9 @@ const LIGHT_BY_KIND = {
 };
 const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}),
   // En las salas de jefe, más relleno: el suelo es oscuro y hay que ver a los seis.
-  ...(ROOMS[k]?.kind === 'boss' ? { ...bossLookOf(k).light, fill: 1.5 } : {}) });
+  ...(ROOMS[k]?.kind === 'boss' ? { ...bossLookOf(k).light, fill: 1.5, ...(k === ROOMS.length - 1 ? ACTOS[actoFinal()] : {}) } : {}) });
+// La luz del jefe final cambia con su forma: dorado, violeta y blanco dorado (final.js).
+const ACTOS = [{ sky: '#ffe6c4', sun: '#ffdca4', sunI: 1.12, ambient: 'gold' }, { sky: '#cdb4ff', sun: '#d8b8ff', sunI: 1, ambient: 'astral' }, { sky: '#fff0d0', sun: '#fff6e0', sunI: 1.3, hemiI: 0.72, ambient: 'gold' }];
 export const ambientOf = (k) => ambienceOf(k).ambient;
 
 // dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
@@ -331,6 +334,8 @@ export function ensureRooms(scene, current, doorOpen, dim = 1) {
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
   }
   setAmbience(scene, ambienceOf(current), dim);
+  // En la plaza final el terreno se hunde y deja ver el vacío.
+  { const G = scene.userData.ground, y = rooms.get(current)?.vacio ? -12.5 : -0.3; if (G) G.position.y = nada ? y : G.position.y + (y - G.position.y) * 0.12; }
   setFocus(current, doorOpen);
   assignLights([rooms.get(current), rooms.get(current + 1)].filter(Boolean));
 }
@@ -385,7 +390,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 }, 28: { zoom: 0.76, sube: 4.9, luz: 7 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 }, 28: { zoom: 0.76, sube: 4.9, luz: 7 }, 30: { zoom: 0.72, sube: 5.2, luz: 12 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -471,7 +476,7 @@ export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18'
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialPueblo()),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat()),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialMazmorra()),
-  ...muestrasArena(), muestraHalo(), muestraPista(),
+  ...muestrasArena(), muestraHalo(), muestraPista(), ...muestrasFinal(),
   // Lo que cada zona se invente (agua, banderas…): `muestras` en su objeto.
   ...[...new Set(Object.values(BIOMES).map((b) => b.zona))].flatMap((z) => z?.muestras?.(fxTime) ?? [])];
 let fiesta = null;
@@ -500,6 +505,7 @@ export function flareRunes(s) { runeFlareUntil = performance.now() + s * 1000; }
 
 export function updateTorches(time) {
   fxTime.value = time;
+  if (mueveFinal(time)) refreshShadows();
   const flare = Math.max(0, (runeFlareUntil - performance.now()) / 1000);
   for (const room of rooms.values()) {
     for (const m of room.runes ?? []) m.opacity = Math.min(1, 0.35 + Math.sin(time * 1.6) * 0.15 + (flare > 0 ? 0.5 + Math.sin(time * 18) * 0.15 : 0));
@@ -829,7 +835,8 @@ async function buildBossRoom(room, k) {
 
   const vuelo = n === 5 ? 2.5 : [1, 3, 4].includes(n) ? 1.5 : 0.1;   // las arenas del Champiñón, del Yeti y de Belcebú sobresalen del círculo (orla, en jefes.js)
   // Foso alrededor: brilla y fluye (moatMaterial).
-  const foso = add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
+  const foso = n === 6 ? new THREE.Mesh() : add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
+  if (n === 6) room.vacio = true;   // la plaza final flota: no lleva foso
   if (n === 5) { const q = foso.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const r = Math.hypot(q.getX(i), q.getY(i)), e = 1 + orlaBodega(Math.atan2(-q.getY(i), q.getX(i))) / r; q.setXY(i, q.getX(i) * e, q.getY(i) * e); } }   // el foso sigue la forma del salón
   foso.rotation.x = -Math.PI / 2; foso.position.y = -0.04; foso.userData.noMerge = true;
   await ponSuelo(room, { x0: -R - vuelo, z0: -R - vuelo, x1: R + vuelo, z1: R + vuelo }, rand, (p) => pintarJefe(p, R, n, L.disc));

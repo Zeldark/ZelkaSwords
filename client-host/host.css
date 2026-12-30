@@ -240,6 +240,9 @@ body.cinema #team, body.cinema #hud, body.cinema #corner-join { opacity: 0; }
 #cinema-top, #cinema-bottom { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 20; transition: height 0.45s ease; pointer-events: none; }
 #cinema-top { top: 0; } #cinema-bottom { bottom: 0; }
 body.cinema #cinema-top, body.cinema #cinema-bottom { height: 11vh; }
+#destello { position: fixed; inset: 0; z-index: 19; background: #fff6dc; opacity: 0; pointer-events: none; }
+#destello.va { animation: destello 0.7s ease-out; }
+@keyframes destello { 0% { opacity: 0.75; } 100% { opacity: 0; } }
 #boss-card { position: fixed; left: 6vw; bottom: 15vh; z-index: 21; pointer-events: none; animation: bossCardIn 0.6s cubic-bezier(.2,1.4,.4,1) both; }
 #boss-card-name { font: 400 5vw/1 var(--display); color: #ff5a5a; -webkit-text-stroke: 0.5vw #16080c; paint-order: stroke fill; filter: drop-shadow(0 0 1vw rgba(255,60,60,0.55)); }
 #boss-card-title { font-size: 1.5rem; font-weight: 700; color: #ffd166; text-shadow: 0 2px 6px #000; margin-top: 0.2rem; }

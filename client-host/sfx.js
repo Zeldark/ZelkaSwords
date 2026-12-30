@@ -94,6 +94,9 @@ const SYNTH = {
   levelUp: (v) => { [523, 659, 784, 1047].forEach((f, i) => tone('square', f, f, 0.12, v * 0.2, i * 0.08)); },
   // Pedo de las burlas: ruido grave que tiembla.
   fart: (v) => { tone('sawtooth', 95, 60, 0.45, v * 0.35); tone('square', 70, 50, 0.45, v * 0.15, 0.03); noise(0.4, v * 0.3, { freq: 160, type: 'lowpass' }); },
+  // Campanada grave de reloj y portazo de hierro.
+  bell: (v) => { for (const [f, d, k] of [[110, 3.2, 0.5], [220, 2.6, 0.4], [263, 2, 0.28], [330, 1.6, 0.2], [554, 1, 0.12]]) tone('sine', f, f * 0.995, d, v * k); },
+  clang: (v) => { noise(0.35, v * 0.6, { freq: 220, type: 'lowpass' }); for (const [f, d] of [[92, 0.9], [311, 1.1], [523, 0.8], [817, 0.5]]) tone('triangle', f, f * 0.98, d, v * 0.28); },
   bossRoar: (v) => { tone('sawtooth', 110, 55, 1.0, v * 0.4); noise(1.0, v * 0.3, { freq: 300, type: 'lowpass' }); },
 };
 
