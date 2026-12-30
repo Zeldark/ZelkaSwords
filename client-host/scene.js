@@ -442,7 +442,9 @@ export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18'
   new THREE.Mesh(new THREE.RingGeometry(1, 2, 8), moatMaterial('#ff4a0c', '#ffb030', 1, 2)),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialSuelo(noiseTexture(), noiseTexture())),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialPueblo()),
-  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat())];
+  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat()),
+  // Lo que cada zona se invente (agua, banderas…): `muestras` en su objeto.
+  ...[...new Set(Object.values(BIOMES).map((b) => b.zona))].flatMap((z) => z?.muestras?.(fxTime) ?? [])];
 let fiesta = null;
 const fiestaMat = () => (fiesta ??= materialFiesta(fxTime));
 
@@ -713,12 +715,14 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
   // Reja al norte entre dos pilares.
   if (hasNext) {
     for (const x of [-1, 1]) jobs.push(place(room, B.gate, x, -halfD - 0.25).then((o) => o && room.gate.push(o)));
-    for (const x of [-X - 0.25, X + 0.25]) P(B.corner, x, -halfD - 0.25, { scale: 1.5 });
+    for (const x of [-X - 0.25, X + 0.25]) P(B.corner, x, -halfD - 0.25, { scale: B.cornerScale ?? 1.5 });
   }
   const guirnalda = new Guirnalda();
   B.zona.montar({
     P, add, rand, halfW, halfD, norte, tema: theme, guirnalda,
     light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
+    flame: (x, y, z, s, colores) => makeFlame(room, x, y, z, s, colores),
+    time: fxTime,   // reloj para materiales propios que se mueven
     agua: (r, color = '#3b8fc0', brillo = '#d8f4ff') => moatMaterial(color, brillo, -r * 0.3, r * 1.6),
   });
   if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));

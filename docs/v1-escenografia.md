@@ -8,7 +8,8 @@ Cada zona tiene su archivo en `client-host/` y exporta un objeto como `PUEBLO` (
 
 - `calle(p, x, z, w, d)`: suelo de fuera de la sala y del pasillo de entrada.
 - `pintar(p, W, D, tema)`: suelo de la sala. `p` es el pincel de `suelos.js` (`piedra`, `losa`, `arco`, `hiladas`, `tarima`, `mancha`, `charco`, `sueltos`, `grano`).
-- `montar(t)`: lo que va de pie. `t` trae `P` (pieza de KayKit), `add` (malla propia), `light`, `agua`, `guirnalda`, `rand`, `halfW`, `halfD`, `norte`, `tema`.
+- `montar(t)`: lo que va de pie. `t` trae `P` (pieza de KayKit), `add` (malla propia), `light`, `flame`, `agua`, `time` (reloj para materiales que se mueven), `guirnalda`, `rand`, `halfW`, `halfD`, `norte`, `tema`.
+- `muestras(time)` (opcional): una malla pequeña con cada material de tipo nuevo, para compilarlo al abrir la pantalla y que no dé un tirón. El atlas no hace falta si es `MeshStandardMaterial` con `map` y `emissiveMap`, como el del pueblo.
 
 En `BIOMES`, `zona: ELOBJETO` la activa. Las paredes, muros y objetos propios se hacen con `Piezas` (obra.js) y una sola imagen por zona.
 

@@ -13,7 +13,7 @@ Antes de nada:
 3. Lee `docs/v1-escenografia.md` y `client-host/pueblo.js`, que es el modelo a copiar. De `client-host/scene.js` te bastan `BIOMES`, `buildZona` y los `THEMES` de tu zona.
 
 Reglas:
-- Tu zona va en su archivo nuevo, `client-host/<zona>.js`. En `scene.js` toca solo el bloque de tu zona en `BIOMES`, su `import`, su línea en `fxSamples` y borra sus `THEMES` viejos. Si necesitas cambiar otra cosa, apúntalo en tu informe.
+- Tu zona va en su archivo nuevo, `client-host/<zona>.js`. En `scene.js` toca solo el bloque de tu zona en `BIOMES`, su `import` y borra sus `THEMES` viejos. Si necesitas cambiar otra cosa, apúntalo en tu informe.
 - Es solo aspecto: ni `shared/` ni `server/` ni el mando cambian.
 - `main` no se toca. No subas nada (`git push`) ni abras pull requests.
 - Nada de dependencias nuevas ni de descargar archivos de internet: texturas pintadas en código y piezas de `assets/kaykit`.
