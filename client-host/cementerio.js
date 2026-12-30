@@ -324,7 +324,7 @@ function materialNiebla(time, fuerza = 0.42) {
       }`,
   }));
 }
-function banco(time, x, y, z, w, d, fuerza) {
+export function banco(time, x, y, z, w, d, fuerza) {
   const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), materialNiebla(time, fuerza));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z);
   m.renderOrder = -5;

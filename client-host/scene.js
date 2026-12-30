@@ -192,7 +192,7 @@ const BIOMES = {
     bg: '#141018', sky: '#aeb4ec', ground: '#33243a', hemiI: 1.15, sun: '#ffe2b8', sunI: 1.45,
     terrain: '#4a4048',   // roca de la montaña donde está excavada la mazmorra
     // Fuera, al este: piedras y huesos bajos, para no tapar a nadie.
-    outside: ['forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'halloween/bone_A.gltf', 'halloween/skull.gltf'],
+    outside: ['halloween/bone_A.gltf'], outsideN: 3,
     ambient: 'dust',
   },
   // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
@@ -722,7 +722,7 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
   }));
   if (B.zona.fuera) {   // terreno propio también al este y, en la primera sala de la zona, al sur
     add(suelo({ x0: halfW, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); }));
-    if (biomeOf(k - 1)?.zona !== B.zona) add(suelo({ x0: oeste, z0: halfD, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
+    if (k === 0 || biomeOf(k - 1).zona !== B.zona) add(suelo({ x0: oeste, z0: halfD, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
   }
   // Reja al norte entre dos pilares.
   if (hasNext) {

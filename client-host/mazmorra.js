@@ -7,12 +7,17 @@ import { TAU } from './suelos.js';
 import { ROOM_SPACING } from '/shared/config.js';
 
 // ---------- Imagen con toda la cantería, maderas y hierros ----------
-const CELDA = 256, COLS = 4, FILAS = 3;
+const CELDA = 256, COLS = 4, FILAS = 4;
 const SILLAR = [0, 0], MUSGO = [1, 0], CORNISA = [2, 0], ROCA = [3, 0];
 const CIEGO = [0, 1], ARCO_LUZ = [1, 1], PORTON = [2, 1], TAPA = [3, 1];
 const DUELAS = [0, 2], NICHO = [1, 2], BOTELLAS = [2, 2], HIERRO = [3, 2];
+const GASTADO = [0, 3], HUMEDO = [1, 3], PARCHE = [2, 3], OSARIO = [3, 3];   // muro roto, mojado, remendado con ladrillo y de calaveras
 
 let material = null;
+// Cada sala tiñe un poco la misma piedra: la cripta, fría y oscura; el almacén, terroso.
+const TONOS = { crypt: '#aeb2de', storage: '#f4dcc0' }, tonos = {};
+const conTono = (tema) => (TONOS[tema] ? (tonos[tema] ??= Object.assign(materialMazmorra().clone(), { color: new THREE.Color(TONOS[tema]) })) : materialMazmorra());
+let temaActual = null;
 export function materialMazmorra() {
   if (material) return material;
   const lienzo = () => { const c = document.createElement('canvas'); c.width = CELDA * COLS; c.height = CELDA * FILAS; return c.getContext('2d', LIENZO); };
@@ -35,8 +40,9 @@ export function materialMazmorra() {
     caja(0, 0, CELDA, CELDA, '#332d45');
     for (let y = 0, n = 0; y < CELDA; y += 51.2, n++) {
       for (let x = n % 2 ? -46 : 0; x < CELDA;) {
-        const w = 74 + rnd() * 46, v = 112 + rnd() * 30;
-        g.fillStyle = `rgb(${v * 0.92},${v * 0.9},${v * 1.14})`; g.beginPath(); g.roundRect(x + 3, y + 3, w - 6, 45, 9); g.fill();
+        // Casi todos parecidos; alguno más oscuro (mojado) y alguno más pardo (repuesto).
+        const q = rnd(), w = 74 + rnd() * 46, v = (112 + rnd() * 30) * (q < 0.2 ? 0.7 : q > 0.9 ? 1.1 : 1), pardo = q > 0.8;
+        g.fillStyle = pardo ? `rgb(${v},${v * 0.9},${v * 0.98})` : `rgb(${v * 0.92},${v * 0.9},${v * 1.14})`; g.beginPath(); g.roundRect(x + 3, y + 3, w - 6, 45, 9); g.fill();
         caja(x + 9, y + 6, w - 19, 5, 'rgba(225,220,255,0.2)');
         caja(x + 9, y + 40, w - 19, 6, 'rgba(20,10,40,0.22)');
         for (let i = 0; i < 7; i++) circulo(x + 8 + rnd() * (w - 16), y + 10 + rnd() * 32, 1 + rnd() * 2.5, 'rgba(30,20,50,0.25)');
@@ -78,6 +84,32 @@ export function materialMazmorra() {
     caja(26, 112, 26, 128, '#877fa6'); caja(204, 112, 26, 128, '#877fa6');
     caja(20, 236, 216, 16, '#9a93b8'); caja(20, 252, 216, 4, '#2c2540');
   };
+  en(GASTADO, () => {   // faltan piedras y hay una grieta larga
+    sillares(false);
+    for (const [x, y, w] of [[40, 54, 84], [150, 104, 70], [96, 156, 96]]) {
+      g.fillStyle = '#17111f'; g.beginPath(); for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, k = 0.8 + rnd() * 0.35; g.lineTo(x + w / 2 + Math.cos(a) * w * 0.5 * k, y + 24 + Math.sin(a) * 25 * k); } g.fill();
+      for (let i = 0; i < 5; i++) { g.fillStyle = ['#5c5574', '#4a4460', '#6d6688'][i % 3]; g.beginPath(); g.roundRect(x + 8 + rnd() * (w - 34), y + 24 + rnd() * 12, 12 + rnd() * 12, 9 + rnd() * 7, 4); g.fill(); }
+    }
+    for (const x0 of [60, 190]) { let x = x0, y = 0; g.strokeStyle = 'rgba(16,10,26,0.8)'; g.lineWidth = 5; g.beginPath(); g.moveTo(x, y); while (y < 250) { x += (rnd() - 0.5) * 38; y += 14 + rnd() * 18; g.lineTo(x, y); } g.stroke(); }
+  });
+  en(HUMEDO, () => {
+    sillares(true); caja(0, 0, CELDA, CELDA, 'rgba(18,20,46,0.36)');
+    for (let i = 0; i < 15; i++) { const x = rnd() * CELDA, l = 70 + rnd() * 170, d = g.createLinearGradient(0, 0, 0, l); d.addColorStop(0, 'rgba(12,16,34,0.6)'); d.addColorStop(1, 'rgba(12,16,34,0)'); g.fillStyle = d; g.fillRect(x, 0, 6 + rnd() * 20, l); caja(x + 3, rnd() * 40, 2, l * 0.5, 'rgba(150,190,220,0.22)'); }
+  });
+  en(PARCHE, () => {   // un trozo se rehízo con ladrillo, y no muy bien
+    sillares(false);
+    g.fillStyle = '#2f2638'; g.beginPath(); for (const [x, y] of [[36, 60], [120, 34], [214, 66], [226, 150], [190, 226], [70, 232], [26, 160]]) g.lineTo(x, y); g.fill(); g.save(); g.clip();
+    for (let y = 30, n = 0; y < 236; y += 21, n++) for (let x = n % 2 ? 0 : 20; x < 236; x += 41) { const v = 92 + rnd() * 34; g.fillStyle = `rgb(${v * 1.2},${v * 0.9},${v * 0.92})`; g.beginPath(); g.roundRect(x + 2 + rnd() * 3, y + 2, 36, 17, 4); g.fill(); }
+    g.restore();
+  });
+  en(OSARIO, () => {
+    sillares(false); caja(12, 34, 232, 186, '#140e1c');
+    for (let y = 58, n = 0; y < 210; y += 40, n++) for (let x = n % 2 ? 52 : 34; x < 234; x += 39) {
+      const v = 176 + rnd() * 44, h = `rgb(${v},${v * 0.93},${v * 0.82})`;
+      circulo(x, y, 18, h); caja(x - 10, y + 10, 20, 13, h); for (const k of [-7, 7]) circulo(x + k, y + 2, 5, '#1b1424'); caja(x - 1.5, y + 8, 3, 5, '#1b1424'); for (const k of [-6, -1, 4]) caja(x + k, y + 17, 1.5, 6, '#4a3e48');
+    }
+    caja(4, 22, 248, 15, '#9a93b8'); caja(4, 218, 248, 16, '#9a93b8');
+  });
   en(SILLAR, () => sillares(false));
   en(MUSGO, () => sillares(true));
   en(CORNISA, () => {
@@ -177,7 +209,7 @@ export function materialMazmorra() {
 
 // ---------- Piezas ----------
 class Obra extends Piezas {
-  constructor() { super(materialMazmorra, COLS, FILAS, CELDA); }
+  constructor() { super(() => conTono(temaActual), COLS, FILAS, CELDA); }
   // Sillar con remate de cornisa.
   bloque(x, y, z, w, h, d, celda = SILLAR) { this.caja(x, y, z, w, h, d, celda, SILLAR, CORNISA); return this; }
   cornisa(x, y, z, w, d, h = 0.16) { this.caja(x, y, z, w, h, d, CORNISA, CORNISA, CORNISA, [0, 0, 1, 0.3]); return this; }
@@ -219,13 +251,30 @@ class Obra extends Piezas {
   }
 }
 
-// Muro de sillares de `largo`, centrado, con la cara buena hacia +z. Cada tres paños, un arco ciego.
-function muro(largo, alto = 2, grueso = 0.5) {
+// Muro de sillares de `largo`, centrado, con la cara buena hacia +z. Cada tres paños, un hueco (según la sala:
+// arco con reja, nicho o botellero); los demás alternan piedra sana, rota, mojada y remendada.
+const HUECOS = { entrance: [CIEGO], crypt: [NICHO, NICHO, OSARIO], storage: [CIEGO, BOTELLAS] };
+const PANOS = { entrance: [MUSGO, GASTADO, SILLAR, HUMEDO, PARCHE], crypt: [HUMEDO, OSARIO, GASTADO, MUSGO, HUMEDO], storage: [PARCHE, SILLAR, GASTADO, PARCHE, MUSGO] };
+function muro(largo, alto = 2, grueso = 0.5, rand = null, tema = 'entrance') {
   const o = new Obra(), n = Math.max(1, Math.round(largo / 1.7)), w = largo / n;
-  for (let i = 0; i < n; i++) {
-    const x = -largo / 2 + (i + 0.5) * w;
-    o.caja(x, -0.2, 0, w, alto + 0.04, grueso, i % 3 === 1 ? CIEGO : i % 3 ? MUSGO : SILLAR, SILLAR, CORNISA);
-    o.cornisa(x, alto - 0.16, 0, w - 0.03, grueso + 0.14);
+  for (let i = 0, j = Math.floor((rand?.() ?? 0) * 5); i < n; i++) {
+    const x = -largo / 2 + (i + 0.5) * w, hueco = i % 3 === 1;
+    const celda = hueco ? HUECOS[tema][(i + j) % HUECOS[tema].length] : rand ? PANOS[tema][j++ % 5] : i % 3 ? MUSGO : SILLAR;
+    o.caja(x, -0.2, 0, w, alto + 0.04, grueso, celda, SILLAR, CORNISA);
+    if (!rand) { o.cornisa(x, alto - 0.16, 0, w - 0.03, grueso + 0.14); continue; }
+    if (celda === CIEGO && tema === 'entrance') {   // reja oxidada en el arco
+      for (let q = -2; q <= 2; q++) o.bloque(x + q * 0.17, 0, grueso / 2 + 0.03, 0.045, 1.5 - Math.abs(q) * 0.13, 0.045, HIERRO);
+      for (const y of [0.45, 1]) o.bloque(x, y, grueso / 2 + 0.04, 0.95, 0.06, 0.05, HIERRO);
+    }
+    // Remate en dos o tres piedras desiguales; de vez en cuando falta una y asoma el relleno.
+    const m = rand() < 0.5 ? 2 : 3, falta = rand() < 0.32 ? Math.floor(rand() * m) : -1;
+    for (let q = 0; q < m; q++) {
+      const cx = x - w / 2 + ((q + 0.5) * w) / m;
+      if (q === falta) { o.bloque(cx - 0.1, alto - 0.16, (rand() - 0.5) * 0.2, 0.2, 0.09, 0.26, ROCA); continue; }
+      o.cornisa(cx, alto - 0.16 + (rand() - 0.5) * 0.05, (rand() - 0.5) * 0.09, w / m - 0.03, grueso + 0.1 + rand() * 0.09, 0.15 + rand() * 0.05);
+    }
+    // Algún sillar que sobresale o se ha movido.
+    if (!hueco && rand() < 0.6) o.bloque(x + (rand() - 0.5) * w * 0.6, 0.25 + Math.floor(rand() * 4) * 0.36, grueso / 2 + 0.01, 0.42 + rand() * 0.2, 0.3, 0.1 + rand() * 0.1, CORNISA);
   }
   return o;
 }
@@ -330,10 +379,10 @@ class Vivo {
 const PUERTA = 2.3;                       // medio hueco del muro para la reja y sus pilares
 const LLAMA_VERDE = ['#6a3cff', '#d8c8ff'];
 
-function antorcha(t, x, z, rot) {
+function antorcha(t, x, z, rot, colores) {
   const a = (rot * Math.PI) / 180;
   t.P('dungeon/torch_mounted.gltf', x, z, { y: 1.1, rot });
-  t.flame(x + Math.sin(a) * 0.25, 1.38, z + Math.cos(a) * 0.25, 0.3);
+  t.flame(x + Math.sin(a) * 0.25, 1.38, z + Math.cos(a) * 0.25, 0.3, colores);
 }
 function brasero(t, x, z, colores) {
   const o = new Obra();
@@ -346,34 +395,32 @@ function brasero(t, x, z, colores) {
 
 // El borde de la sala: muro alto al norte y al oeste, bordillo al sur y al este.
 function borde(t) {
-  const { add, halfW: W, halfD: D, tema, vivo: v } = t;
-  const colores = ['red', 'yellow', 'blue', 'green', 'white'];
-  const color = { entrance: 'blue', crypt: 'green' }[tema];
-  const estandarte = (i) => `dungeon/banner_${color ? `patternA_${color}` : `patternB_${colores[i % colores.length]}`}.gltf`;
+  const { add, rand, halfW: W, halfD: D, tema, vivo: v } = t, cripta = tema === 'crypt';
+  const luz = cripta ? '#a884ff' : tema === 'storage' ? '#ffb040' : '#ffa550', fuego = cripta ? LLAMA_VERDE : undefined;
   const zN = -D - 0.3, xO = -W - 0.3, cara = -D - 0.05, caraO = -W - 0.05;
 
   // Muro norte, en dos trozos a los lados de la reja.
   for (const s of [-1, 1]) {
     const x0 = PUERTA, x1 = s < 0 ? W + 0.55 : W + 0.3, largo = x1 - x0, xc = s * (x0 + largo / 2);
-    const o = muro(largo);
+    const o = muro(largo, 2, 0.5, rand, tema);
     for (const x of [x0 + 0.23, 7.8, x1 - 0.23]) contrafuerte(o, s * x - xc, 0.5);
     add(o.malla(xc, zN));
   }
-  [-9.4, -5, 5, 9.4].forEach((x) => antorcha(t, x, cara, 0));
-  [-6.4, -3.6, 3.6, 6.4].forEach((x, i) => t.P(estandarte(i), x, cara - 0.14));
-  t.light(-6, 1.8, -D + 0.6, '#ffa550', 8);
-  t.light(6, 1.8, -D + 0.6, '#ffa550', 8);
+  // En la cripta, la mitad de las antorchas arde en violeta. Los estandartes los pone ruinas.js (en la Entrada, los del portero).
+  (cripta ? [-9.4, 9.4] : [-9.4, -5, 5, 9.4]).forEach((x) => antorcha(t, x, cara, 0, fuego));
+  if (tema === 'entrance') [-6.4, 6.4].forEach((x) => t.P('dungeon/banner_patternA_blue.gltf', x, cara - 0.14));
+  t.light(-6, 1.8, -D + 0.6, luz, 8);
+  t.light(6, 1.8, -D + 0.6, luz, 8);
   for (const x of [-10.6, 10.6]) v.cadena(x, 1.95, cara + 0.2, 1.3);
   for (const x of [-2.75, 2.75]) v.cadena(x, 1.95, cara + 0.22, 0.95);
 
   // Muro oeste.
   const largo = 2 * D + 0.85, zc = (-D - 0.55 + D + 0.3) / 2;
-  const o = muro(largo);
+  const o = muro(largo, 2, 0.5, rand, tema);
   for (const z of [-D + 0.1, -D / 3, D / 3, D]) contrafuerte(o, zc - z, 0.5);   // girado 90: la x local es -z
   add(o.malla(xO, zc, 90));
-  [-D / 2, D / 2].forEach((z) => { antorcha(t, caraO, z, 90); t.light(-W + 0.7, 1.8, z, '#ffa550', 7); });
-  antorcha(t, caraO, 0, 90);
-  [-1.5, 1.5].forEach((z, i) => t.P(estandarte(i + 2), caraO - 0.14, z, { rot: 90 }));
+  [-D / 2, D / 2].forEach((z) => { antorcha(t, caraO, z, 90); t.light(-W + 0.7, 1.8, z, cripta ? '#ffa860' : luz, cripta ? 6 : 7); });
+  if (!cripta) antorcha(t, caraO, 0, 90);
   for (const z of [-6.6, -3.9, 3.9, 6.6]) v.cadena(caraO + 0.22, 1.95, z, 1.05 + (Math.abs(z) % 2) * 0.25);
   v.telarana(caraO, 1.85, cara, [1, 0], 1.2);
   v.telarana(caraO, 1.85, cara, [0, 1], 1.2);
@@ -384,7 +431,9 @@ function borde(t) {
     const b = new Obra(), n = Math.max(1, Math.round(Math.max(w, d) / 1.8));
     for (let i = 0; i < n; i++) {
       const k = (i + 0.5) / n - 0.5;
-      b.cornisa(x + (w > d ? k * w : 0), -0.02, z + (d > w ? k * d : 0), w > d ? w / n - 0.05 : w, d > w ? d / n - 0.05 : d, 0.18);
+      if (rand() < 0.1) continue;   // falta alguna piedra, y las demás no están a la misma altura
+      const l = rand() < 0.25 ? 0.5 : 0.05, q = (rand() - 0.5) * 0.14;
+      b.cornisa(x + (w > d ? k * w : q), -0.05 + rand() * 0.05, z + (d > w ? k * d : q), w > d ? w / n - l : w, d > w ? d / n - l : d, 0.16 + rand() * 0.06);
     }
     add(b.malla(0, 0));
   };
@@ -480,9 +529,7 @@ const PIEZAS = {
     P('dungeon/barrel_small_stack.gltf', -W + 0.6, -D + 2.7);
     P('dungeon/crates_stacked.gltf', -W + 2.2, -D + 0.6);
     P('dungeon/keg.gltf', W - 0.9, -D + 0.8);
-    P('dungeon/box_stacked.gltf', W - 2.6, -D + 0.7);
-    P('dungeon/sword_shield.gltf', -W + 0.3, 4.6, { rot: 90, y: 0.5 });
-    P('dungeon/trunk_medium_A.gltf', -W + 0.65, -4.4, { rot: 90 });
+    P('dungeon/trunk_medium_A.gltf', W - 2.1, -D + 0.65);
   },
   // Nichos con ataúdes, una estatua encapuchada sobre el altar y velas.
   crypt(t) {
@@ -522,14 +569,9 @@ const PIEZAS = {
     v.telarana(-16.1, 3.4, 3.5, [0, -1], 1.3);
     v.telarana(-16.1, 3.4, -3.5, [0, 1], 1.3);
 
-    P('halloween/grave_A.gltf', -W + 0.5, D - 3, { rot: 90 });
-    P('halloween/grave_B.gltf', -W + 0.5, D - 5.5, { rot: 90 });
-    P('halloween/coffin_decorated.gltf', -W + 0.7, -D + 2.5, { rot: 90, scale: 0.9 });
-    P('halloween/skull_candle.gltf', -W + 0.6, D - 4.2);
-    P('halloween/bone_A.gltf', -W + 1, D - 2.2, { rot: 40 });
-    P('halloween/ribcage.gltf', -W + 0.9, D - 6.8, { rot: 70 });
-    P('halloween/candle_triple.gltf', W - 2, -D + 0.6);
-    P('halloween/shrine_candles.gltf', W - 4, -D + 0.6);
+    P('halloween/skull_candle.gltf', -W + 0.6, D - 2.6);
+    P('halloween/ribcage.gltf', -W + 0.9, D - 1.4, { rot: 70 });
+    P('halloween/shrine_candles.gltf', W - 1, -D + 0.7);
   },
   // Botelleros y barricas gigantes.
   storage(t) {
@@ -552,14 +594,15 @@ const PIEZAS = {
 
     const cosas = ['dungeon/barrel_large.gltf', 'dungeon/keg.gltf', 'dungeon/crates_stacked.gltf', 'dungeon/barrel_small_stack.gltf', 'dungeon/box_stacked.gltf'];
     let n = 0;
-    for (const x of [-10.8, -8.8, -7, -4, 4, 7, 8.8, 10.8]) P(cosas[n++ % cosas.length], x, -D + 0.65, { rot: n * 33, scale: 0.9 });
-    for (let z = -D + 2.2; z < D - 1; z += 2.6) P(cosas[n++ % cosas.length], -W + 0.65, z, { rot: n * 51, scale: 0.9 });
+    for (const x of [-8.6, 6.9, 10.9]) P(cosas[n++ % cosas.length], x, -D + 0.65, { rot: n * 33, scale: 0.9 });
+    for (const z of [-6.9, -4.6]) P(cosas[n++ % cosas.length], -W + 0.65, z, { rot: n * 51, scale: 0.9 });
     for (const [x, z] of [[-10.9, 1.3], [-10.6, 1.8], [W - 1, -D + 1.6]]) P('dungeon/bottle_A_green.gltf', x, z, { rot: x * 40 });
   },
 };
 
 // t: { P, add, light, flame, time, rand, halfW, halfD, tema }
 function montar(t) {
+  temaActual = t.tema;
   const v = new Vivo(), todo = { ...t, vivo: v };
   borde(todo);
   fondo(todo);
@@ -606,12 +649,31 @@ const anillo = (p, r0, r1, n, colores) => {
   for (let j = 0; j < n; j++) p.arco(0, 0, r0, r1, (j / n) * TAU + 0.012, ((j + 1) / n) * TAU - 0.012, p.pick(colores));
 };
 
+// Hueco donde falta la losa: tierra, trozos sueltos y borde partido.
+function hoyo(p, x, z, r, color = PIEDRA) {
+  const forma = (c, k) => { c.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, q = r * k * (0.78 + 0.3 * Math.abs(Math.sin(i * 2.7 + x))); c.lineTo(x + Math.cos(a) * q * 1.15, z + Math.sin(a) * q * 0.9); } c.closePath(); };
+  p.mancha(x, z, r * 1.9, '16,10,24', 0.4);
+  forma(p.g, 1.06); p.g.fillStyle = '#241c2e'; p.g.fill(); forma(p.g, 0.92); p.g.fillStyle = '#453a48'; p.g.fill(); forma(p.h, 1); p.h.fillStyle = '#181818'; p.h.fill();
+  for (let i = 0; i < 9; i++) {
+    const a = i * 2.4, d = r * 0.85 * Math.sqrt(i / 9), q = r * (0.13 + p.rand() * 0.15), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d * 0.8, g = p.rand() * 3;
+    p.piedra((c, m) => { for (let j = 0; j < 5; j++) { const b = g + (j / 5) * TAU, k = Math.max(0.02, q - m) * (j % 2 ? 0.75 : 1.1); c.lineTo(u + Math.cos(b) * k, v + Math.sin(b) * k); } c.closePath(); }, p.pick(color));
+  }
+  for (let i = 0; i < 3; i++) grieta(p, x + Math.cos(i * 2.1) * r, z + Math.sin(i * 2.1) * r * 0.8, 5);
+}
+// Remiendo de ladrillo pequeño, de otro tono.
+function remiendo(p, x, z, w, d, colores) { p.g.fillStyle = JUNTA; p.g.fillRect(x, z, w, d); p.h.fillStyle = '#303030'; p.h.fillRect(x, z, w, d); p.hiladas(x, z, w, d, colores, { alto: 0.36, largo: 0.6, junta: 0.045 }); }
+// Humedad: mancha oscura azulada con un brillo.
+function mojado(p, x, z, r) { p.mancha(x, z, r, '16,22,48', 0.5); p.mancha(x + r * 0.2, z - r * 0.1, r * 0.55, '16,22,48', 0.35); p.mancha(x - r * 0.25, z - r * 0.25, r * 0.4, '130,160,210', 0.16); }
+// Losas de la Entrada: los tonos de siempre y alguna más oscura, mojada o gastada.
+const PIEDRA_VARIA = ['#726d8a', '#696481', '#7a7592', '#635e7b', '#524d68', '#5a546f', '#7d7384', '#847c96'];
+
+const CRIPTA = ['#5c5878', '#514d6c', '#66628a', '#474360', '#5f5a7c', '#6e6a8c'];
 const SUELOS = {
   // Losas grandes, un camino central claro y un mosaico con la llave del Portero.
   entrance(p, W, D) {
     p.fondo(-W, -D, 2 * W, 2 * D, JUNTA);
-    p.hiladas(-W, -D, W - 2.4, 2 * D, PIEDRA, { alto: 1.6, largo: 2.1, junta: 0.07 });
-    p.hiladas(2.4, -D, W - 2.4, 2 * D, PIEDRA, { alto: 1.6, largo: 2.1, junta: 0.07 });
+    p.hiladas(-W, -D, W - 2.4, 2 * D, PIEDRA_VARIA, { alto: 1.6, largo: 2.1, junta: 0.07 });
+    p.hiladas(2.4, -D, W - 2.4, 2 * D, PIEDRA_VARIA, { alto: 1.6, largo: 2.1, junta: 0.07 });
     for (const x of [-2.4, 2]) for (let z = -D; z < D - 0.1; z += 1) p.losa(x + 0.03, z + 0.03, 0.34, 0.94, p.pick(['#5c5676', '#55506e']));
     p.hiladas(-2, -D, 4, 2 * D, CLARA, { alto: 1.15, largo: 1.6, junta: 0.06 });
     p.piedra((c, m) => c.arc(0, 0, 3.05 - m, 0, TAU), '#3c3654');
@@ -630,6 +692,12 @@ const SUELOS = {
     p.piedra((c, m) => c.arc(0, -0.2, 0.22 - m, 0, TAU), '#8a7658');
     p.losa(-0.07, -0.05, 0.14, 0.55, '#8a7658', 0.02);
     for (const z of [0.24, 0.4]) p.losa(0.05, z, 0.2, 0.09, '#8a7658', 0.02);
+    // Los dos accesos, pulidos de tanto pasar, y arañazos de arrastrar cosas.
+    for (const z of [-D, D]) { for (let i = 0; i < 4; i++) p.mancha((i - 1.5) * 0.7, z - Math.sign(z) * (0.6 + i % 2), 1.5, '222,212,240', 0.17); for (let i = 0; i < 4; i++) grieta(p, -1.6 + i, z - Math.sign(z) * 1.2, 6); }
+    remiendo(p, -8.4, 1.6, 1.9, 1.6, ['#7c6c72', '#6e6068', '#86767a']); remiendo(p, 6, -4.8, 2.1, 1.6, ['#7c6c72', '#6e6068', '#86767a']);
+    for (const [x, z, q] of [[-5.6, -4.4, 0.95], [8.6, 3.9, 1.05], [-9.6, 6, 0.8], [4.4, 6.3, 0.7]]) hoyo(p, x, z, q);
+    for (const [x, z, q] of [[-10, -5.8, 2.2], [9.8, -1, 2], [-4.4, 4.4, 1.7]]) mojado(p, x, z, q);
+    p.g.strokeStyle = 'rgba(226,218,250,0.2)'; p.g.lineWidth = 0.05; for (const k of [0, 0.13, 0.3]) { p.g.beginPath(); p.g.moveTo(-6.6, 0.2 + k); p.g.quadraticCurveTo(-8.4, 0.4 + k, -10.4, -0.6 + k); p.g.stroke(); }
   },
   // Losas de tumba alrededor de un círculo de calaveras.
   crypt(p, W, D) {
@@ -637,8 +705,10 @@ const SUELOS = {
     for (let i = 0; i < 12; i++) {
       for (let j = 0; j < 5; j++) {
         const x = -W + i * 2, z = -D + j * 3.2;
-        p.losa(x + 0.05, z + 0.05, 1.9, 3.1, p.pick(PIEDRA), 0.12);
-        p.losa(x + 0.3, z + 0.3, 1.4, 2.6, p.pick(PIEDRA), 0.55);
+        const rota = (i * 7 + j * 5) % 11 === 3, tono = CRIPTA[(i * 5 + j * 3 + Math.floor(p.rand() * 3)) % CRIPTA.length];
+        p.losa(x + 0.05, z + 0.05, 1.9, 3.1, p.pick(CRIPTA), 0.12);
+        p.losa(x + 0.3, z + 0.3, 1.4, 2.6, tono, 0.55);
+        if (rota) { for (let q = 0; q < 3; q++) grieta(p, x + 0.6 + q * 0.4, z + 0.8 + q * 0.6, 7); }
         if (p.rand() < 0.4) calavera(p, x + 1, z + 0.95, 0.22);
         else { p.losa(x + 0.93, z + 0.62, 0.14, 0.8, '#57516e', 0.02); p.losa(x + 0.74, z + 0.82, 0.52, 0.13, '#57516e', 0.02); }
         p.g.strokeStyle = 'rgba(35,24,54,0.35)'; p.g.lineWidth = 0.05; p.g.beginPath();   // la inscripción, borrada
@@ -657,11 +727,17 @@ const SUELOS = {
     anillo(p, 1.1, 2.08, 9, PIEDRA);
     p.piedra((c, m) => c.arc(0, 0, 1.02 - m, 0, TAU), '#8a849e');
     calavera(p, 0, 0, 0.55);
+    // Sombras hondas en las esquinas y tierra removida.
+    for (const [x, z] of [[-W, -D], [W, -D], [-W, D], [W, D]]) for (const [q, a] of [[6.5, 0.5], [4, 0.5]]) p.mancha(x, z, q, '8,4,22', a);
+    for (const [x, z, q] of [[-7.2, -3.4, 0.85], [6.8, 5.2, 0.9], [9.6, -5.2, 0.7]]) hoyo(p, x, z, q, CRIPTA);
+    for (const [x, z, q] of [[-9.4, 5.4, 2], [5.4, -5.6, 1.9], [10, 1.6, 1.8]]) mojado(p, x, z, q);
+    // Cera derretida y un cerco de polvo violeta alrededor del círculo.
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; p.mancha(Math.cos(a) * 4.15, Math.sin(a) * 4.15, 0.6, '150,110,230', 0.2); }
   },
   // Losa pequeña con dos carriles de carreta de puerta a puerta y un ramal hacia el canal.
   storage(p, W, D) {
     p.fondo(-W, -D, 2 * W, 2 * D, JUNTA);
-    p.hiladas(-W, -D, 2 * W, 2 * D, ['#706a80', '#67627a', '#797086', '#625c76'], { alto: 0.72, largo: 0.9, junta: 0.055 });
+    p.hiladas(-W, -D, 2 * W, 2 * D, ['#76696e', '#6a5f68', '#82747a', '#5e545f', '#524a58', '#8a7a78'], { alto: 0.72, largo: 0.9, junta: 0.055 });
     const rail = (x, z, w, d) => {
       p.losa(x, z, w, d, '#2c2638', 0.04);
       const largoZ = d > w;
@@ -671,6 +747,15 @@ const SUELOS = {
     for (let x = -W; x < -1.6; x += 0.75) p.losa(x, 1.65, 0.34, 2.1, p.pick(['#75564a', '#6a4e44']), 0.04);
     rail(-W, 2, W - 0.95, 0.22); rail(-W, 3.2, W - 0.95, 0.22);
     rail(-1.06, -D, 0.22, 2 * D); rail(0.84, -D, 0.22, 2 * D);
+    // Polvo, grasa y tierra pisada junto a los raíles; alguna traviesa partida.
+    for (let z = -D; z <= D; z += 0.7) for (const s of [-1, 1]) p.mancha(s * (1.5 + p.rand() * 0.5), z, 0.6 + p.rand() * 0.6, p.pick(['34,24,26', '34,24,26', '150,120,92']), 0.26);
+    for (let x = -W; x < -1.6; x += 0.7) for (const v of [1.6, 3.8]) p.mancha(x, v + (p.rand() - 0.5) * 0.5, 0.6 + p.rand() * 0.6, p.pick(['34,24,26', '34,24,26', '150,120,92']), 0.26);
+    for (const [x, z] of [[-0.95, -4.2], [0.95, 3], [-6.4, 2.1], [0.95, -1.4]]) for (let i = 0; i < 9; i++) p.mancha(x + (p.rand() - 0.5) * 0.9, z + (p.rand() - 0.5) * 1.4, 0.08 + p.rand() * 0.16, '16,10,14', 0.6);
+    // Zona de carga: recuadro de tablones junto al ramal, con marcas de arrastre hasta la vía.
+    p.tarima(-W + 0.1, 4.6, 4.6, 3.1, ['#8a6248', '#7a5540', '#94694c'], 0.5);
+    for (const [x, z, q] of [[-6.2, -4.8, 0.85], [7.4, 5.4, 0.95], [5.2, -2.6, 0.7]]) hoyo(p, x, z, q, ['#76696e', '#5e545f', '#8a7a78']);
+    remiendo(p, 7.4, -1.4, 2.2, 1.44, ['#8a6c60', '#7a5e56', '#94766a']); remiendo(p, -9.8, -3, 1.8, 1.44, ['#8a6c60', '#7a5e56', '#94766a']);
+    for (const [x, z, q] of [[10, 4.8, 1.8], [-9.4, -6.2, 1.9]]) mojado(p, x, z, q);
     // Manchas de cava y tapones.
     for (const [x, z, r] of [[-7.5, -3.5, 1.5], [6.2, 2.4, 1.8], [3.4, -5.6, 1], [-4.6, 5.8, 1.2], [9.6, -2.2, 0.9]]) {
       p.mancha(x, z, r, '222,200,110', 0.28);
@@ -699,7 +784,8 @@ function calle(p, x, z, w, d) {
 }
 
 // Lo común a las tres salas: desgaste, manchas, grietas, musgo en los bordes, charcos y cascotes.
-function gastar(p, W, D) {
+const CHARCOS = { entrance: [[-10, 3.6, 0.8], [9.9, 0.2, 0.7]], crypt: [[9.6, 6, 0.8]], storage: [[5.6, 1.6, 0.6], [10, 4.9, 0.8]] };
+function gastar(p, W, D, tema) {
   for (let z = -D; z <= D; z += 1.5) p.mancha(Math.sin(z * 0.6) * 0.5, z, 2.4, '214,206,255', 0.07);
   for (let i = 0; i < 34; i++) p.mancha((p.rand() * 2 - 1) * W, (p.rand() * 2 - 1) * D, 1.2 + p.rand() * 2, p.pick(['30,18,50', '200,190,240', '64,92,84']), 0.16);
   for (let i = 0; i < 28; i++) grieta(p, (p.rand() * 2 - 1) * W, (p.rand() * 2 - 1) * D, 3 + Math.floor(p.rand() * 6));
@@ -709,14 +795,24 @@ function gastar(p, W, D) {
     p.mancha(x, z, 0.5 + p.rand() * 0.9, p.pick(['76,112,70', '50,86,66', '20,12,34']), 0.45);
     if (i % 3 === 0) for (let j = 0; j < 14; j++) p.mancha(x + (p.rand() - 0.5), z + (p.rand() - 0.5), 0.05 + p.rand() * 0.07, '118,148,82', 0.75);
   }
-  for (const [x, z, r] of [[-7.6, 4.8, 0.95], [7.8, -3.8, 0.8], [5, 6, 0.55]]) p.charco(x, z, r);
+  for (const [x, z, r] of CHARCOS[tema]) p.charco(x, z, r);
   p.sueltos(150, ['#4a4462', '#8a84a0', '#5c5674'], 0.09, (x, z) => Math.hypot(x / W, z / D) > 0.55);
 }
 
 // Lo que usa buildZona (scene.js), con la misma forma que PUEBLO.
 export const MAZMORRA = {
+  // Al este y al sur: losas viejas que se van perdiendo en la roca.
+  fuera(p) {
+    const w = p.x1 - p.x0, d = p.z1 - p.z0;
+    calle(p, p.x0, p.z0, w, d);
+    for (let i = 0; i < (w * d) / 3.2; i++) {   // cuanto más lejos de la sala, más tierra
+      const x = p.x0 + p.rand() * w, z = p.z0 + p.rand() * d, lejos = d > w ? (x - p.x0) / w : (z - p.z0) / d;
+      if (p.rand() < lejos * 1.3) { p.mancha(x, z, 0.9 + p.rand() * 1.2, '40,33,46', 0.85); if (p.rand() < 0.4) hoyo(p, x, z, 0.4 + p.rand() * 0.5, CALLE); }
+    }
+    p.deshilachar(p.x1, p.z0, p.z1, 2.4);
+  },
   calle,
-  pintar(p, W, D, tema) { SUELOS[tema](p, W, D); gastar(p, W, D); },
+  pintar(p, W, D, tema) { SUELOS[tema](p, W, D); gastar(p, W, D, tema); },
   montar,
   muestras(time) {
     const v = new Vivo();

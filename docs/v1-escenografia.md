@@ -54,3 +54,6 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Nieve** (30-12-2026): piezas en `escarcha.js` (montones, cosas nevadas, muñecos, puestos, esquís, señales, barreras),
   colocadas en `adornos.js`. En `nieve.js`, el suelo con pisadas, surcos que se cruzan o se pierden, placas de hielo y nieve
   acumulada. `NIEVE.fuera` pinta también el terreno del este y del sur (otras zonas pueden definirlo igual).
+- **Mazmorras** (30-12-2026): piezas en `ruinas.js` (cascotes, columnas, guardianes, armeros, sepulcros, estanterías, vagonetas,
+  grúa), colocadas en `adornos.js`. En `mazmorra.js`, paños de muro rotos, mojados y remendados (`PANOS` y `HUECOS`), un tono de
+  piedra por sala (`TONOS`), losas que faltan y remiendos. Dentro de la sala, solo grupos bajos que se pisan. Pendiente del visto bueno de Miguel.

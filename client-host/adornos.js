@@ -10,7 +10,8 @@ import { cabana, montana, Obra } from './nieve.js';
 import { rio } from './bosque.js';
 import { helecho, hierbaAlta, mata, florecillas, setitas, musgosa, tocon, troncoCaido, raices, arbol, senal, rescoldo, tiendaCaida, mochila, saco, cajon, merienda, cuerdaRota } from './maleza.js';
 import * as F from './escarcha.js';
-import { DERRUMBES } from './cementerio.js';
+import * as R from './ruinas.js';
+import { DERRUMBES, banco as niebla } from './cementerio.js';
 
 let halo = null;
 const materialHalo = () => (halo ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -384,18 +385,24 @@ function chocolate(t, x, z, rot, color) {   // puesto con tazas y su cartel
   t.h.en(...junto(x, z, rot, 0, 1.4), 1.9, '#ffb850', 0.4);
 }
 function mazmorra(t) {
-  const { W, D, o, l } = t;
-  // Luz cálida de antorcha a los pies de los muros.
-  for (const x of [-9.4, -5, 5, 9.4]) t.h.en(x, -D + 1.1, 2.7, '#ffa040', 0.34);
-  for (const z of [-4, 0, 4]) t.h.en(-W + 1.1, z, 2.7, '#ffa040', 0.34);
-  // Armaduras de guardia junto a la reja y en las esquinas.
-  if (t.tema !== 'storage') for (const x of [-4.4, 4.4]) armadura(t, x, -D + 0.62, 0);
-  // Pendones en la galería del fondo.
-  [[-7.4, '#a8484c'], [-4.9, '#4a6aa8'], [5, '#4a6aa8'], [7.4, '#a8484c']].forEach(([z, c]) => { pon(t, -16.05, z, 90); pendon(o, l, 3.35, 1.25, 2.1, c, '#f0c860'); });
-  // Al este: braseros bajos, estalagmitas y una jaula.
-  brasero(t, W + 2, -5.6, 0.4, 0.55); brasero(t, W + 2, 2.4, 0.4, 0.55);
-  for (const [x, z, h] of [[W + 4.6, -4.4, 2], [W + 5.3, -3.6, 1.3], [W + 6.4, 0.2, 2.6], [W + 7, 1.2, 1.7], [W + 4.6, 4.8, 1.6], [W + 7.4, -6.4, 2.6]]) o.marco(x, z).forma(new THREE.ConeGeometry(h * 0.26, h, 7), LISO, '#6a6284', [0, h / 2, 0]).roca(h * 0.3, h * 0.2, 0, h * 0.15, '#5a5272', 0.6, h);
-  const [x, z] = [W + 3.8, -1]; pon(t, x, z);
+  const { W, D, o } = t, cripta = t.tema === 'crypt', [llama, luz] = cripta ? [['#6a3cff', '#d8c8ff'], '#9a70ff'] : [undefined, '#ffa040'];
+  // Luz a los pies de los muros: cálida, o violeta en la cripta.
+  for (const x of cripta ? [-9.4, 9.4] : [-9.4, -5, 5, 9.4]) t.h.en(x, -D + 1.1, 2.7, luz, 0.34);
+  for (const z of [-4, 4]) t.h.en(-W + 1.1, z, 2.7, '#ffa040', 0.34);
+  // Pendones viejos en la galería del fondo.
+  [[-7.4, '#8a4448'], [-4.9, '#465e8c'], [5, '#465e8c'], [7.4, '#8a4448']].forEach(([z, c], i) => R.estandarteViejo(t, -16.05, z, 90, 3.35, 1.25, 2 + (i % 2) * 0.25, c, '#c8a860'));
+  // Pilares detrás del muro norte, unos enteros y otros partidos, con cadenas de uno a otro.
+  if (t.norte) for (const s of [-1, 1]) { R.pilar(t, s * 11.4, -D - 1.1, 2.8); R.pilar(t, s * 3.6, -D - 1.1, 2.3, s > 0); R.catenaria(t, [s * 11.4, 2.75, -D - 1.1], [s * 8, 2.05, -D - 0.35], 0.35); }
+  // Cascotes al pie de los muros y del bordillo, por dentro y por fuera.
+  for (const [x, z, r] of [[-W + 0.6, -D + 3.6, 0.5], [-3.4, -D + 0.5, 0.4], [W - 0.6, -D + 2, 0.45], [-W + 0.5, D - 0.6, 0.45], [W + 0.7, 5.2, 0.7], [W + 0.8, -1.7, 0.6], [6.4, D + 0.7, 0.6], [-7.8, D + 0.7, 0.6], [W + 2.6, -3.4, 0.9]]) R.cascotes(t, x, z, r);
+  // Al este: braseros bajos, columnas caídas, estalagmitas y una jaula.
+  brasero(t, W + 2, -5.6, 0.4, 0.55, llama, luz); brasero(t, W + 2, 2.4, 0.4, 0.55, llama, luz);
+  R.columnaRota(t, W + 3.6, -4.6, 1.7, 200); R.columnaRota(t, W + 5, 3.4, 2.1); R.columnaRota(t, W + 2.7, 5.6, 0.9, 20);
+  for (const [x, z, h] of [[W + 5.6, -3.9, 1.6], [W + 6.4, 0.2, 2.6], [W + 7, 1.2, 1.7], [W + 4.6, 6.4, 1.5], [W + 7.4, -6.4, 2.6]]) o.marco(x, z).forma(new THREE.ConeGeometry(h * 0.26, h, 7), LISO, '#6a6284', [0, h / 2, 0]).roca(h * 0.3, h * 0.2, 0, h * 0.15, '#5a5272', 0.6, h);
+}
+// Jaula colgante bajada al suelo, con su inquilino.
+function jaula(t, x, z) {
+  const { o } = pon(t, x, z);
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; o.cil(0.035, 0.035, 1.5, Math.cos(a) * 0.65, 0.1, Math.sin(a) * 0.65, METAL, '#7a7488', 5); }
   o.cil(0.75, 0.75, 0.12, 0, 0, 0, METAL, '#6a6478', 14).cil(0.75, 0.15, 0.4, 0, 1.6, 0, METAL, '#6a6478', 12); esqueleto(t, 0, -0.1);
 }
@@ -541,20 +548,53 @@ const SALAS = {
     F.ventisquero(t, 7.9, 5.7, 1.4, 0.6, 0.22); F.ventisquero(t, -10, 0.6, 0.9, 0.9, 0.24);
   }],
   entrance: ['mazmorra', (t) => {
-    const { D } = t; for (const [x, w] of [[-9.6, 2.6], [-6.4, 2.6], [6.4, 2.6], [9.6, 2.6]]) { celda(t, x, -D - 2.7, w, esqueleto); t.h.en(x, -D - 1.5, 1.8, '#ffa040', 0.35); }
+    const { W, D, P } = t; for (const [x, w] of [[-9.6, 2.6], [-6.4, 2.6], [6.4, 2.6], [9.6, 2.6]]) { celda(t, x, -D - 2.7, w, esqueleto); t.h.en(x, -D - 1.5, 1.8, '#ffa040', 0.35); }
+    // La reja manda: dos guardianes de piedra (uno sin cabeza), dos braseros grandes y cadenas a los pilares.
+    R.guardian(t, -3.5, -D + 0.75, 12, 1.12); R.guardian(t, 3.5, -D + 0.75, -12, 1.12, true); R.granBrasero(t, -5, -D + 0.85, 0.75, 0.8); R.granBrasero(t, 5, -D + 0.85, 0.75, 0.8);
+    for (const s of [-1, 1]) R.catenaria(t, [s * 3.6, 2.2, -D - 1.1], [s * 2.3, 2, -D - 0.1], 0.45);
+    // Puesto de vigilancia en la esquina del fondo, y las armas de la guardia.
+    P('dungeon/table_medium_broken.gltf', -9.4, 5.6, { rot: 35, scale: 0.95 }); P('dungeon/stool.gltf', -10.6, 6.6, { rot: 20 }); P('dungeon/keyring_hanging.gltf', -W + 0.02, 5.4, { rot: 90, y: 1.5 }); P('dungeon/plate_food_A.gltf', -W + 0.6, 6.9);
+    R.armero(t, -W + 0.4, 2.3, 90); R.armero(t, 8.1, -D + 0.4, 0); armadura(t, -W + 0.6, -1.9, 90);
+    R.estandarteViejo(t, -W - 0.02, 0.6, 90, 1.85, 0.8, 1.45, '#465e8c', '#d8c890'); R.estandarteViejo(t, -W - 0.02, -5.9, 90, 1.85, 0.8, 1.3, '#465e8c', '#d8c890');
+    // Por la sala, bajito: restos de alguna pelea y losas levantadas.
+    R.armasCaidas(t, -6.6, 3.7, 20); R.armasCaidas(t, 7.3, 2.2, 200); R.losaLevantada(t, 8.6, 3.9, 25); R.losaLevantada(t, -5.6, -4.4, -18); R.cascotes(t, -9, 6.4, 0.6, 7); R.cascotes(t, 4.4, 6.3, 0.6, 7); R.cascotes(t, 9.6, 4.8, 0.6, 7); R.huesos(t, 6.6, -5, 0.4, 5, 1);
+    jaula(t, W + 3.8, -1); R.guardian(t, W + 6, -1.8, 40, 1.1, true);
   }],
   crypt: ['mazmorra', (t) => {
-    const { D, o } = t;
-    for (const x of [-9.8, -7, 7, 9.8]) { pon(t, x, -D - 2.7); o.caja(1.1, 0.5, 1.7, 0, 0, 0, SILLAR, '#847ca0').caja(1.3, 0.14, 1.9, 0, 0.5, 0, LISO, '#b4acc8'); o.caja(0.13, 0.05, 1.2, 0, 0.64, 0, LISO, '#7a7296').caja(0.6, 0.05, 0.13, 0, 0.64, -0.25, LISO, '#7a7296'); for (const s of [-1, 1]) { o.cil(0.05, 0.05, 0.3, s * 0.5, 0.64, 0.7, LISO, '#f0e8d8', 6); t.l.bola(0.06, s * 0.5, 1, 0.7, LISO, '#c8a0ff', [1, 1.6, 1]); } t.h.en(x, -D - 2.4, 1.9, '#9a70ff', 0.5); }
+    const { W, D, o } = t, V = '#b890ff';
+    // Tras el muro, hileras de sepulcros con velas y dos calaveras grandes.
+    for (const [x, c] of [[-9.8, 0], [-7, 1], [7, 0], [9.8, 1]]) { R.sarcofago(t, x, -D - 2.6, 0, 1, c === 1); R.velas(t, x + 0.8, -D - 1.5, 4, V); t.h.en(x, -D - 2.4, 1.9, '#9a70ff', 0.4); }
     for (const x of [-8.4, 8.4]) { pon(t, x, -D - 3); o.cil(0.32, 0.24, 0.8, 0, 0, 0, SILLAR, '#847ca0', 8); calavera(t, 0, 1.2, 0, 0.36, '#c8a0ff'); }
+    // La tumba del rey, presidiendo el muro del oeste.
+    R.tumbaReal(t, -W + 0.95, 0, 90); R.estandarteViejo(t, -W - 0.02, -1.55, 90, 1.85, 0.75, 1.5, '#6a4a94', '#d8b050'); R.estandarteViejo(t, -W - 0.02, 1.55, 90, 1.85, 0.75, 1.5, '#6a4a94', '#d8b050');
+    // Sarcófagos y ataúdes junto a los muros, uno con la tapa corrida.
+    R.sarcofago(t, -8, -D + 0.8, 90, 0.95, true); R.sarcofago(t, 6, -D + 0.8, 90, 0.95); R.ataudDePie(t, -5.4, -D + 0.35, 0); R.ataudDePie(t, -4.3, -D + 0.35, 0, false); R.ataudDePie(t, 8.4, -D + 0.35, 0, false); R.ataudDePie(t, -W + 0.35, 4.6, 90); R.ataudDePie(t, -W + 0.35, -5.2, 90, false);
+    for (const x of [-3.2, 3.4]) R.estandarteViejo(t, x, -D - 0.02, 0, 1.85, 0.75, 1.45, '#6a4a94', '#d8b050');
+    // Velas y huesos en grupos, también por dentro.
+    for (const [x, z, n] of [[-W + 1, 2.6, 6], [-W + 1, -2.7, 5], [-6.3, -D + 0.6, 5], [4, -D + 0.6, 4], [9.8, -D + 0.6, 6], [-5.2, 3.2, 4], [5.3, 3, 4], [-5, -3.4, 4], [5.4, -3, 4], [W - 0.6, 3.6, 5], [-7.4, D - 0.6, 4], [7.2, D - 0.6, 5]]) R.velas(t, x, z, n, V);
+    for (const [x, z, r, n, c] of [[-W + 0.8, 6.4, 0.7, 11, 4], [W - 0.9, -5.4, 0.6, 9, 3], [8.6, 4.8, 0.55, 8, 2], [-7.2, -3.4, 0.5, 6, 1], [-8.6, 5.2, 0.45, 6, 1], [6.8, 5.2, 0.4, 5, 1]]) R.huesos(t, x, z, r, n, c);
+    R.losaLevantada(t, 9.6, -3.4, 12, 1.05, '#66628a'); R.losaLevantada(t, -6.9, 4.2, -14, 1.05, '#66628a'); R.columnaRota(t, W - 0.8, -D + 2.9, 0.34, null, 0.24);
+    // Al este, más sepulcros; y niebla muy leve, casi toda por los bordes.
+    R.sarcofago(t, W + 3.6, -1, 20, 1, true); R.sarcofago(t, W + 5.6, -1.9, 8); R.velas(t, W + 2.6, 0, 5, V); R.huesos(t, W + 4.4, 1.3, 0.7, 10, 4); jaula(t, W + 7.6, -3.4);
+    for (const [x, z, w, d, f] of [[-W + 1.4, 0, 4.4, 2 * D, 0.24], [0, -D + 1.2, 2 * W, 3.4, 0.24], [W + 3.6, 0, 7, 2 * D, 0.42], [0, D + 1.6, 2 * W, 4, 0.42], [-W - 3.4, 0, 6, 2 * D, 0.42], [8.4, 4.6, 7, 5, 0.24], [-8, 4.8, 7, 5, 0.24]]) t.add(niebla(t.time, x, 0.1, z, w, d, f));
   }],
   storage: ['mazmorra', (t) => {
     const { W, D } = t;
     // El tesoro, tras las rejas.
     for (const x of [-10, 10]) { celda(t, x, -D - 2.7, 3, ({ o, l }) => { montonOro(o, 0, -0.1, 1.05, 0.75); for (const [a, c] of [[-0.4, '#ff8ab0'], [0.3, '#8ae0ff'], [0.05, '#a0ffa0']]) l.cristal(0.09, 0.24, a, 0.5, 0.35, c); }); t.h.en(x, -D - 1.6, 2.2, '#ffd050', 0.5); }
     const { o } = pon(t, -7.2, -D - 2.4); barrica(o, -0.65, 0, 0, 0.55, 1.3); barrica(o, 0.65, 0, 0, 0.55, 1.3); barrica(o, 0, 0.95, 0, 0.5, 1.2);
-    // Vagoneta con oro.
-    pon(t, W + 4, 1.4, 80); o.caja(1.5, 0.6, 0.9, 0, 0.3, 0, METAL, '#7a7488').caja(1.65, 0.1, 1.05, 0, 0.86, 0, METAL, '#9a94a8'); for (const a of [-0.45, 0.45]) for (const s of [-1, 1]) o.forma(new THREE.CylinderGeometry(0.2, 0.2, 0.1, 12), METAL, '#4a4654', [a, 0.2, s * 0.5], [Math.PI / 2, 0, 0]); for (const [a, b] of [[-0.35, 0.1], [0.3, -0.1], [0, 0.15]]) o.bola(0.34, a, 0.92, b, [0, 2], '#ffcc4a', [1, 0.7, 1]);
+    // Puntales de madera contra los muros, con faroles: esto se sostiene como puede.
+    for (const x of [-7.2, 7.2]) R.puntales(t, x, -D + 0.25, 0, 3.6); R.puntales(t, -W + 0.25, -2.2, 90, 3.4);
+    // Género ordenado: estanterías al norte y al oeste, y sacos.
+    R.estanteria(t, -6.2, -D + 0.55, 0); R.estanteria(t, 4.4, -D + 0.5, 0, 2.1); R.estanteria(t, 8.9, -D + 0.5, 0, 1.7); R.estanteria(t, -W + 0.5, -2.2, 90, 2.2); R.sacos(t, -3.7, -D + 0.75, 10, 4); R.sacos(t, -W + 0.8, -0.1, 80, 3);
+    pon(t, -10.4, -D + 0.9); barrica(t.o, -0.5, 0, 0, 0.42, 1, undefined, false); barrica(t.o, 0.45, 0, -0.1, 0.42, 1, undefined, false); barrica(t.o, 0, 0, 0.75, 0.36, 0.9);
+    // La vía muere en el muelle: vagoneta, grúa y palés.
+    R.vagoneta(t, -W + 1.5, 2.71, 0, 'barriles'); R.grua(t, -W + 0.7, 4.4, 80); R.pale(t, -W + 1, 6.7, 8); R.pale(t, -9.2, 6.8, -10, false); R.sacos(t, -8.3, 5.4, 30, 1); R.herramientas(t, -5, -D + 0.45, 0); R.herramientas(t, 10.2, -D + 0.45, 0);
+    // Por la sala, bajito: tablones partidos, cascotes y herramientas olvidadas.
+    R.tablonesRotos(t, -5, 5.3, 20); R.tablonesRotos(t, 7.4, 5.4, -30, 5); R.tablonesRotos(t, 3.4, -4.8, 70, 3); R.cascotes(t, -6.2, -4.8, 0.7, 8); R.cascotes(t, 5.2, -2.6, 0.55, 7); R.cascotes(t, 9.4, 6.3, 0.6, 7);
+    // Al este, otra vía con su tren.
+    R.vagoneta(t, W + 4, 0.2, 90, 'piedra'); R.vagoneta(t, W + 4, -2, 90, 'sacos'); R.pale(t, W + 2.6, 4, 20); R.tablonesRotos(t, W + 2.2, -3.6, 40, 5); R.puntales(t, W + 6.4, -0.6, 90, 4, 2.4);
+    { const { o: q } = pon(t, W + 4, 0); for (let z = -7.4; z < 7; z += 0.8) q.caja(1.7, 0.07, 0.3, 0, -0.02, z, TABLA, '#75564a'); for (const s of [-0.47, 0.47]) q.caja(0.1, 0.12, 14.6, s, 0.03, -0.3, METAL, '#8f89a6'); }
   }],
   kitchen: ['castillo', (t) => {
     const { W, o } = t;
