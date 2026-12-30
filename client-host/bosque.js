@@ -233,7 +233,7 @@ function humo(x, z, time) {
   return m;
 }
 // El arroyo sigue una curva que repite cada 20 (lo que hay entre salas): así enlaza con la siguiente.
-const rio = (W, z) => -W - 2.5 + Math.sin((z / ROOM_SPACING) * TAU * 2) * 0.45;
+export const rio = (W, z) => -W - 2.5 + Math.sin((z / ROOM_SPACING) * TAU * 2) * 0.45;
 function arroyo(W, z0, z1, time) {
   const pos = [], uv = [], n = 48, ancho = 0.75;
   for (let i = 0; i < n; i++) {

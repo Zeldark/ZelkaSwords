@@ -122,7 +122,7 @@ function materialNieve() {
 }
 
 // ---------- Piezas ----------
-class Obra extends Piezas {
+export class Obra extends Piezas {
   constructor() { super(materialNieve, COLS, FILAS, CELDA); }
   // Aro de `n` puntos a la altura y; `radios` permite bordes irregulares.
   aro(x, y, z, r, n, radios = null) {
@@ -158,7 +158,7 @@ function pino(o, x, z, h, rand) {
 }
 
 // Montaña de dibujo: falda de roca con el borde de nieve dentado y la cumbre blanca.
-function montana(o, x, z, r, h, rand) {
+export function montana(o, x, z, r, h, rand) {
   const n = 8, rad = Array.from({ length: n }, () => 0.75 + rand() * 0.5);
   const base = o.aro(x, -0.3, z, r, n, rad);
   const medio = o.aro(x, h * 0.55, z, r * 0.48, n, rad).map(([px, py, pz]) => [px, py + (rand() - 0.5) * h * 0.22, pz]);
@@ -200,7 +200,7 @@ function farol(o, x, z) {
 }
 
 // Cabaña de troncos con tejado nevado a dos aguas. La fachada mira a +z.
-function cabana(w, d, alto) {
+export function cabana(w, d, alto) {
   const o = new Obra(), x = w / 2, z = d / 2, p = w * 0.36, v = 0.35, pend = p / x;
   o.caja(0, 0, 0, w, alto, d, FRENTE, LADO, TRONCOS);
   o.pico([-x, alto, z], [x, alto, z], [0, alto + p, z], TRONCOS);

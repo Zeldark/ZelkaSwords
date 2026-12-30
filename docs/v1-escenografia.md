@@ -31,3 +31,14 @@ Para mirar: `npm start` y abrir `http://localhost:3000/salas.html?sala=20` (flec
 - [x] Suelos de las salas de jefe (`jefes.js`) y la Hoguera (`hoguera.js`)
 - [x] Salas de jefe rehechas (`arenas.js`): borde, puentes, foso y una construcción propia por jefe. Encima del foso, solo lo que tiene sentido que esté ahí; lo alto, al fondo
 - [ ] Limpieza sin prisa: el montaje genérico de `buildRoom` y `THEMES` en `scene.js` ya no los usa ninguna zona
+
+## Segunda capa (30-12-2026)
+
+`client-host/adornos.js` añade a las cinco zonas (todas menos el pueblo) lo que faltaba al norte, al fondo y al este:
+criptas y árboles con farolillos, casas-seta, puentes y molino, abetos con luces, iglús y trineo, celdas con esqueletos,
+el tesoro, armaduras, lámparas de araña, vidrieras, setos y fuente helada. `scene.js` llama a `adornar(t)` después de
+montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a las tres.
+
+- No gasta luces de verdad: los charcos de luz del suelo son `Halos` (mallas que suman color).
+- Al norte, lo alto (hasta 2,9) pegado al muro; al este, nada más alto que su distancia al borde.
+- Siguiente paso: repasar con Miguel cada zona, sala por sala. A `main` solo con su sí.

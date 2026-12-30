@@ -10,9 +10,9 @@ import { materialCielo } from './castillo.js';
 
 export const FOSO = 2.1;   // ancho del foso
 const CELDA = 256, COLS = 4, FILAS = 3;
-const SILLAR = [0, 0], LISO = [1, 0], TABLA = [2, 0], METAL = [3, 0];
-const TELA = [0, 1], LUNARES = [1, 1], RELOJ = [2, 1], ALTAVOZ = [3, 1];
-const MONEDAS = [0, 2], TEJA = [1, 2], VENTANA = [2, 2], LAMINAS = [3, 2];
+export const SILLAR = [0, 0], LISO = [1, 0], TABLA = [2, 0], METAL = [3, 0];
+export const TELA = [0, 1], LUNARES = [1, 1], RELOJ = [2, 1], ALTAVOZ = [3, 1];
+export const MONEDAS = [0, 2], TEJA = [1, 2], VENTANA = [2, 2], LAMINAS = [3, 2];
 
 let solido = null, luz = null, haz = null;
 export function materialArena() {
@@ -51,12 +51,12 @@ export function materialArena() {
   const map = canvasTexture(lienzo, true); map.anisotropy = 4;
   return (solido = new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.82, side: THREE.DoubleSide, shadowSide: THREE.BackSide }));
 }
-const materialLuz = () => (luz ??= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
+export const materialLuz = () => (luz ??= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 const materialHaz = () => (haz ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
 
 // ---------- Constructor: formas de color que acaban en una sola malla ----------
 const V0 = [0, 0, 0], V1 = [1, 1, 1];
-class Taller {
+export class Taller {
   constructor(material) { this.material = material; }
   pos = []; nor = []; uv = []; col = []; M = new THREE.Matrix4(); c = new THREE.Color();
   // Sitio desde el que se mide: centro (x, z) y giro en grados. La pieza mira a +z.
@@ -106,13 +106,13 @@ function brasero(t, gr, r, h, piedra, metal = '#4a4650') {
   // La luz, a medio camino entre el color del fuego y el blanco: si no, todo sale de un solo color.
   t.light(x * 0.96, h + 1.6, z * 0.96, '#' + new THREE.Color(t.L.flame[0]).lerp(new THREE.Color('#fff0dc'), 0.5).getHexString(), 11);
 }
-function barrica(o, x, y, z, r, largo, color = '#a8703f', tumbada = true) {
+export function barrica(o, x, y, z, r, largo, color = '#a8703f', tumbada = true) {
   const p = [[0, 0], [r * 0.82, 0], [r, largo * 0.35], [r, largo * 0.65], [r * 0.82, largo], [0, largo]];
   const geo = new THREE.LatheGeometry(p.map(([a, b]) => new THREE.Vector2(a, b - largo / 2)), 16), rot = tumbada ? [Math.PI / 2, 0, 0] : V0, cy = tumbada ? y + r : y + largo / 2;
   o.forma(geo, TABLA, color, [x, cy, z], rot);
   for (const k of [-0.36, -0.14, 0.14, 0.36]) { const q = k * largo; o.aro(r * (Math.abs(k) > 0.3 ? 0.9 : 1), 0.045, x, tumbada ? cy : cy + q, tumbada ? z + q : z, METAL, '#4c4a52', tumbada ? V0 : [Math.PI / 2, 0, 0]); }
 }
-function calavera(t, x, y, z, r, ojos = t.L.flame[0]) {
+export function calavera(t, x, y, z, r, ojos = t.L.flame[0]) {
   const { o, l } = t, H = '#e6dcc2';
   o.bola(r, x, y, z, LISO, H, [1, 0.92, 0.95]).caja(r * 1.05, r * 0.62, r * 0.7, x, y - r * 1.2, z + r * 0.42, LISO, H);
   for (const s of [-1, 1]) {
@@ -123,7 +123,7 @@ function calavera(t, x, y, z, r, ojos = t.L.flame[0]) {
   o.forma(new THREE.ConeGeometry(r * 0.13, r * 0.26, 3), LISO, '#1c1216', [x, y - r * 0.46, z + r * 0.96], V0, [1, 1, 0.3]);
   for (let i = -2; i <= 2; i++) o.caja(r * 0.15, r * 0.24, r * 0.08, x + i * r * 0.19, y - r * 1.12, z + r * 0.79, LISO, '#fff6dc');
 }
-function seta(o, x, z, h, r, color, giro = 0) {
+export function seta(o, x, z, h, r, color, giro = 0) {
   o.cil(r * 0.36, r * 0.24, h, x, 0, z, LAMINAS, '#e8d8b4', 12, [0, 0, giro]);
   const cx = x - Math.sin(giro) * h * 0.5;
   o.torno([[r, 0], [r * 0.97, r * 0.2], [r * 0.78, r * 0.48], [r * 0.42, r * 0.68], [0, r * 0.75]], cx, h - 0.04, z, LUNARES, color);
@@ -132,13 +132,13 @@ function seta(o, x, z, h, r, color, giro = 0) {
 function campana(o, x, y, z, r) {   // y: de dónde cuelga
   o.torno([[r, 0], [r * 0.95, r * 0.12], [r * 0.68, r * 0.5], [r * 0.56, r * 1.1], [r * 0.3, r * 1.4], [0, r * 1.45]], x, y - r * 1.5, z, METAL, '#e8b23c').bola(r * 0.2, x, y - r * 1.5, z, METAL, '#8a6420').aro(r * 0.14, r * 0.05, x, y, z, METAL, '#e8b23c');
 }
-function montonOro(o, x, z, r, h) {   // por gajos, para que las monedas de la imagen no salgan estiradas; y unas cuantas sueltas
+export function montonOro(o, x, z, r, h) {   // por gajos, para que las monedas de la imagen no salgan estiradas; y unas cuantas sueltas
   const p = [[r, 0], [r * 0.8, h * 0.3], [r * 0.46, h * 0.72], [r * 0.16, h * 0.96], [0, h]].map(([a, b]) => new THREE.Vector2(a, b)), n = r > 2 ? 8 : 5;
   for (let i = 0; i < n; i++) o.forma(new THREE.LatheGeometry(p, 3, (i / n) * TAU, TAU / n), MONEDAS, '#ffcc4a', [x, 0, z]);
   for (let i = 0; i < r * 22; i++) { const a = i * 2.4, k = 0.25 + ((i * 7) % 10) / 12, y = h * (1 - k) * (1.1 - k * 0.1); o.cil(0.13, 0.13, 0.05, x + Math.cos(a) * r * k, Math.max(0, y), z + Math.sin(a) * r * k, METAL, i % 4 ? '#ffd24a' : '#ffe89a', 9, [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6]); }
 }
 function racimo(o, x, y, z, k, color) { for (let i = 0, n = 5; n > 0; n--, i++) for (let j = 0; j < n; j++) o.bola(0.3 * k, x + (j - (n - 1) / 2) * 0.46 * k, y - i * 0.42 * k, z + ((i + j) % 2) * 0.16 * k, LISO, color); o.cil(0.06 * k, 0.06 * k, 0.5 * k, x, y + 0.2 * k, z, LISO, '#6d7a3a', 6); }
-function pino(o, x, z, h, nieve = '#dcebf5') { o.cil(0.14, 0.1, h * 0.25, x, 0, z, LISO, '#5a4030', 6); for (let i = 0; i < 3; i++) { const r = h * (0.3 - i * 0.07), y = h * (0.18 + i * 0.25); o.cil(r, 0, h * 0.38, x, y, z, TEJA, '#3f7264', 9).cil(r * 0.62, 0, h * 0.25, x, y + h * 0.145, z, LISO, nieve, 9); } }
+export function pino(o, x, z, h, nieve = '#dcebf5') { o.cil(0.14, 0.1, h * 0.25, x, 0, z, LISO, '#5a4030', 6); for (let i = 0; i < 3; i++) { const r = h * (0.3 - i * 0.07), y = h * (0.18 + i * 0.25); o.cil(r, 0, h * 0.38, x, y, z, TEJA, '#3f7264', 9).cil(r * 0.62, 0, h * 0.25, x, y + h * 0.145, z, LISO, nieve, 9); } }
 
 // ---------- Los siete jefes ----------
 // piedra: color del borde y los puentes. orilla: rocas de fuera. grande: lo del fondo. lados: a izquierda y derecha.

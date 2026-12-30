@@ -6,6 +6,7 @@ import { MAZMORRA, materialMazmorra } from './mazmorra.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { HOGUERA } from './hoguera.js';
 import { pintarJefe } from './jefes.js';
+import { adornar, muestraHalo } from './adornos.js';
 import { montarArena, muestrasArena, dadoDe, FOSO } from './arenas.js';
 import { NIEVE } from './nieve.js';
 import { BOSQUE } from './bosque.js';
@@ -449,7 +450,7 @@ export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18'
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialPueblo()),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat()),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialMazmorra()),
-  ...muestrasArena(),
+  ...muestrasArena(), muestraHalo(),
   // Lo que cada zona se invente (agua, banderas…): `muestras` en su objeto.
   ...[...new Set(Object.values(BIOMES).map((b) => b.zona))].flatMap((z) => z?.muestras?.(fxTime) ?? [])];
 let fiesta = null;
@@ -725,17 +726,19 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
     for (const x of [-X - 0.25, X + 0.25]) P(B.corner, x, -halfD - 0.25, { scale: B.cornerScale ?? 1.5 });
   }
   const guirnalda = new Guirnalda();
-  B.zona.montar({
+  const t = {
     P, add, rand, halfW, halfD, norte, tema: theme, guirnalda,
     light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
     flame: (x, y, z, s, colores) => makeFlame(room, x, y, z, s, colores),
     time: fxTime,   // reloj para materiales propios que se mueven
     agua: (r, color = '#3b8fc0', brillo = '#d8f4ff') => moatMaterial(color, brillo, -r * 0.3, r * 1.6),
-  });
+  };
+  B.zona.montar(t);
+  const adornada = adornar(t);   // segunda capa (adornos.js); el pueblo no la lleva
   if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));
   // Cosas bajas al este, para que el terreno no quede vacío.
-  for (let n = 0; n < 12; n++) {
-    P(B.outside[Math.floor(rand() * B.outside.length)], halfW + 1.3 + rand() * 5, -halfD + rand() * 2 * halfD, { rot: rand() * 360, scale: 0.9 + rand() * 0.6 });
+  for (let n = 0; n < (adornada ? 6 : 12); n++) {
+    P(B.outside[Math.floor(rand() * B.outside.length)], halfW + 1.3 + rand() * (adornada ? 1.2 : 5), -halfD + rand() * 2 * halfD, { rot: rand() * 360, scale: 0.9 + rand() * 0.6 });
   }
 }
 
