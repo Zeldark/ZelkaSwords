@@ -7,7 +7,7 @@ on:
       prueba:
         description: Qué probar
         type: choice
-        options: [todo, tele, decorado, audio, iphone]
+        options: [todo, tele, decorado, audio, iphone, webkit]
       mac:
         description: Tipo de Mac (si uno no tiene hueco, prueba otro)
         type: choice
@@ -15,6 +15,28 @@ on:
 permissions:
   contents: read
 jobs:
+  # Sin Mac: el motor de Safari en Linux. No sustituye a Safari, pero saca errores de JavaScript, estilos y sombreadores.
+  webkit:
+    if: inputs.prueba == 'webkit'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        jefes: ['', '1 2 3 4', '5 6 7', 'zonas', 'final']
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm install --no-save playwright && npx playwright install --with-deps webkit
+      - run: |
+          mkdir bin; ln -s "$PWD/scripts/safari/webkit-driver.mjs" bin/safaridriver
+          PATH="$PWD/bin:$PATH" xvfb-run -a node scripts/safari/tele.mjs ${{ matrix.jefes }}
+      - run: |
+          sudo apt-get install -y imagemagick > /dev/null
+          printf '#!/bin/sh\nshift 6; convert "$1" -resize 1100x1100 -quality 60 "$3"\n' | sudo tee /usr/local/bin/sips > /dev/null; sudo chmod +x /usr/local/bin/sips
+          sed -i 's/base64 -i/base64/' scripts/safari/capturas-al-log.sh; scripts/safari/capturas-al-log.sh
+        if: always()
   tele:
     if: contains(fromJSON('["todo", "tele", "decorado"]'), inputs.prueba)
     runs-on: ${{ inputs.mac }}
