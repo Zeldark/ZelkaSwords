@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { suelo, materialSuelo } from './suelos.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
+import { CEMENTERIO } from './cementerio.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -191,15 +192,16 @@ const BIOMES = {
   },
   // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
   graveyard: {
+    zona: CEMENTERIO,   // suelo pintado y decorado propios (cementerio.js); lo monta buildZona
     floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
     corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
-    bg: '#0b1020', sky: '#9fb2ff', ground: '#1a1a2a', hemiI: 0.85, sun: '#b8c8ff', sunI: 1.3,
-    terrain: '#35553a',   // hierba de noche
+    bg: '#0b1020', sky: '#9fb2ff', ground: '#1a1a2a', hemiI: 1.15, sun: '#c2e0e8', sunI: 1.55,
+    terrain: '#465f4a',   // hierba de noche
     outside: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'forest/Bush_1_A_Color1.gltf',
       'forest/Rock_1_A_Color1.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/gravemarker_A.gltf'],
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
     fill: 1.15,
-    grade: { shade: [0.86, 0.96, 1.2], light: [1.0, 1.02, 1.02], clouds: 0.14 },
+    grade: { shade: [0.86, 0.98, 1.16], light: [1.03, 1.02, 0.98], clouds: 0.1 },
     floorTint: '#9cc08f',   // tierra con musgo, para que no parezca baldosa gris
     clutter: ['forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf', 'halloween/bone_B.gltf',
       'halloween/candle_melted.gltf', 'halloween/pumpkin_orange_small.gltf', 'halloween/skull.gltf'],
@@ -997,31 +999,6 @@ const THEMES = {
     P('dungeon/rubble_large.gltf', -halfW + 0.9, 1, { rot: 90 });
   },
 
-  // --- Zona 2: cementerio del bosque ---
-  cemetery(P, halfW, halfD) {
-    P('halloween/grave_A.gltf', -halfW + 0.6, halfD - 3, { rot: 90 });
-    P('halloween/grave_B.gltf', -halfW + 0.6, halfD - 5.2, { rot: 90 });
-    P('halloween/gravestone.gltf', -halfW + 0.6, -1, { rot: 90 });
-    P('halloween/gravemarker_A.gltf', -halfW + 0.6, -2.6, { rot: 90 });
-    P('halloween/gravemarker_B.gltf', halfW - 6, -halfD + 0.6);
-    P('halloween/gravestone.gltf', halfW - 3.5, -halfD + 0.6);
-    P('halloween/crypt.gltf', -halfW + 1.6, -halfD + 1.6, { rot: 45 });
-    P('halloween/bench_decorated.gltf', halfW - 1.4, -halfD + 0.7);
-    P('halloween/pumpkin_orange_jackolantern.gltf', -halfW + 3.5, -halfD + 0.6);
-    P('halloween/skull_candle.gltf', -halfW + 0.6, halfD - 4.1);
-  },
-  pumpkins(P, halfW, halfD) {
-    const pumpkins = ['halloween/pumpkin_orange.gltf', 'halloween/pumpkin_orange_small.gltf',
-      'halloween/pumpkin_orange_jackolantern.gltf', 'halloween/pumpkin_yellow_jackolantern.gltf'];
-    let n = 0;
-    for (let x = -halfW + 1; x < halfW - 0.5; x += 1.3) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
-      P(pumpkins[n++ % pumpkins.length], x, -halfD + 0.7, { rot: n * 47 });
-    }
-    for (let z = -halfD + 2; z < halfD - 1; z += 1.6) P(pumpkins[n++ % pumpkins.length], -halfW + 0.7, z, { rot: n * 61 });
-    P('halloween/tree_dead_large_decorated.gltf', -halfW + 1.2, -halfD + 1.2, { scale: 1.2 });
-    P('halloween/arch.gltf', -halfW + 0.5, 0, { rot: 90 });
-  },
   tower(P, halfW, halfD, wallZ, wallX) {
     // La torre de la Maga asoma por detrás de la valla.
     P('medieval/building_tower_B_blue.gltf', wallX - 3, wallZ + 1, { scale: 7 });
@@ -1114,18 +1091,6 @@ const THEMES = {
     P('resource/Wood_Log_A.gltf', -halfW + 3.5, -halfD + 0.8, { rot: 80 });
     P('halloween/bone_A.gltf', -halfW + 1.5, halfD - 2, { rot: 30 });
     P('halloween/ribcage.gltf', halfW - 5, -halfD + 0.9, { rot: 10 });
-  },
-
-  // --- Cementerio (sala nueva) ---
-  mausoleum(P, halfW, halfD) {
-    P('halloween/crypt.gltf', -halfW + 1.8, -halfD + 1.8, { rot: 45, scale: 1.2 });
-    P('halloween/crypt.gltf', halfW - 2, -halfD + 1.6, { rot: -20 });
-    P('halloween/coffin.gltf', -halfW + 0.8, 1, { rot: 90 });
-    P('halloween/coffin_decorated.gltf', -halfW + 0.8, 3.4, { rot: 90 });
-    P('halloween/pillar.gltf', -halfW + 0.7, -1.5);
-    P('halloween/shrine_candles.gltf', -halfW + 4.5, -halfD + 0.7);
-    P('halloween/candle_triple.gltf', halfW - 4.5, -halfD + 0.6);
-    P('halloween/lantern_standing.gltf', -halfW + 0.7, halfD - 2);
   },
 
   // --- Montañas nevadas ---
