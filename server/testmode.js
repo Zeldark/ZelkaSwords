@@ -153,8 +153,12 @@ function tapAttack(p, plan) {
 // Andar hacia un sitio; si una caja estorba justo delante, la rompe en vez de quedarse empujándola.
 function walkTo(game, p, x, z) {
   const dx = x - p.x, dz = z - p.z, len = Math.hypot(dx, dz) || 1;
-  const blocked = hitsBreakable(game, p.x + (dx / len) * 0.4, p.z + (dz / len) * 0.4, PLAYER.radius);
-  return { ...IDLE, ...worldToStick(dx, dz), attack: blocked };
+  // Vale la que tenga delante o cualquiera pegada a él: contra una pared se avanza de lado y estorba la de al lado.
+  const blocked = hitsBreakable(game, p.x + (dx / len) * 0.4, p.z + (dz / len) * 0.4, PLAYER.radius) || hitsBreakable(game, p.x, p.z, PLAYER.radius + 0.15);
+  if (!blocked) return { ...IDLE, ...worldToStick(dx, dz) };
+  // Mira a la caja, no al destino: si le pilla de lado, el golpe no la alcanzaría.
+  const { o } = nearest(p, game.breakables);
+  return { ...IDLE, ...worldToStick(o.x - p.x, o.z - p.z), attack: true };
 }
 
 function decide(game, p, m) {

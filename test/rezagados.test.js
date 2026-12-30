@@ -63,3 +63,18 @@ test('un bot rompe la caja que le cierra el paso y cruza', () => {
   secs(g, 12);
   assert.equal(g.room, 1);
 });
+
+test('un bot también rompe la caja que le estorba de lado', () => {
+  const g = new Game();
+  g.options.testMode = true;
+  const bot = g.addBot();
+  // De lado en medio de la sala, y pegado al muro del norte con la caja detrás.
+  for (const [x, z, cx, cz] of [[5.42, -5.92, 4.37, -5.99], [4, -7.44, 3.56, -6.47], [3.12, -7.42, 3.03, -6.37]]) {
+    g.jumpToRoom(0);
+    Object.assign(g, { enemies: [], spawnQueue: [], zones: [], traps: [], phase: 'cleared', doorOpen: true });
+    Object.assign(bot, { x, z: g.roomZ + z });
+    g.breakables = [{ id: 9999, kind: 'barrel', x: cx, z: g.roomZ + cz }];
+    secs(g, 12);
+    assert.equal(g.room, 1);
+  }
+});
