@@ -57,9 +57,12 @@ function pintar(p, W, D, tema, acto = 0) {
   for (let i = 0; i < 26 + acto * 8; i++) { const a = p.rand() * TAU, q = 1.7 + p.rand() * 1.7; for (const s of [0, 1]) { g.beginPath(); g.ellipse(Math.cos(a) * q + s * 0.16, Math.sin(a) * q + s * 0.24, 0.07, 0.13, a, 0, TAU); g.fill(); } }
   p.sueltos(90, ['#b8763a', '#a08a3c', '#8a5a34', '#7a8a40'], 0.17);
   p.mancha(0, 0, 1.6, '30,22,22', 0.8);
-  if (acto > 3) p.sueltos(120, FIESTA, 0.12, (x, z) => Math.hypot(x - 3.6, z - 3.3) < 1.7);   // confeti de Belcebú
+  if (acto > 3) p.sueltos(1500, FIESTA, 0.24, (x, z) => Math.hypot(x - 1.2, z - 2.9) < 2.3);   // confeti de Belcebú
   if (acto > 4) for (const [x, z, r] of [[-4.6, 3.8, 0.6], [-3.8, 3.2, 0.35], [-5.3, 3.3, 0.28]]) { p.mancha(x, z, r * 1.5, '110,24,70', 0.6); }   // vino de Tragauvas
-  if (acto > 2) for (const [x, z] of [[4.4, 1.5], [3.6, 1.9]]) { g.fillStyle = 'rgba(220,234,248,0.75)'; g.beginPath(); g.ellipse(x, z, 0.24, 0.34, 0.6, 0, TAU); g.fill(); for (let i = -1; i < 3; i++) { g.beginPath(); g.arc(x - 0.3 + i * 0.13, z - 0.36 + Math.abs(i - 0.5) * 0.06, 0.07, 0, TAU); g.fill(); } }   // la huella del Yeti
+  if (acto > 2) {   // la huella gigante del Yeti, escarchada
+    const [x, z] = [0.1, 4.35]; p.mancha(x, z, 1.5, '70,104,150', 0.75); g.fillStyle = '#eaf5ff';
+    g.beginPath(); g.ellipse(x, z, 0.42, 0.58, 0.5, 0, TAU); g.fill(); for (let i = 0; i < 4; i++) { g.beginPath(); g.arc(x + 0.02 + i * 0.24, z - 0.82 + i * 0.14, 0.14, 0, TAU); g.fill(); }
+  }
 }
 // El claro no acaba en línea recta: se borra todo lo que queda fuera de una mancha irregular.
 function recortar(p) {
@@ -114,9 +117,9 @@ const RECUERDOS = [
     o.cil(0.03, 0.03, 0.2, 0.3, 0.24, 0, METAL, '#8a8894', 6).bola(0.26, 0.3, 0.68, 0, METAL, '#cdd4ea'); for (let i = 0; i < 16; i++) { const a = i * 2.4, y = 0.9 - (i / 15) * 1.6, q = Math.sqrt(Math.max(0, 1 - y * y)); l.caja(0.07, 0.07, 0.02, 0.3 + Math.cos(a) * q * 0.265, 0.65 + y * 0.26, Math.sin(a) * q * 0.265, LISO, FIESTA[i % 5], [0, -a + Math.PI / 2, 0]); }
     for (const [x, z, c] of [[0.62, 0.4, '#ff6a8a'], [-0.6, 0.45, '#6ac8ff'], [0.05, 0.55, '#ffd45a']]) o.bola(0.15, x, 0.07, z, LISO, c, [1.3, 0.45, 0.9]).tubo([[x + 0.18, 0.06, z], [x + 0.3, 0.04, z + 0.1], [x + 0.42, 0.04, z]], 0.012, LISO, '#efe6d0', 4); h.push([0.3, 0, 1, '#ff70c0', 0.22]);
   }],
-  [-4.5, 4.3, (o) => {   // Tragauvas: barrica, uvas y una copa
-    barrica(o, -0.15, 0.22, -0.1, 0.34, 0.8); racimo(o, 0.42, 0.62, 0.1, 0.3, '#8a4aa8'); o.cil(0.1, 0.1, 0.03, 0.28, 0.22, 0.42, METAL, ORO, 9).cil(0.025, 0.025, 0.2, 0.28, 0.25, 0.42, METAL, ORO, 6).torno([[0.03, 0], [0.13, 0.08], [0.14, 0.24]], 0.28, 0.44, 0.42, METAL, ORO).cil(0.12, 0.12, 0.02, 0.28, 0.62, 0.42, LISO, '#8a1a50', 9);
-    for (let i = 0; i < 7; i++) o.bola(0.075, -0.4 + i * 0.12, 0.28, 0.4 + (i % 2) * 0.1, LISO, i % 2 ? '#7a3a98' : '#a05ac0');
+  [-4.5, 4.3, (o, l, h) => {   // Tragauvas: barrica, uvas y una copa
+    barrica(o, -0.2, 0.22, -0.12, 0.38, 0.85, '#c08048'); racimo(o, 0.42, 0.72, 0.12, 0.4, '#b060d8'); o.cil(0.1, 0.1, 0.03, 0.28, 0.22, 0.42, METAL, ORO, 9).cil(0.025, 0.025, 0.2, 0.28, 0.25, 0.42, METAL, ORO, 6).torno([[0.03, 0], [0.13, 0.08], [0.14, 0.24]], 0.28, 0.44, 0.42, METAL, ORO).cil(0.12, 0.12, 0.02, 0.28, 0.62, 0.42, LISO, '#8a1a50', 9);
+    for (let i = 0; i < 7; i++) o.bola(0.075, -0.4 + i * 0.12, 0.28, 0.4 + (i % 2) * 0.1, LISO, i % 2 ? '#9a50c0' : '#c078e0'); h.push([0, 0, 1.3, '#d060ff', 0.3]);
   }],
 ];
 
@@ -200,11 +203,18 @@ async function montar(t) {
 
   // Los recuerdos, cada uno en su piedra y con su vela.
   RECUERDOS.slice(0, acto + 1).forEach(([x, z, hace]) => {
-    const luces = []; for (const q of [o, l]) q.marco(x, z, 45, 1.35);
+    const luces = []; for (const q of [o, l]) q.marco(x, z, 45, 1.65);
     o.cil(0.72, 0.64, 0.12, 0, 0, 0, LISO, '#7e766e', 9).cil(0.62, 0.58, 0.12, 0, 0.12, 0, LISO, '#968c82', 9); hace(o, l, luces);
     o.cil(0.055, 0.055, 0.16, -0.62, 0.12, 0.42, LISO, '#f4ead0', 6); l.bola(0.05, -0.62, 0.34, 0.42, LISO, '#ffd878', [1, 1.6, 1]);
-    for (const q of [o, l]) q.marco(); h.en(x, z, 1.25, '#ffb050', 0.24); for (const [a, b, r, c, f] of luces) h.en(x + (a + b) * 0.75, z + (b - a) * 0.75, r, c, f);
+    for (const q of [o, l]) q.marco(); h.en(x, z, 1.9, '#ffb860', 0.42); for (const [a, b, r, c, f] of luces) h.en(x + (a + b) * 0.75, z + (b - a) * 0.75, r, c, f);
   });
+
+  // Y algo suelto por el campamento, para que se note que ya sois de la casa.
+  o.cil(0.07, 0.07, 0.7, -4.5, -0.12, -2.05, LISO, '#f4ecd4', 6, [M / 2, 0, 0.7]); for (const k of [-1, 1]) for (const q of [-0.07, 0.07]) o.bola(0.11, -4.5 - k * 0.23 + q, 0.22, -2.05 + k * 0.27 + q, LISO, '#f4ecd4');   // un hueso del Portero junto a la tienda
+  if (acto > 0) for (const [x, z, a, r] of [[-3.75, -2.75, 0.5, 0.26], [-4.05, -2.5, 0.32, 0.17]]) seta(o, x, z, a, r, '#e0503c');   // setitas que han brotado
+  if (acto > 1) o.marco(-2.05, -2.75, 30).caja(0.62, 0.13, 0.46, 0, 0, 0, LISO, '#8a4aa8').caja(0.56, 0.12, 0.42, 0, 0.13, 0, LISO, '#4a7ac0', [0, 0.4, 0]).marco();   // libros de la Maga
+  if (acto > 2) { o.marco(4.75, 2.75, 25).caja(0.72, 0.6, 0.62, 0, 0, 0, LISO, '#86c8ee').caja(0.6, 0.05, 0.5, 0, 0.6, 0, LISO, '#e8f6ff').caja(0.34, 0.3, 0.34, 0.6, 0, 0.2, LISO, '#a4daf4', [0, 0.5, 0]).marco(); h.en(4.75, 2.75, 1.1, '#70c0ff', 0.35); }   // bloque de hielo
+  if (acto > 3) for (const [x, z, c] of [[1.5, 2.95, '#ff5a8a'], [-1.9, 3.3, '#58c0ff']]) o.bola(0.27, x, 0.16, z, LISO, c, [1.25, 0.6, 1]).cil(0.07, 0.01, 0.12, x + 0.36, 0.08, z, LISO, c, 6, [0, 0, 1.5]).tubo([[x + 0.4, 0.05, z], [x + 0.6, 0.04, z + 0.14], [x + 0.85, 0.04, z - 0.05]], 0.02, LISO, '#f4ecd8', 6);   // globos caídos
 
   // ---- La salida: lo que ya asoma de la zona siguiente. Todo a los lados del camino, que tiene que quedar libre.
   const fin = -D - largo, lados = [-1, 1];
