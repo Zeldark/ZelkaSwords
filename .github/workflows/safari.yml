@@ -8,12 +8,16 @@ on:
         description: Qué probar
         type: choice
         options: [todo, tele, decorado, audio, iphone]
+      mac:
+        description: Tipo de Mac (si uno no tiene hueco, prueba otro)
+        type: choice
+        options: [macos-15, macos-26, macos-14]
 permissions:
   contents: read
 jobs:
   tele:
     if: contains(fromJSON('["todo", "tele", "decorado"]'), inputs.prueba)
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     strategy:
       fail-fast: false
       matrix:
@@ -36,7 +40,7 @@ jobs:
         with: { name: 'tele ${{ matrix.jefes }}', path: safari-out }
   audio:
     if: contains(fromJSON('["todo", "audio"]'), inputs.prueba)
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -50,7 +54,7 @@ jobs:
         if: always()
   iphone:
     if: contains(fromJSON('["todo", "iphone"]'), inputs.prueba)
-    runs-on: macos-15
+    runs-on: ${{ inputs.mac }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
