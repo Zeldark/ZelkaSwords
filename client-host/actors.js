@@ -2,12 +2,13 @@
 // entre snapshots y elige la animación según lo que diga el servidor.
 import * as THREE from 'three';
 import { canvasTexture, LIENZO, redraw } from './lienzo.js';
-import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
+import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER, ENEMIES } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
+import { velocidadGolpe, embestida } from './golpe.js';
 
 // Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
 const iconLoader = new THREE.TextureLoader();
@@ -127,6 +128,27 @@ function makeActor(scene, key, extras, look = {}) {
 function playOnce(actor, action, now, hold = false, speed = 1) {
   const d = actor.model?.userData.play(action, { once: true, speed, fade: speed > 1 ? 0.05 : 0.15 }) ?? 0;
   actor.lockUntil = hold ? Infinity : now + d * 0.85;
+}
+
+// Golpe de un enemigo: el arma cae cuando el servidor hace el daño, con una embestida y un tajo rojo.
+function golpear(av, eb, now) {
+  const u = av.model?.userData, def = ENEMIES[eb.type] ?? {}, aviso = def.windup ?? 0;
+  if (eb.state === 'windup' && av.lastState !== 'windup') {
+    const accion = def.ranged && eb.type.startsWith('skeleton_') ? 'cast' : 'attack';   // los que disparan apuntan, no dan un hachazo
+    playOnce(av, accion, now, false, velocidadGolpe(u?.dura?.(accion) ?? 0, u?.impacto ?? 0.5, aviso));
+    av.golpe = now;
+  }
+  if (av.golpe == null) return;
+  const t = (now - av.golpe) / 1000;
+  if (eb.state !== 'windup' && av.lastState === 'windup') {
+    if (t < aviso * 0.8) av.golpe = null;   // le han cortado el golpe a medias
+    else if (!def.ranged) swingArc(av.root.position.x, av.root.position.z, eb.r, null, !!eb.boss || !!eb.big, '#ff5a3c');
+  }
+  if (av.model) {   // hacia donde mira
+    const d = av.golpe == null || def.ranged ? 0 : embestida(t, aviso);
+    av.model.position.x = d * Math.sin(av.model.rotation.y); av.model.position.z = d * Math.cos(av.model.rotation.y);
+  }
+  if (t > aviso + 0.5) av.golpe = null;
 }
 
 function ensurePlayer(scene, p) {
@@ -412,7 +434,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     if (!rise) av.bar.visible = !eb.boss && eb.hp < eb.maxHp;
     av.warn.visible = eb.state === 'windup';
     if (av.warn.visible) av.warn.material.opacity = 0.25 + 0.2 * Math.sin(now / 60);
-    if (eb.state === 'windup' && av.lastState !== 'windup') playOnce(av, 'attack', now);
+    golpear(av, eb, now);
     av.lastState = eb.state;
     statusFx(av, eb.fx, dt);
     if (now >= av.lockUntil && eb.state !== 'spawn') av.model?.userData.play(av.speed > 0.5 ? 'run' : 'idle');

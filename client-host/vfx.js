@@ -148,14 +148,14 @@ export function comboColor(combo) {
 }
 
 // Arco del espadazo delante del jugador.
-export function swingArc(x, z, r, combo, wide = false) {
+export function swingArc(x, z, r, combo, wide = false, tono = null) {   // tono: el rojo de los enemigos
   if (!scene) return;
-  const color = comboColor(combo);
+  const color = tono ? new THREE.Color(tono) : comboColor(combo);
   // El bárbaro barre mucho más ancho (y más lejos) con el hacha a dos manos.
   const half = wide ? (Math.PI * 5) / 9 : Math.PI / 3;
   const m = new THREE.Mesh(
     new THREE.RingGeometry(0.7, wide ? 2.2 : 1.7, 24, 1, -half, half * 2),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: combo ? 0.85 : 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: combo || tono ? 0.85 : 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   m.rotation.x = -Math.PI / 2;
   m.rotation.z = r - Math.PI / 2;   // el anillo empieza en +x; lo giramos hacia donde mira

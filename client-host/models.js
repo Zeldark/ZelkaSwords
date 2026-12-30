@@ -1,6 +1,7 @@
 // Carga de modelos KayKit (personajes, armas y animaciones).
 // El resto del juego solo usa loadCharacterModel(id): recibe un THREE.Group con
 // userData.mixer y userData.play(accion). Si un modelo no carga, se usa una cápsula.
+import { impacto } from './golpe.js';
 import * as THREE from 'three';
 import { canvasTexture, LIENZO, isSafari } from './lienzo.js';
 import { shareTree } from './limpiar.js';
@@ -232,6 +233,9 @@ export async function loadCharacterModel(id, opts = {}) {
       current = next;
       return clip.duration / speed;
     };
+    // Para los golpes de los enemigos: cuánto dura una acción y en qué parte cae el arma.
+    group.userData.dura = (action) => clips.get(names[action])?.duration ?? 0;
+    group.userData.impacto = impacto(def.animSet);
     group.userData.play('idle');
     return group;
   } catch (e) {
