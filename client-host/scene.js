@@ -220,8 +220,7 @@ const BIOMES = {
     gate: 'dungeon/wall_gated.gltf', corner: 'dungeon/pillar_decorated.gltf', near: 'dungeon/column.gltf', lights: 'torch',
     bg: '#1c0f14', sky: '#ffe0c0', ground: '#3a2028', hemiI: 1.1, sun: '#ffe6cc', sunI: 1.5,
     terrain: '#dfe6f0',   // patio del castillo nevado (es Nochevieja)
-    outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_A.gltf', 'holiday/present_A_red.gltf',
-      'forest/Rock_1_A_Color1.gltf', 'holiday/snowball_pile.gltf'],
+    outside: ['holiday/snowball_pile.gltf'], outsideN: 0,   // la galería del este la llena adornos.js
     floorChecker: 'dungeon/floor_wood_large_dark.gltf',   // tablero de madera clara y oscura
     clutter: ['holiday/present_A_red.gltf', 'holiday/present_B_green.gltf', 'holiday/present_B_yellow.gltf',
       'holiday/candycane_small.gltf', 'dungeon/plate_small.gltf', 'dungeon/coin_stack_small.gltf'],
@@ -721,8 +720,8 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
     p.deshilachar(oeste, p.z0, halfD, 1.3);
   }));
   if (B.zona.fuera) {   // terreno propio también al este y, en la primera sala de la zona, al sur
-    add(suelo({ x0: halfW, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); }));
-    if (k === 0 || biomeOf(k - 1).zona !== B.zona) add(suelo({ x0: oeste, z0: halfD, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
+    add(suelo({ x0: halfW - 0.1, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); }));
+    if (k === 0 || biomeOf(k - 1).zona !== B.zona) add(suelo({ x0: oeste, z0: halfD - 0.1, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
   }
   // Reja al norte entre dos pilares.
   if (hasNext) {

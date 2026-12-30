@@ -11,6 +11,7 @@ import { rio } from './bosque.js';
 import { helecho, hierbaAlta, mata, florecillas, setitas, musgosa, tocon, troncoCaido, raices, arbol, senal, rescoldo, tiendaCaida, mochila, saco, cajon, merienda, cuerdaRota } from './maleza.js';
 import * as F from './escarcha.js';
 import * as R from './ruinas.js';
+import * as K from './palacio.js';
 import { DERRUMBES, banco as niebla } from './cementerio.js';
 
 let halo = null;
@@ -276,21 +277,6 @@ function arana(t, x, y, z, r = 0.9) {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, c = Math.cos(a), s = Math.sin(a); o.tubo([[0, y + 0.45, 0], [c * r * 0.5, y + 0.3, s * r * 0.5], [c * r, y - 0.1, s * r]], 0.025, METAL, '#e8b23c', 5).cil(0.045, 0.045, 0.2, c * r, y - 0.08, s * r, LISO, '#fff4dc', 6); l.bola(0.07, c * r, y + 0.2, s * r, LISO, '#ffe08a', [1, 1.6, 1]); l.cristal(0.05, 0.16, c * r * 0.75, y - 0.18, s * r * 0.75, '#d8f0ff'); }
   t.h.en(x, z, 2.8, '#ffc860', 0.4);
 }
-// Seto recortado en su maceta, con lucecitas. forma: 0 bola, 1 cono, 2 dos bolas.
-function seto(t, x, z, forma = 0, luces = '#ffe08a') {
-  const { o, l } = pon(t, x, z), V = '#4f8f4e';
-  o.cil(0.26, 0.34, 0.4, 0, 0, 0, LISO, '#c8a050', 10).cil(0.05, 0.05, 0.3, 0, 0.35, 0, TABLA, '#6a4630', 6);
-  const bolas = [[[0.45, 0.95]], [], [[0.42, 0.85], [0.28, 1.42]]][forma];
-  for (const [r, y] of bolas) { o.bola(r, 0, y, 0, TEJA, V).bola(r * 0.7, 0, y + r * 0.42, 0, LISO, '#eef6fc', [1, 0.8, 1]); for (let i = 0; i < 9; i++) { const a = i * 2.4; l.bola(0.045, Math.cos(a) * r, y + Math.sin(i * 1.7) * r * 0.3, Math.sin(a) * r, LISO, luces); } }
-  if (forma === 1) { o.cil(0.46, 0, 1.4, 0, 0.5, 0, TEJA, V, 12).cil(0.18, 0, 0.55, 0, 1.38, 0, LISO, '#eef6fc', 10); for (let i = 0; i < 12; i++) { const u = i / 12, a = i * 1.8; l.bola(0.045, Math.cos(a) * 0.46 * (1 - u), 0.55 + u * 1.2, Math.sin(a) * 0.46 * (1 - u), LISO, luces); } }
-  t.h.en(x, z, 1.1, luces, 0.18);
-}
-function fuenteHelada(t, x, z) {
-  const { o } = pon(t, x, z), P = '#c8ccd8';
-  o.cil(1.5, 1.5, 0.35, 0, 0, 0, SILLAR, P, 18).cil(1.32, 1.32, 0.05, 0, 0.33, 0, LISO, '#a8dcf4', 18).cil(0.2, 0.16, 0.9, 0, 0.3, 0, LISO, P, 10).torno([[0.2, 0], [0.7, 0.2], [0.75, 0.32], [0, 0.26]], 0, 1.1, 0, LISO, P);
-  for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU; o.forma(new THREE.ConeGeometry(0.08, 0.4 + (i % 3) * 0.16, 5), LISO, '#d4f0ff', [Math.cos(a) * 0.7, 1.12, Math.sin(a) * 0.7], [Math.PI, 0, 0]); }
-  o.cristal(0.2, 0.7, 0, 1.6, 0, '#c4ecff');
-}
 // Torre de copas de cava sobre una mesa redonda.
 function torreCopas(t, x, z) {
   const { o, l } = pon(t, x, z);
@@ -407,13 +393,10 @@ function jaula(t, x, z) {
   o.cil(0.75, 0.75, 0.12, 0, 0, 0, METAL, '#6a6478', 14).cil(0.75, 0.15, 0.4, 0, 1.6, 0, METAL, '#6a6478', 12); esqueleto(t, 0, -0.1);
 }
 function castillo(t) {
-  const { W, D } = t;
-  for (const z of [-4.4, 4.4]) arana(t, -W - 2.5, 3.1, z);
-  // Tras el muro norte, setos dorados; al este, el jardín nevado con su fuente helada.
-  if (t.norte) [-10.6, -8, -5.2, 5.2, 8, 10.6].forEach((x, i) => seto(t, x, -D - 2.2, i % 3));
-  [[W + 1.9, -6.2, 0], [W + 2.6, -3.7, 1], [W + 2.6, 2.6, 1], [W + 1.9, 5, 0], [W + 5.4, -4.4, 2], [W + 5.8, 2.8, 2], [W + 7.4, -1, 1]].forEach(([x, z, f]) => seto(t, x, z, f, ['#ffe08a', '#ff9ac0', '#8ad8ff'][f]));
-  fuenteHelada(t, W + 4.3, -0.6);
-  for (const s of [-1, 1]) armadura(t, s * 4.3, -D + 0.6, 0, '#e0c070', '#c85a5a');
+  const { W, D } = t, [tela, cinta] = { kitchen: ['#4a6a9c', null], banquet: ['#a02c48', '#3c7c54'], newyear: ['#4a3a94', '#c8963a'] }[t.tema];
+  // Tras la reja, el portal real; y columnas por detrás del muro norte.
+  K.portal(t, -D - 0.85, tela);
+  for (const s of [-1, 1]) for (const x of t.tema === 'kitchen' ? [6.2, 11] : [6.2, 9.8, 12]) K.columna(t, s * x, -D - 1, 2.75, 0.22, cinta);
 }
 
 const ZONAS = { cementerio, bosque, nieve, mazmorra, castillo };
@@ -596,22 +579,63 @@ const SALAS = {
     R.vagoneta(t, W + 4, 0.2, 90, 'piedra'); R.vagoneta(t, W + 4, -2, 90, 'sacos'); R.pale(t, W + 2.6, 4, 20); R.tablonesRotos(t, W + 2.2, -3.6, 40, 5); R.puntales(t, W + 6.4, -0.6, 90, 4, 2.4);
     { const { o: q } = pon(t, W + 4, 0); for (let z = -7.4; z < 7; z += 0.8) q.caja(1.7, 0.07, 0.3, 0, -0.02, z, TABLA, '#75564a'); for (const s of [-0.47, 0.47]) q.caja(0.1, 0.12, 14.6, s, 0.03, -0.3, METAL, '#8f89a6'); }
   }],
+  // Zona de servicio: mucho trabajo y poco lujo.
   kitchen: ['castillo', (t) => {
-    const { W, o } = t;
+    const { W, D, o } = t;
     // Ristras de jamones y ajos en una barra, junto a la chimenea.
-    for (const z of [-6.9, 6.9]) { pon(t, -W - 3.4, z, 90); for (const s of [-1.1, 1.1]) o.cil(0.06, 0.06, 2.2, s, 0, 0, TABLA, '#6a4630', 6); o.caja(2.4, 0.1, 0.1, 0, 2.15, 0, TABLA, '#7a5238'); for (const [a, c] of [[-0.75, '#b05a40'], [-0.25, '#f0e8d8'], [0.25, '#b05a40'], [0.75, '#d8a048']]) o.bola(0.2, a, 1.72, 0, LISO, c, [0.9, 1.6, 0.8]).cil(0.015, 0.015, 0.2, a, 1.98, 0, LISO, '#e8dcc0', 4); }
+    for (const z of [-6.9]) { pon(t, -W - 3.4, z, 90); for (const s of [-1.1, 1.1]) o.cil(0.06, 0.06, 2.2, s, 0, 0, TABLA, '#6a4630', 6); o.caja(2.4, 0.1, 0.1, 0, 2.15, 0, TABLA, '#7a5238'); for (const [a, c] of [[-0.75, '#b05a40'], [-0.25, '#f0e8d8'], [0.25, '#b05a40'], [0.75, '#d8a048']]) o.bola(0.2, a, 1.72, 0, LISO, c, [0.9, 1.6, 0.8]).cil(0.015, 0.015, 0.2, a, 1.98, 0, LISO, '#e8dcc0', 4); }
+    // Al fondo: el horno de pan, mesas de preparación y despensa.
+    K.horno(t, -W - 3.6, 5.2, 90); K.mesaCocina(t, -W - 1.5, -3.4, 90, 2.5, 1); K.mesaCocina(t, -W - 1.4, 2.5, 90, 2, 3); K.barriles(t, -W - 1.4, -6.5, 60); K.sacosComida(t, -W - 1.2, 7, 60); K.cajaComida(t, -W - 1.3, 5, 90, ['#d8a050', '#c88a40'], 2); K.emblema(t, -W - 3.2, 3.15, 0, 90, 0.5, '#4a6a9c');
+    // Contra el muro norte: dos mesas con sus cazos, cajas, barriles y carritos.
+    K.mesaCocina(t, -8.3, -D + 0.6, 0, 2.8, 0); K.utensilios(t, -8.3, 1.72, -D - 0.28, 0, 2.7); K.mesaCocina(t, 7.4, -D + 0.6, 0, 2.8, 2); K.utensilios(t, 7.4, 1.72, -D - 0.28, 0, 2.7);
+    K.cajaComida(t, -10.9, -D + 0.6, 0, ['#6aa84c', '#e8c040'], 3); K.sacosComida(t, -5.7, -D + 0.65, 0); K.sacosComida(t, 5.2, -D + 0.65, 0, '#e8c070'); K.barriles(t, 10.4, -D + 0.7, 0);
+    for (const s of [-1, 1]) armadura(t, s * 3.5, -D + 0.6, 0, '#e0c070', '#4a6ab0');
+    // Junto a la balaustrada, y cosas caídas que se pisan.
+    K.carrito(t, -W + 0.7, 4.7, 90); K.sacosComida(t, -W + 0.7, -3.3, 90); K.cajaComida(t, -W + 0.6, 6.8, 90, ['#f08838', '#8ac05c'], 2); K.cajaComida(t, -W + 0.6, -5.2, 90, ['#d84838', '#f0d060'], 2);
+    K.caidos(t, -7, -4.4, 20, 0); K.caidos(t, 8.3, 3.7, 0, 1); K.caidos(t, -6.8, 4.8, 40, 2); K.caidos(t, 6.2, -4.3, 100, 1); K.caidos(t, 9.8, -2.2, 200, 0);
+    // El patio de carga: más mesas, otro horno, género y carritos.
+    K.mesaCocina(t, W + 1.8, -4.6, 90, 2.8, 0); K.mesaCocina(t, W + 1.8, 1.1, 90, 2.8, 2); K.carrito(t, W + 1.7, 4.3, 75, true); K.horno(t, W + 6, -2.4, 40, 0.95); K.barriles(t, W + 3.9, -5.8, 20); K.barriles(t, W + 2, 6.5, 70); K.cajaComida(t, W + 1.8, -1.8, 80, ['#d84838', '#8ac05c'], 2); K.cajaComida(t, W + 4.2, 1.2, 10, ['#e8c040', '#f08838'], 3); K.cajaComida(t, W + 4.4, 2.6, 30, ['#b85a90', '#8ac05c'], 2); K.sacosComida(t, W + 4, 4.6, 20); K.sacosComida(t, W + 3.7, -3.6, 60); K.carrito(t, W + 5, 6.3, 120);
+    for (const [x, z] of [[W + 3.4, -1.2], [W + 3.2, 5.6]]) K.candelabro(t, x, z, 1.5, 3, '#ffb050');
+    if (t.norte) { K.barriles(t, -8.6, -D - 1.6, 0); K.barriles(t, 8.6, -D - 1.6, 0); K.cajaComida(t, -4.6, -D - 1.5, 0, ['#6aa84c'], 4); K.cajaComida(t, 4.6, -D - 1.5, 0, ['#d84838'], 4); }
   }],
+  // Riqueza y celebración: mesas servidas por tres lados y una chimenea que preside.
   banquet: ['castillo', (t) => {
-    const { W } = t; for (const z of [-4.2, 0, 4.2]) vidriera(t, -W - 4.6, 1.1, z, 90, 1.4, 1.5);
-    cortinas(t, -W - 4.55, [-6.4, -2.1, 2.1, 6.4], '#b04458');
+    const { W, D } = t, fx = -W - 4.9, R1 = '#a02c48';
+    K.chimenea(t, fx + 0.75, 0, 90); K.retrato(t, fx + 0.24, 2.5, 0, 90, 1.6, 1.15, 2);
+    for (const s of [-1, 1]) { K.columna(t, fx + 0.65, s * 2.45, 3.7, 0.24, '#3c7c54'); K.retrato(t, fx + 0.24, 1.25, s * 3.6, 90, 1.05, 1.45, s > 0 ? 1 : 0); vidriera(t, fx + 0.3, 1.1, s * 5.3, 90, 1.3, 1.6); K.estandarte(t, fx + 0.3, s * 6.9, 90, 3.6, 1, 2.6, R1); K.candelabro(t, fx + 1.5, s * 2.9, 2, 5); arana(t, -W - 2.4, 3.2, s * 4.4, 1.15); }
+    K.mesaReal(t, -W - 1.55, 0.6, 90, 11, 1, { ancho: 1 }); K.trono(t, -W - 1.6, -6.6, 0, 1.15);
+    // Contra el muro norte, una mesa a cada lado, con guardias dorados junto a la reja y la galería de invitados encima.
+    for (const s of [-1, 1]) { K.mesaReal(t, s * 8.2, -D + 0.85, 0, 5.4, 1, { desde: s > 0 ? 2 : 0 }); K.estatua(t, s * 3.6, -D + 0.6, 0, 2, 0.92); K.balcon(t, s * 8, 1.95, -D - 1.45, 0, 3, R1, 4); K.acebo(t, [s * 2.6, 1.9, -D - 0.2], [s * 7.2, 1.9, -D - 0.2], 0.22); K.acebo(t, [s * 7.2, 1.9, -D - 0.2], [s * 12, 1.9, -D - 0.2], 0.22); for (const x of [5.1, 11.4]) K.aplique(t, s * x, 1.05, -D - 0.24, 0); }
+    // Junto a la balaustrada: candelabros y jarrones.
+    for (const z of [-6.9, -2.3, 2.3, 6.9]) K.candelabro(t, -W + 0.5, z, 1.55); for (const z of [-4.6, 0, 4.6]) K.jarron(t, -W + 0.5, z, '#8a3048', '#ffe0a0', 0, 1.1);
+    // La galería del este, con la mesa más larga de todas.
+    K.mesaReal(t, W + 2.4, 0, 90, 13, 2, { ancho: 1, desde: 3 });
+    for (const z of [-7, -2.4, 2.4, 7]) K.columna(t, W + 4.7, z, 3.2, 0.26, '#3c7c54'); for (const [a, b] of [[-7, -2.4], [-2.4, 2.4], [2.4, 7]]) K.acebo(t, [W + 4.7, 2.8, a], [W + 4.7, 2.8, b], 0.4);
+    K.estatua(t, W + 5, -4.7, 20, 1); K.estatua(t, W + 5, 4.7, 20, 1); K.trono(t, W + 5.4, 0, 60, 1.1); K.naranjo(t, W + 1.2, 7.4, 1.4); K.naranjo(t, W + 1.2, -7.4, 1.4); for (const z of [-3.6, 3.6]) K.candelabro(t, W + 4.2, z, 1.9);
   }],
+  // El gran final: medianoche, música y el Gran Reloj.
   newyear: ['castillo', (t) => {
-    const { W, D } = t; vidriera(t, -W - 4.6, 1.1, 2.5, 90, 1.4, 1.5); vidriera(t, -W - 4.6, 1.1, 7, 90, 1.2, 1.5);
-    cortinas(t, -W - 4.55, [1.2, 3.8], '#5a4a98'); torreCopas(t, -W - 1.4, -6.2); torreCopas(t, -W - 1.4, 0.8);
-    for (const x of [-10.8, 11]) seto(t, x, -D - 1.7, 2);
+    const { W, D } = t, fx = -W - 4.9, M = '#4a3a94';
+    K.cortinaje(t, fx + 0.35, 2.4, 90, 5, 4.1, 0.2, M); K.granReloj(t, fx + 1, 2.4, 90); for (const z of [-7.3, -1.7]) K.cortinaje(t, fx + 0.35, z, 90, 1.3, 3.6, 0.4, M);
+    for (const z of [-0.35, 5.1]) K.estatua(t, fx + 2.5, z, 80, 1, 0.95); arana(t, -W - 2.4, 3.3, -4.4, 1.25);
+    // La orquesta, delante del órgano, y su director.
+    [[-6.6, 1], [-5.4, 0], [-4.2, 2], [-3, 0], [-1.8, 1]].forEach(([z, i], n) => K.musico(t, fx + 2.45, z, 90 - (n - 2) * 8, i, 0.4, n % 2 ? '#6a2c50' : '#34305c')); K.musico(t, -W - 1.1, -4.2, 270, 3, 0, '#8a2c44'); torreCopas(t, -W - 1.3, -7);
+    // Muro norte: columnas, cortinajes, mesitas de gala, estatuas con reloj y palcos con invitados.
+    for (const s of [-1, 1]) {
+      K.estatua(t, s * 3.5, -D + 0.6, 0, 0, 0.95); for (const x of [6.7, 9.9]) K.columna(t, s * x, -D + 0.35, 2.35, 0.19, '#c8963a'); for (const x of [5.2, 8.3, 11.2]) K.cortinaje(t, s * x, -D - 0.24, 0, 1.35, 1.6, 0.1, M);
+      [5.2, 8.3, 11.2].forEach((x, i) => K.mesita(t, s * x, -D + 0.7, (i + (s > 0)) % 3, i === 1 ? '#a02c48' : M)); K.balcon(t, s * 8.2, 1.95, -D - 1.45, 0, 3, M, 4); K.acebo(t, [s * 6.7, 2, -D - 0.1], [s * 9.9, 2, -D - 0.1], 0.2, '#e8b84c');
+    }
+    for (const z of [-6.9, -3.5, 3.5, 6.9]) K.candelabro(t, -W + 0.5, z, 1.7); for (const z of [-1.4, 1.4]) K.jarron(t, -W + 0.5, z, '#4a3a94', '#e0c0ff', 0, 1.1);
+    // La esfera del suelo reluce: cerco de luz dorada, corazón azul y el segundero, que corre.
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU, x = Math.cos(a) * 5.15, z = Math.sin(a) * 5.15; t.h.en(x, z, 1.4, '#ffb840', 0.13); pon(t, x, z).l.cristal(0.1, 0.09, 0, 0.04, 0, '#ffe9a0'); }
+    t.h.en(0, 0, 4.4, '#7a78ff', 0.2); for (const x of [-1, 1]) for (const z of [-1, 1]) t.h.en(x * (W - 2.7), z * (D - 2.3), 2.4, '#8a60ff', 0.24);
+    movil(t, 0, 0.05, 0, (a) => a.caja(0.05, 0.012, 3.9, 0, 0, -1.6, LISO, '#ffe9a0').cil(0.16, 0.16, 0.02, 0, 0, 0, LISO, '#ffe9a0', 14).cristal(0.12, 0.05, 0, 0.01, -3.5, '#ffffff'), (m, s) => { m.rotation.y = -Math.floor(s) * (TAU / 60) - Math.min(1, (s % 1) * 6) * (TAU / 60); }, true);
+    // Al este, el rincón del concierto: piano, arpa y chelo en su tarima, y mesas de cava.
+    K.tarima(t, W + 3.7, -0.6, 90, 6.4, 4.4, M); K.piano(t, W + 3.7, -1.6, 35, 0.32); K.arpa(t, W + 4.4, 1.7, 40, 0.32, 1.05); K.musico(t, W + 2.6, 1.2, 60, 1, 0.32, '#6a2c50'); K.musico(t, W + 5, -3, 40, 0, 0.32);
+    K.mesita(t, W + 1.8, 4.6, 2); torreCopas(t, W + 3.8, 4.6); K.mesita(t, W + 1.8, 6.8, 0, '#a02c48'); K.mesita(t, W + 1.8, -5.4, 1, '#a02c48'); K.mesita(t, W + 3.6, -6.6, 0);
+    for (const z of [-4.2, 3.1]) K.candelabro(t, W + 1.1, z, 1.1, 5); for (const z of [-7, 7]) K.columna(t, W + 6.6, z, 3.4, 0.28, '#c8963a'); K.estatua(t, W + 6.8, 3, 50, 0, 1.15); K.estatua(t, W + 7, -4.6, 50, 0, 1.15);
   }],
 };
-function cortinas(t, x, zs, color) { for (const z of zs) { const { o } = pon(t, x, z, 90); o.caja(0.7, 2.6, 0.14, 0, 0.5, 0.05, TELA, color).caja(0.8, 0.12, 0.2, 0, 1.5, 0.05, METAL, '#f0c040').caja(1, 0.16, 0.22, 0, 3.05, 0.05, METAL, '#f0c040'); } }
 function postes(t, puntos, y = 2.4) {
   puntos.forEach(([x, z], i) => { pon(t, x, z).o.cil(0.07, 0.05, y, 0, 0, 0, TABLA, '#7a5238', 6); if (i) t.guirnalda.cuerda([puntos[i - 1][0], y, puntos[i - 1][1]], [x, y, z], 0.45); });
 }

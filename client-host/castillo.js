@@ -249,7 +249,7 @@ function montar(t) {
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(2 * D + 4, 8), materialCielo(t.time));
   sky.position.set(fondoX - 0.7, 4, 0); sky.rotation.y = Math.PI / 2; sky.userData.noMerge = true;
   add(sky);
-  add(muro(-D - 0.4, D + 0.4, 0, 3.4, col, 90, fondoX, 0));
+  add(muro(-D - 0.4, D + 0.4, 0, { kitchen: 3.4, banquet: 3.9, newyear: 4.4 }[tema], col, 90, fondoX, 0));   // cada sala, más alta que la anterior
   add(muro(fondoX + 0.2, -puerta - 0.55, zn, 1.9, col));
   add(muro(puerta + 0.55, W + 0.3, zn, 1.9, col));
   // Borde de la sala: balaustrada baja al oeste; bordillo al sur y al este.
@@ -261,15 +261,12 @@ function montar(t) {
   for (const s of [-1, 1]) add(bordillo(s < 0 ? -W - 0.3 : puerta + 0.3, D + 0.22, s < 0 ? -puerta - 0.3 : W + 0.3, D + 0.22, 0.18));
   add(bordillo(W + 0.22, -D - 0.2, W + 0.22, D + 0.2, 0.18));
 
-  // Estandartes en las pilastras del fondo y antorchas en el muro norte.
-  const color = { kitchen: 'yellow', banquet: 'red', newyear: 'white' }[tema];
-  const n = Math.round((2 * D + 0.8) / 2.2), l = (2 * D + 0.8) / n;
-  for (let i = 1; i < n; i += 2) P(`dungeon/banner_patternA_${color}.gltf`, fondoX + 0.02, -D - 0.4 + i * l, { rot: 90, y: 1.0, scale: 1.1 });
-  for (const x of [-W + 3.2, -5.4, 5.4, W - 3.2]) P('dungeon/torch_mounted.gltf', x, zn + 0.18, { y: 0.95 });
+  if (tema === 'kitchen') for (const x of [-W + 3.2, -5.4, 5.4, W - 3.2]) P('dungeon/torch_mounted.gltf', x, zn + 0.18, { y: 0.95 });
   for (const x of [-W + 3.6, W - 3.6]) light(x, 1.6, -D + 0.5, '#ffb45c', 8);
   light(-W - 0.2, 2.2, D - 3, '#7f9cff', 6);   // claro de luna de los ventanales
 
-  // Guirnaldas por lo alto del muro norte y del fondo.
+  // Banderines solo en las cocinas: los salones llevan guirnaldas de acebo y oro (palacio.js).
+  if (tema !== 'kitchen') { PIEZAS[tema](t, fondoX); return; }
   const g = t.guirnalda;
   const xs = [-W - 0.3, -W + 4.7, -puerta - 0.55];
   for (const lista of [xs, xs.map((x) => -x).reverse()]) for (let i = 1; i < lista.length; i++) g.cuerda([lista[i - 1], 2.08, zn + 0.3], [lista[i], 2.08, zn + 0.3], 0.45);
@@ -297,69 +294,30 @@ const PIEZAS = {
     for (const [z, s] of [[-1.05, 0.7], [0, 0.55], [1.05, 0.75]]) flame(fx + 1.2, 0.2, z, s);
     flame(fx + 2, 0.15, 0.3, 0.4);
     light(fx + 2.4, 1.4, 0, '#ff8a30', 13);
-    // Estantes con cazuelas de cobre a los lados.
-    for (const z of [-5.2, 5.2]) {
+    // Estante con cazuelas de cobre; al otro lado, el horno de pan (adornos.js).
+    for (const z of [-5.2]) {
       const e = new Obra();
       for (const y of [0.75, 1.55]) bloque(e, 0, y, 0, 3.4, 0.1, 0.7, MADERA, BAJO);
       for (const x of [-1.7, 1.7]) bloque(e, x, 0, 0, 0.14, 1.9, 0.7, MADERA, FINO);
       add(e.malla(fx + 0.55, z, 90));
       for (const y of [0.85, 1.65]) for (const [i, dz] of [-1.05, 0, 1.05].entries()) add(torno(CAZUELA, (i + (y > 1)) % 2 ? COBRE : HIERRO, fx + 0.6, y, z + dz));
     }
-    P('restaurant/kitchencounter_straight_decorated.gltf', -W - 1.8, -3.4, { rot: 90 });
-    P('restaurant/stove_multi_decorated.gltf', -W - 1.8, 3.4, { rot: 90 });
-    P('dungeon/barrel_large.gltf', -W - 2, 6.6);
-    P('dungeon/keg_decorated.gltf', -W - 2, -6.8, { rot: 90 });
-    P('restaurant/kitchencounter_straight_decorated.gltf', -W + 2.2, -D + 0.55, { scale: 0.9 });
-    P('restaurant/kitchencounter_sink_backsplash.gltf', W - 4.4, -D + 0.55, { scale: 0.9 });
     P('restaurant/crate_tomatoes.gltf', -W + 0.65, -1, { rot: 90 });
     P('restaurant/crate_cheese.gltf', -W + 0.65, 0.4, { rot: 90 });
     P('restaurant/crate_ham.gltf', -W + 0.65, 1.8, { rot: 90 });
-    P('restaurant/stew_pot.gltf', -W + 0.7, D - 2.4);
-    P('dungeon/barrel_small_stack.gltf', W - 1.1, -D + 0.6);
   },
+  // Todo lo del banquete se monta en adornos.js con las piezas de palacio.js; aquí, solo sus luces.
   banquet(t, fx) {
-    const { P, add, light, flame, halfW: W, halfD: D } = t;
-    // Mesa larguísima llena de comida.
-    const x = -W - 2.6, comida = ['restaurant/food_dinner.gltf', 'dungeon/plate_food_A.gltf', 'restaurant/food_burger.gltf', 'dungeon/plate_food_B.gltf'];
-    for (let i = 0; i < 4; i++) {
-      const z = -3.6 + i * 2.4;
-      P('dungeon/table_long_tablecloth_decorated_A.gltf', x, z, { scale: 1.2 });
-      P(comida[i], x + 0.15, z - 0.55, { y: 0.6, scale: 0.7 });
-      P(comida[(i + 2) % 4], x - 0.15, z + 0.55, { y: 0.6, scale: 0.7 });
-      for (const lado of [-1, 1]) P('dungeon/chair.gltf', x + lado * 1.05, z, { rot: lado * -90 });
-    }
-    // Arco de piedra delante de la mesa: dos pilares y dovelas en medio punto rebajado.
-    const o = new Obra();
-    for (const s of [-1, 1]) {
-      bloque(o, s * 5.3, 0, 0, 0.6, 2.3, 0.6, SILLAR);
-      bloque(o, s * 5.3, 2.3, 0, 0.8, 0.14, 0.8, ORO, BAJO);
-    }
-    for (let i = 0; i <= 20; i++) {
-      const a = (i / 20) * Math.PI;
-      bloque(o, Math.cos(a) * 5.3, 2.35 + Math.sin(a) * 1.25, 0, 0.62, 0.34, 0.45, i % 4 === 2 ? ORO : SILLAR, [0, 0, 0.6, 0.4]);
-    }
-    add(o.malla(-W - 1, 0, 90));
-    for (const z of [-6.6, 6.6]) {
-      add(torno([[0, 0], [0.35, 0], [0.12, 0.2], [0.1, 0.8], [0.45, 1.05], [0.4, 1.12], [0, 1.05]], ORO, fx + 1, 0, z));
-      flame(fx + 1, 1.15, z, 0.45);
-      light(fx + 1.5, 1.8, z, '#ffc060', 7);
-    }
-    light(x, 2.2, 0, '#ffd090', 8);
-    P('furniture/couch_pillows.gltf', -W + 3.2, -D + 0.75);
-    P('furniture/armchair_pillows.gltf', -W + 0.9, -D + 0.9, { rot: 45 });
-    P('furniture/lamp_standing.gltf', -W + 5, -D + 0.55);
-    P('furniture/shelf_B_large_decorated.gltf', W - 4, -D + 0.45);
-    P('restaurant/table_round_A_decorated.gltf', W - 1.2, -D + 0.9, { scale: 0.8 });
-    P('dungeon/candle_triple.gltf', -W + 0.5, -2.5);
-    P('dungeon/candle_triple.gltf', -W + 0.5, 2.5);
+    t.light(fx + 2.6, 1.7, 0, '#ff9a48', 6);
+    for (const z of [-5.4, 5.4]) t.light(fx + 2.6, 2.4, z, '#ffd088', 6);
   },
   newyear(t, fx) {
     const { P, add, light, halfW: W, halfD: D } = t;
     // Escenario con el órgano y el gran reloj.
     const o = new Obra();
-    o.caja(0, 0, 0, 10, 0.4, 2.8, TELA, TELA, MADERA);
-    bloque(o, 0, 0.36, 1.4, 10.1, 0.08, 0.12, ORO, BAJO);
-    add(o.malla(fx + 1.6, -2, 90));
+    o.caja(0, 0, 0, 7.4, 0.4, 2.8, TELA, TELA, MADERA);
+    bloque(o, 0, 0.36, 1.4, 7.5, 0.08, 0.12, ORO, BAJO);
+    add(o.malla(fx + 1.6, -4, 90));
     const org = new Obra();
     bloque(org, 0, 0.4, 0, 3.8, 0.9, 0.9, MADERA);
     bloque(org, 0, 1.0, 0.5, 2.6, 0.12, 0.35, ORO, BAJO);
@@ -368,26 +326,13 @@ const PIEZAS = {
       org.caja(x, 1.3, -0.15, 0.24, h, 0.24, TUBOS, TUBOS, ORO);
     }
     add(org.malla(fx + 0.85, -4.6, 90));
-    const reloj = new Obra();
-    bloque(reloj, 0, 0.4, 0, 0.7, 1.7, 0.4, MADERA);
-    bloque(reloj, 0, 2.0, 0, 2.1, 2.1, 0.3, MADERA);
-    reloj.cara([-1, 2.05, 0.16], [1, 2.05, 0.16], [1, 4.05, 0.16], [-1, 4.05, 0.16], RELOJ);
-    bloque(reloj, 0, 4.1, 0, 2.4, 0.16, 0.5, ORO, BAJO);
-    add(reloj.malla(fx + 0.55, -0.3, 90));
     // Árbol gigante con regalos.
-    P('holiday/christmas_tree_decorated.gltf', -W - 2.6, 5, { scale: 1.8 });
+    P('holiday/christmas_tree_decorated.gltf', -W - 2.9, 6.5, { scale: 1.5 });
     const regalos = ['present_A_red', 'present_B_green', 'present_C_white', 'present_D_yellow', 'present_E_blue'];
-    [[-1.2, 3.6], [-0.9, 4.9], [-1.3, 6.4], [-2.8, 7], [-2.2, 3.1]].forEach(([dx, z], i) =>
+    [[-1.5, 5.6], [-0.9, 6.3], [-1.3, 7.2], [-2.4, 7.7], [-2, 7.5]].forEach(([dx, z], i) =>
       P(`holiday/${regalos[i]}.gltf`, -W + dx, z, { rot: i * 37, scale: 1.2 }));
-    light(fx + 2.6, 2.4, -2.6, '#ffd070', 10);
-    light(-W - 1.4, 2.4, 5, '#8affc0', 7);
-    P('holiday/lantern_decorated.gltf', -W + 0.6, -D + 1.6);
-    P('holiday/lantern_decorated.gltf', -W + 0.6, D - 1.6);
-    P('holiday/present_sphere_A_red.gltf', -W + 2, -D + 0.6);
-    P('holiday/bell_decorated.gltf', -W + 3.4, -D + 0.6);
-    P('holiday/present_A_red.gltf', W - 3, -D + 0.6, { rot: 20 });
-    P('holiday/present_B_green.gltf', W - 0.8, -D + 0.8, { rot: -15 });
-    P('holiday/gingerbread_house_decorated.gltf', -W + 0.65, 0, { rot: 90 });
+    light(fx + 2.6, 2.6, -4.4, '#ffd070', 11);
+    light(fx + 3.2, 3, 2.4, '#a08cff', 14);   // la luz de medianoche del Gran Reloj
   },
 };
 
@@ -399,6 +344,23 @@ function dentro(p, W, D, fn) {
   for (const c of [p.g, p.h]) { c.save(); c.beginPath(); c.rect(-W, -D, 2 * W, 2 * D); c.clip(); }
   fn();
   p.g.restore(); p.h.restore();
+}
+
+// Esfera de reloj pintada en el suelo, de radio r, con las doce arriba en la pantalla.
+function esferaPintada(p, r, tinta, oro) {
+  const { g } = p;
+  g.strokeStyle = oro; g.lineWidth = 0.07; for (const k of [1, 0.62]) { g.beginPath(); g.arc(0, 0, r * k, 0, TAU); g.stroke(); }
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU - (3 * TAU) / 8; relleno(g, i % 3 ? oro : tinta, (c) => rombo(c, Math.cos(a) * r * 0.81, Math.sin(a) * r * 0.81, i % 3 ? 0.09 : 0.17)); }
+  for (const [h, l, w] of [[11.9, 0.42, 0.1], [11.2, 0.58, 0.07]]) { g.save(); g.rotate(-TAU / 8 + (h / 12) * TAU); relleno(g, tinta, (c) => { c.moveTo(-w, 0.15); c.lineTo(0, -r * l); c.lineTo(w, 0.15); }); g.restore(); }
+  relleno(g, oro, (c) => c.arc(0, 0, 0.13, 0, TAU));
+}
+// Alfombra con cenefa dorada y flecos, de esquina (x, z).
+function alfombra(p, x, z, w, d, color, borde) {
+  const { g } = p; p.mancha(x + w / 2, z + d, w * 0.4, '30,14,20', 0.25);
+  p.fondo(x, z, w, d, borde); g.fillStyle = color; g.fillRect(x + 0.32, z + 0.32, w - 0.64, d - 0.64);
+  g.strokeStyle = '#c89a48'; for (const [m, q] of [[0.07, 0.06], [0.3, 0.05], [0.5, 0.025]]) { g.lineWidth = q; g.strokeRect(x + m, z + m, w - 2 * m, d - 2 * m); }
+  for (let i = 0; i < w / 0.5; i++) for (const v of [z + 0.185, z + d - 0.185]) relleno(g, '#b48a40', (c) => rombo(c, x + 0.25 + i * 0.5, v, 0.08));
+  for (let i = 0; i < d / 0.5; i++) for (const v of [x + 0.185, x + w - 0.185]) relleno(g, '#b48a40', (c) => rombo(c, v, z + 0.25 + i * 0.5, 0.08));
 }
 
 const SUELOS = {
@@ -422,6 +384,14 @@ const SUELOS = {
         g.restore();
       }
     }
+    // Franja de trabajo de barro cocido junto a los muros, y el escudo de la casa en medio.
+    const barro = ['#a86a4c', '#9c6046', '#b47656', '#925a42'];
+    p.fondo(-W, -D, 2 * W, 1.9, '#4a342c'); p.hiladas(-W, -D, 2 * W, 1.9, barro, { alto: 0.475, largo: 0.95, junta: 0.04 });
+    p.fondo(-W, -D + 1.9, 1.9, 2 * D - 1.9, '#4a342c'); p.hiladas(-W, -D + 1.9, 1.9, 2 * D - 1.9, barro, { alto: 0.475, largo: 0.95, junta: 0.04 });
+    g.fillStyle = '#c89a48'; g.fillRect(-W + 1.9, -D + 1.88, 2 * W - 1.9, 0.08); g.fillRect(-W + 1.88, -D + 1.9, 0.08, 2 * D - 1.9);
+    p.piedra((c, m) => c.arc(0, 0, 2.5 - m, 0, TAU), '#6a4a3c'); p.piedra((c, m) => c.arc(0, 0, 2.2 - m, 0, TAU), '#d0c2a2');
+    esferaPintada(p, 1.95, '#7a5236', '#b8863c');
+    for (let i = 0; i < 26; i++) { const x = -W + 2 + Math.floor(p.rand() * 21), z = -D + 2 + Math.floor(p.rand() * 13); if (Math.hypot(x, z) > 3.4) p.mancha(x + 0.5, z + 0.5, 0.8, p.pick(['60,40,30', '255,244,220']), 0.22); }
     for (const [x, z] of [[-9, -5], [6.5, -5.5], [-5, 4.8], [9, 2.5], [2, 6]]) {   // harina derramada
       for (let i = 0; i < 5; i++) p.mancha(x + p.rand() * 1.6 - 0.8, z + p.rand() * 1.2 - 0.6, 0.5 + p.rand() * 0.5, '240,234,220', 0.34);
       for (let i = 0; i < 60; i++) {
@@ -460,11 +430,15 @@ const SUELOS = {
       for (let z = -D + 0.3; z < D; z += 0.6) relleno(g, '#9a783a', (c) => rombo(c, s * (X - 0.31), z, 0.15));
       for (let z = -D + 0.1; z < D; z += 0.14) { g.fillStyle = '#b09458'; g.fillRect(s < 0 ? -X - 0.14 : X, z, 0.14, 0.05); }
     }
-    for (let z = -D + 2; z < D; z += 4) {   // medallones apagados
+    for (const z of [-D + 2, D - 2]) {   // medallones apagados
       g.strokeStyle = 'rgba(176,138,66,0.45)'; g.lineWidth = 0.07;
       for (const r of [1.3, 0.85]) { g.beginPath(); rombo(g, 0, z, r); g.stroke(); }
       relleno(g, 'rgba(176,138,66,0.35)', (c) => c.arc(0, z, 0.22, 0, TAU));
     }
+    // Alfombras nobles bajo las mesas y a los lados, y la esfera del Gran Reloj en medio del pasillo.
+    for (const s of [-1, 1]) { alfombra(p, s * 8.1 - 3.6, -D + 0.05, 7.2, 2.3, '#5c2438', '#3a1826'); alfombra(p, s * 7.3 - 2.6, -2.6, 5.2, 6.4, '#2c3a5c', '#1f2844'); g.save(); g.translate(s * 7.3, 0.6); g.strokeStyle = 'rgba(208,164,84,0.6)'; g.lineWidth = 0.06; for (const q of [1.7, 1.2, 0.5]) { g.beginPath(); rombo(g, 0, 0, q); g.stroke(); } for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; relleno(g, 'rgba(208,164,84,0.5)', (c) => rombo(c, Math.cos(a) * 1.05, Math.sin(a) * 1.05, 0.15)); } g.restore(); }
+    p.piedra((c, m) => c.arc(0, 0, 2.15 - m, 0, TAU), '#8a6a34'); p.piedra((c, m) => c.arc(0, 0, 2 - m, 0, TAU), '#5c2438'); esferaPintada(p, 1.8, '#e0c890', '#c89a48');
+    p.sueltos(160, ['#c8a04a', '#d8b060', '#a84a60', '#e8e0cc'], 0.09, (x, z) => Math.abs(x) > 2.6 && Math.hypot(x / W, z / D) > 0.55);
   },
   // Baile: mármol pulido, un gran reloj en el centro (casi las doce) y confeti.
   newyear(p, W, D) {
@@ -484,10 +458,17 @@ const SUELOS = {
       }
     });
     const anillo = (r, color, ancho) => { g.strokeStyle = color; g.lineWidth = ancho; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); };
-    p.piedra((c, m) => c.arc(0, 0, 5.4 - m, 0, TAU), '#4a4058');
-    p.piedra((c, m) => c.arc(0, 0, 4.9 - m, 0, TAU), '#a9a196');
-    p.piedra((c, m) => c.arc(0, 0, 3.6 - m, 0, TAU), '#8f8894');
-    anillo(5.15, '#b8954c', 0.16); anillo(4.85, '#b8954c', 0.07); anillo(3.62, '#b8954c', 0.09);
+    // Marco de mármol negro y oro en toda la sala, y rosetas en las esquinas.
+    for (const [m, w, c] of [[0.35, 0.5, '#3a3454'], [0.12, 0.09, '#c89a48'], [0.62, 0.06, '#c89a48']]) { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(-W + m, -D + m, 2 * (W - m), 2 * (D - m)); }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { g.save(); g.translate(sx * (W - 2.7), sz * (D - 2.3)); relleno(g, '#3a3464', (c) => c.arc(0, 0, 1.15, 0, TAU)); for (let i = 0; i < 16; i++) { const a = (i / 16) * TAU, k = i % 2 ? 0.7 : 1.05; relleno(g, i % 2 ? '#8a78c0' : '#c89a48', (c) => { c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.17) * k * 0.55, Math.sin(a - 0.17) * k * 0.55); c.lineTo(Math.cos(a) * k, Math.sin(a) * k); c.lineTo(Math.cos(a + 0.17) * k * 0.55, Math.sin(a + 0.17) * k * 0.55); }); } g.strokeStyle = '#c89a48'; g.lineWidth = 0.08; g.beginPath(); g.arc(0, 0, 1.15, 0, TAU); g.stroke(); g.restore(); }
+    // Rayos dorados que salen del reloj, y la esfera: cielo de medianoche con estrellas.
+    for (let i = 0; i < 24; i++) { const a = ((i + 0.5) / 24) * TAU, k = i % 2 ? 6.1 : 6.9; relleno(g, i % 2 ? 'rgba(200,154,72,0.75)' : 'rgba(92,80,150,0.7)', (c) => { c.moveTo(Math.cos(a - 0.09) * 5.3, Math.sin(a - 0.09) * 5.3); c.lineTo(Math.cos(a) * k, Math.sin(a) * k); c.lineTo(Math.cos(a + 0.09) * 5.3, Math.sin(a + 0.09) * 5.3); }); }
+    p.piedra((c, m) => c.arc(0, 0, 5.4 - m, 0, TAU), '#2e2850');
+    p.piedra((c, m) => c.arc(0, 0, 4.9 - m, 0, TAU), '#d8cdb8');
+    p.piedra((c, m) => c.arc(0, 0, 3.6 - m, 0, TAU), '#34407c');
+    p.mancha(0, 0, 3.4, '96,84,190', 0.5); p.mancha(1.2, -1, 2, '150,110,220', 0.3);
+    for (let i = 0; i < 90; i++) { const a = p.rand() * TAU, k = Math.sqrt(p.rand()) * 3.4; relleno(g, p.rand() < 0.3 ? '#ffe6a0' : 'rgba(220,228,255,0.75)', (c) => rombo(c, Math.cos(a) * k, Math.sin(a) * k, 0.02 + p.rand() * 0.055)); }
+    anillo(5.15, '#d8aa50', 0.2); anillo(4.85, '#d8aa50', 0.08); anillo(3.62, '#d8aa50', 0.13);
     for (let i = 0; i < 60; i++) {
       const a = (i / 60) * TAU;
       g.strokeStyle = 'rgba(58,46,62,0.6)'; g.lineWidth = i % 5 ? 0.03 : 0.08;
@@ -502,11 +483,11 @@ const SUELOS = {
     });
     for (let i = 0; i < 16; i++) {
       const a = (i / 16) * TAU;
-      relleno(g, 'rgba(184,149,76,0.35)', (c) => { c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.12) * 1.1, Math.sin(a - 0.12) * 1.1); c.lineTo(Math.cos(a) * (i % 2 ? 2 : 2.9), Math.sin(a) * (i % 2 ? 2 : 2.9)); c.lineTo(Math.cos(a + 0.12) * 1.1, Math.sin(a + 0.12) * 1.1); });
+      relleno(g, 'rgba(224,178,90,0.6)', (c) => { c.moveTo(0, 0); c.lineTo(Math.cos(a - 0.12) * 1.1, Math.sin(a - 0.12) * 1.1); c.lineTo(Math.cos(a) * (i % 2 ? 2 : 2.9), Math.sin(a) * (i % 2 ? 2 : 2.9)); c.lineTo(Math.cos(a + 0.12) * 1.1, Math.sin(a + 0.12) * 1.1); });
     }
     for (const [hora, largo, ancho] of [[11.93, 2.4, 0.26], [11.5 - 0.2, 3.5, 0.15]]) {   // agujas
       g.save(); g.rotate(-TAU / 8 + (hora / 12) * TAU);
-      relleno(g, '#40304a', (c) => { c.moveTo(-ancho, 0.4); c.lineTo(0, -largo); c.lineTo(ancho, 0.4); });
+      relleno(g, '#f4d58a', (c) => { c.moveTo(-ancho, 0.4); c.lineTo(0, -largo); c.lineTo(ancho, 0.4); });
       g.restore();
     }
     relleno(g, '#b8954c', (c) => c.arc(0, 0, 0.32, 0, TAU));
@@ -526,6 +507,20 @@ function calle(p, x, z, w, d) {
 // Lo que usa buildZona (scene.js).
 export const CASTILLO = {
   calle,
+  // Al este, una galería que da al jardín (la nieve entra por fuera); al sur de las cocinas, el patio nevado.
+  fuera(p, tema) {
+    const w = p.x1 - p.x0, d = p.z1 - p.z0, g = p.g;
+    p.fondo(p.x0, p.z0, w, d, '#3a3238');
+    if (tema === 'newyear') { for (let x = p.x0, i = 0; x < p.x1; x += 1.5, i++) for (let z = p.z0, j = 0; z < p.z1; z += 1.5, j++) p.losa(x + 0.02, z + 0.02, 1.46, 1.46, (i + j) % 2 ? '#625c78' : '#8c8490', 0.02); }
+    else p.hiladas(p.x0, p.z0, w, d, tema === 'banquet' ? ['#7a5a50', '#6e5048', '#866458'] : ['#7c706c', '#706460', '#887a74'], { alto: 0.9, largo: 1.5, junta: 0.05 });
+    if (d > w && tema !== 'kitchen') { const c = tema === 'banquet' ? ['#5c2438', '#3a1826'] : ['#3c3470', '#282250']; alfombra(p, p.x0 + 0.9, p.z1 - 15.4, 3.6, 14.8, ...c); }
+    for (let i = 0; i < (w * d) / 1.6; i++) {   // nieve, más cuanto más lejos
+      const x = p.x0 + p.rand() * w, z = p.z0 + p.rand() * d, lejos = d > w ? (x - p.x0) / w : (z - p.z0) / d;
+      if (p.rand() < (lejos - 0.35) * 2.2) p.mancha(x, z, 0.7 + p.rand() * 1.3, '214,222,240', 0.75);
+    }
+    g.fillStyle = 'rgba(30,16,26,0.25)'; if (d > w) g.fillRect(p.x0, p.z0, 0.5, d); else g.fillRect(p.x0, p.z0, w, 0.5);
+    p.deshilachar(p.x1, p.z0, p.z1, 2);
+  },
   pintar(p, W, D, tema) {
     SUELOS[tema](p, W, D);
     // Sombra junto a los muros y reflejo cálido de las antorchas.

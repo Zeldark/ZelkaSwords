@@ -57,3 +57,6 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Mazmorras** (30-12-2026): piezas en `ruinas.js` (cascotes, columnas, guardianes, armeros, sepulcros, estanterías, vagonetas,
   grúa), colocadas en `adornos.js`. En `mazmorra.js`, paños de muro rotos, mojados y remendados (`PANOS` y `HUECOS`), un tono de
   piedra por sala (`TONOS`), losas que faltan y remiendos. Dentro de la sala, solo grupos bajos que se pisan. Pendiente del visto bueno de Miguel.
+- **Castillo** (30-12-2026): piezas exclusivas en `palacio.js` (columnas, estatuas, cortinajes, balcones, retratos, mesas servidas,
+  horno, chimenea, Gran Reloj, músicos), colocadas en `adornos.js`. Las tres salas van a más: cocinas, banquete y baile. En `castillo.js`,
+  suelos con la esfera del reloj y `fuera(p, tema)` con la galería del este. Pendiente del visto bueno de Miguel.
