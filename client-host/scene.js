@@ -5,6 +5,7 @@ import { suelo, materialSuelo } from './suelos.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { HOGUERA } from './hoguera.js';
 import { pintarJefe } from './jefes.js';
+import { NIEVE } from './nieve.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
@@ -237,17 +238,17 @@ const BIOMES = {
       'forest/Rock_1_A_Color1.gltf', 'resource/Wood_Log_B.gltf'],
     ambient: 'fireflies',
   },
-  // Montañas nevadas: suelo blanco, pinos y muñecos de nieve.
+  // Montañas nevadas al atardecer: nieve azulada, hielo y ventanas doradas.
   snow: {
+    zona: NIEVE,   // suelo pintado y decorado propios (nieve.js); lo monta buildZona
     floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'halloween/fence.gltf', gate: 'halloween/fence_gate.gltf',
     corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
-    bg: '#9db4cc', sky: '#f0f6ff', ground: '#8090a8', hemiI: 1.2, sun: '#ffffff', sunI: 1.7,
-    terrain: '#eef3fa',
-    trees: ['holiday/christmas_tree.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'holiday/christmas_tree.gltf'],
+    bg: '#56648e', sky: '#c4d2fa', ground: '#5c6a96', hemiI: 1.05, sun: '#ffd9b4', sunI: 1.4,
+    terrain: '#b4c5e4',
     outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_B.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf'],
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
     floorTint: '#dcebff', floorBoost: 2.5,   // la baldosa de tierra es gris: se aclara para que parezca nieve pisada
-    grade: { shade: [0.86, 0.96, 1.16], light: [0.99, 1.0, 1.02], clouds: 0.1 },
+    grade: { shade: [0.85, 0.94, 1.18], light: [1.08, 1.01, 0.93], clouds: 0.1 },
     clutter: ['holiday/snowball_pile.gltf', 'forest/Rock_1_A_Color1.gltf', 'holiday/candycane_small.gltf'],
     ambient: 'snow',
   },
@@ -1121,35 +1122,6 @@ const THEMES = {
     P('halloween/shrine_candles.gltf', -halfW + 4.5, -halfD + 0.7);
     P('halloween/candle_triple.gltf', halfW - 4.5, -halfD + 0.6);
     P('halloween/lantern_standing.gltf', -halfW + 0.7, halfD - 2);
-  },
-
-  // --- Montañas nevadas ---
-  snowfield(P, halfW, halfD) {
-    P('forest/Rock_2_C_Color1.gltf', -halfW + 1, -halfD + 1.2, { scale: 1.4, tint: '#e8eef8' });
-    P('forest/Rock_3_E_Color1.gltf', halfW - 2, -halfD + 1, { tint: '#e8eef8' });
-    P('holiday/snowball_pile.gltf', -halfW + 0.9, 1);
-    P('holiday/snowball_pile.gltf', -halfW + 0.8, halfD - 2.5);
-    P('holiday/christmas_tree.gltf', -halfW + 1.2, -2.5, { scale: 1.2 });
-    P('holiday/hot_chocolate_decorated.gltf', halfW - 4.4, -halfD + 0.6);
-  },
-  snowmen(P, halfW, halfD) {
-    const men = ['holiday/snowman_A.gltf', 'holiday/snowman_B.gltf'];
-    let n = 0;
-    for (let x = -halfW + 1.2; x < halfW - 0.5; x += 2.2) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
-      P(men[n++ % 2], x, -halfD + 0.8, { rot: 160 + n * 15 });
-    }
-    for (let z = -halfD + 3; z < halfD - 1; z += 2.6) P(men[n++ % 2], -halfW + 0.8, z, { rot: 90 + n * 10 });
-    P('holiday/snowball_cannon.gltf', halfW - 1.4, -halfD + 2.6, { rot: -120 });
-  },
-  slopes(P, halfW, halfD) {
-    for (let x = -halfW + 1.2; x < halfW - 0.5; x += 2.4) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;
-      P('holiday/christmas_tree.gltf', x, -halfD + 0.9, { scale: 0.9 + ((x * 7) % 3 + 3) % 3 * 0.15 });
-    }
-    P('holiday/lantern_decorated.gltf', -halfW + 0.8, 0);
-    P('holiday/present_E_blue.gltf', -halfW + 0.8, 2, { rot: 25 });
-    P('holiday/snowball_pile.gltf', -halfW + 0.9, halfD - 2);
   },
 
   // --- Pueblo en fiestas ---
