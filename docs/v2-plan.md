@@ -4,12 +4,12 @@ Mismo juego cooperativo, servidor y mandos que la v1, con aspecto realista tipo 
 
 ## Decisiones pendientes de Miguel
 
-![Los once candidatos a héroe](img/v2-heroes.jpg)
+![Los dieciséis candidatos a héroe](img/v2-heroes.jpg)
 
-1. **Héroes.** Los modelos subidos son de dos calidades. El caballero y la arquera (`forest-archer`) son detallados y traen todas sus animaciones. Los otros nueve son más sencillos (texturas casi lisas) y solo traen reposo, andar y correr; los golpes se los podemos prestar del caballero o de la arquera, y funciona, pero al lado del caballero se nota la diferencia.
-   - **Recomendación:** arquera para la clase de arco y, para las otras tres, bajar de [vinish.dev](https://vinish.dev/free-3d-models/) los de la serie del caballero: **North Viking** (bárbaro), **Old Wizard** (mago) y **Shadow Ninja** (pícaro).
-   - Si se prefiere lo que ya hay: `barbarian`, `wizard`, `sorceress` o `archmage` para la clase de magia, y `rogue`.
-2. **Clases nuevas** (paladín, clérigo, monje). Propuesta: dejarlas para después de las cinco de siempre. Cada una necesita su especial, sus iconos y equilibrio.
+1. **Héroes.** Los modelos subidos son de dos calidades. Caballero, arquera (`forest-archer`) y ninja (`shadow-ninja`) son detallados y traen todas sus animaciones. Los otros trece son más sencillos (texturas casi lisas) y solo traen reposo, andar y correr; los golpes se los podemos prestar de los detallados, y funciona, pero al lado del caballero se nota la diferencia.
+   - **Recomendación:** arquera para la clase de arco y ninja para el pícaro. Para las otras dos, bajar de [vinish.dev](https://vinish.dev/free-3d-models/) los de la misma serie: **North Viking** (bárbaro) y **Old Wizard** (mago).
+   - Si se prefiere lo que ya hay: `barbarian`, y `wizard`, `sorceress`, `archmage` o `battlemage` para la magia.
+2. **Clases nuevas** (paladín, clérigo, monje, druida, bardo, elfo espadachín). Propuesta: dejarlas para después de las cinco de siempre. Cada una necesita su especial, sus iconos y equilibrio.
 3. **Orden de los actos y sus jefes**, en la tabla de abajo.
 
 ## Campaña propuesta

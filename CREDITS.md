@@ -55,7 +55,7 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 | Recurso | Autor | Licencia |
 | --- | --- | --- |
 | `castle-knight.glb`, `skeleton-warrior.glb`, `fire-dragon.glb` | [vinish.dev](https://vinish.dev/free-3d-models/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Al cargarlos se simplifican y se tiñe la capa |
-| `armoured-war-dragon.glb`, `bone-dragon.glb`, `forest-archer.glb`, `forest-dragon.glb`, `ghost-knight.glb`, `giant-spider.glb`, `goblin.glb`, `ice-dragon.glb`, `living-scarecrow.glb`, `mummy.glb`, `slime.glb`, `storm-dragon.glb`, `vampire.glb`, `werewolf.glb`, `zombie.glb` | [vinish.dev](https://vinish.dev/free-3d-models/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Texturas reducidas a 1024 px; al cargarlos se simplifican |
+| `armoured-war-dragon.glb`, `bone-dragon.glb`, `forest-archer.glb`, `forest-dragon.glb`, `ghost-knight.glb`, `giant-spider.glb`, `goblin.glb`, `ice-dragon.glb`, `living-scarecrow.glb`, `mummy.glb`, `shadow-ninja.glb`, `slime.glb`, `storm-dragon.glb`, `vampire.glb`, `werewolf.glb`, `zombie.glb` | [vinish.dev](https://vinish.dev/free-3d-models/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Texturas reducidas a 1024 px; al cargarlos se simplifican |
 | `stone_wall_05_*`, `stone_tiles_03_*` | [Poly Haven](https://polyhaven.com) | CC0. Reducidas de 4K a 1024 px |
 
 ## Imágenes (logo, iconos)
