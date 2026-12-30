@@ -115,10 +115,14 @@ try {
   // Un rato sin tocar el teclado, como en la fiesta: la música y las voces tienen que seguir sonando.
   if (args.includes('voces')) {
     await sleep(8000);
-    for (const k of [1, 3, 4, 6]) { sala(k); await sleep(18000); }
-    const { media } = await spy(), suena = (re) => media.some((m) => re.test(m.src) && m.result === 'ok');
-    check('Sin tocar nada, suena la música del jefe', suena(/^music-boss/));
-    check('Sin tocar nada, hablan el narrador y el jefe', suena(/^sala-7/) && suena(/^jefe/), media.filter((m) => !/^music/.test(m.src)).map((m) => `${m.src} ${m.result}`));
+    const frases = {};
+    for (const k of [1, 3, 4, 6]) {
+      const antes = (await spy()).voices;
+      sala(k); await sleep(18000);
+      frases[ROOMS[k].name] = (await spy()).voices - antes;
+    }
+    check('Sin tocar nada, suena la música del jefe', (await spy()).media.some((m) => /^music-boss/.test(m.src) && m.result === 'ok'));
+    check('Sin tocar nada, habla el narrador en cada sala y también el jefe', Object.values(frases).every(Boolean) && frases[ROOMS[3].name] >= 3, frases);
   }
   if (args.includes('final')) {
     const jefe = () => obs.snap?.enemies.find((e) => e.boss);
