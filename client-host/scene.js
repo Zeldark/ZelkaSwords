@@ -247,7 +247,7 @@ const BIOMES = {
     corner: 'halloween/fence_pillar.gltf', near: 'halloween/fence_pillar.gltf', lights: 'lantern',
     bg: '#56648e', sky: '#c4d2fa', ground: '#5c6a96', hemiI: 1.05, sun: '#ffd9b4', sunI: 1.4,
     terrain: '#b4c5e4',
-    outside: ['holiday/snowball_pile.gltf', 'holiday/snowman_B.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf'],
+    outside: ['holiday/snowball_pile.gltf'], outsideN: 2,
     floorAlt: ['dungeon/floor_dirt_large_rocky.gltf'],
     floorTint: '#dcebff', floorBoost: 2.5,   // la baldosa de tierra es gris: se aclara para que parezca nieve pisada
     grade: { shade: [0.85, 0.94, 1.18], light: [1.08, 1.01, 0.93], clouds: 0.1 },
@@ -720,6 +720,10 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
     p.grano();
     p.deshilachar(oeste, p.z0, halfD, 1.3);
   }));
+  if (B.zona.fuera) {   // terreno propio también al este y, en la primera sala de la zona, al sur
+    add(suelo({ x0: halfW, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); }));
+    if (biomeOf(k - 1)?.zona !== B.zona) add(suelo({ x0: oeste, z0: halfD, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
+  }
   // Reja al norte entre dos pilares.
   if (hasNext) {
     for (const x of [-1, 1]) jobs.push(place(room, B.gate, x, -halfD - 0.25).then((o) => o && room.gate.push(o)));
@@ -737,7 +741,7 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
   const adornada = adornar(t);   // segunda capa (adornos.js); el pueblo no la lleva
   if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));
   // Cosas bajas al este, para que el terreno no quede vacío.
-  for (let n = 0; n < (adornada ? 6 : 12); n++) {
+  for (let n = 0; n < (B.outsideN ?? (adornada ? 6 : 12)); n++) {
     P(B.outside[Math.floor(rand() * B.outside.length)], halfW + 1.3 + rand() * (adornada ? 1.2 : 5), -halfD + rand() * 2 * halfD, { rot: rand() * 360, scale: 0.9 + rand() * 0.6 });
   }
 }

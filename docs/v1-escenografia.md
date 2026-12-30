@@ -51,3 +51,6 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Bosque** (30-12-2026): piezas en `maleza.js` (matas, helechos, troncos, raíces, tocones, árboles, restos del campamento),
   árboles que asoman por el borde (`ARBOLES_OESTE` y `ARBOLES_ESTE` en adornos.js), sombras de copas, hojas, musgo y tierra pintados,
   y camino de borde irregular. Dentro de la sala solo hay vegetación baja, que se pisa. Pendiente del visto bueno de Miguel.
+- **Nieve** (30-12-2026): piezas en `escarcha.js` (montones, cosas nevadas, muñecos, puestos, esquís, señales, barreras),
+  colocadas en `adornos.js`. En `nieve.js`, el suelo con pisadas, surcos que se cruzan o se pierden, placas de hielo y nieve
+  acumulada. `NIEVE.fuera` pinta también el terreno del este y del sur (otras zonas pueden definirlo igual).

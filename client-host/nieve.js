@@ -13,6 +13,7 @@ const CHORRO = [0, 2], MADERA = [1, 2], ROJO = [2, 2], PINO = [3, 2];
 const LUZ = [0.36, 0.36, 0.46, 0.62];   // trozo de ventana encendida (celda LADO): faroles
 const NEGRO = [0.02, 0.9, 0.03, 0.91];  // trozo oscuro (celda MADERA): ojos, cables
 const FINO = [0, 0, 0.16, 1];
+const LISA = [0.47, 0.47, 0.5, 0.5];
 
 let material = null;
 function materialNieve() {
@@ -71,7 +72,7 @@ function materialNieve() {
   en(LADO, () => { troncos(); ventana(84, 92, 88, 84); });
   en(NIEVE_C, () => {
     caja(0, 0, CELDA, CELDA, '#cbdaf2');
-    motas(60, ['rgba(255,255,255,0.45)', 'rgba(120,150,205,0.22)'], 26);
+    motas(40, ['rgba(255,255,255,0.22)', 'rgba(120,150,205,0.1)'], 40);
   });
   en(ROCA, () => {
     caja(0, 0, CELDA, CELDA, '#6a7392');
@@ -167,11 +168,14 @@ export function montana(o, x, z, r, h, rand) {
   o.banda(medio, Array(n).fill(cima), TEJADO);
 }
 
-// Montón de nieve pegado a un muro.
+// Montón de nieve redondeado, de un solo color (un trozo liso de la celda) para que no parezca una roca.
 function monton(o, x, z, r, h, rand) {
-  const rad = Array.from({ length: 7 }, () => 0.75 + rand() * 0.45);
-  o.cono(x, -0.05, z, r, h * 0.7, NIEVE_C, 7, r * 0.6, rad);
-  o.cono(x, h * 0.65 - 0.05, z, r * 0.6, h * 0.45, NIEVE_C, 7, 0, rad);
+  const n = 11, rad = Array.from({ length: n }, () => 0.85 + rand() * 0.3), aro = (y, k) => o.aro(x, y - 0.05, z, r * k, n, rad);
+  const aros = [aro(0, 1.15), aro(h * 0.35, 0.86), aro(h * 0.75, 0.52), aro(h * 0.96, 0.2)];
+  for (let j = 0; j < 4; j++) for (let i = 0; i < n; i++) {
+    const q = (i + 1) % n, [A, B] = [aros[j], aros[j + 1] ?? Array(n).fill([x, h - 0.05, z])];
+    o.cara(A[q], A[i], B[i], B[q], NIEVE_C, LISA);
+  }
 }
 
 // Borde de la sala: bloques de hielo con nieve encima. Con `caras` ('z' o 'x') cuelgan carámbanos.
@@ -286,8 +290,6 @@ const PIEZAS = {
     light(cx, 2, 0.3, '#7fd0ff', 8);
     P('holiday/christmas_tree.gltf', -W + 0.7, -2.6, { scale: 1.1 });
     P('holiday/snowball_pile.gltf', -W + 0.8, 1.6);
-    P('forest/Rock_2_C_Color1.gltf', -W + 0.8, -D + 0.9, { scale: 1.2, tint: '#dce6f8' });
-    P('forest/Rock_3_E_Color1.gltf', W - 1.6, -D + 0.8, { tint: '#dce6f8' });
     P('holiday/hot_chocolate_decorated.gltf', W - 3.4, -D + 0.6);
   },
   // Aldea de los Muñecos: cabañas encendidas, muñeco de nieve gigante y muñecos pequeños.
@@ -297,7 +299,7 @@ const PIEZAS = {
     munecoGigante(add, -W - 2.3, 2.4);
     for (const z of [5.6, -4.5]) light(-W - 3.4, 1.6, z, '#ffaa48', 8);
     const men = ['holiday/snowman_A.gltf', 'holiday/snowman_B.gltf'];
-    [[-W + 0.8, 1.8, 90], [-W + 0.8, -2.2, 100], [-W + 2.2, -D + 0.8, 150], [W - 2.4, -D + 0.8, 200], [-7, -D + 0.8, 180]]
+    [[-W + 0.8, 1.4, 90]]
       .forEach(([x, z, rot], i) => P(men[i % 2], x, z, { rot }));
     P('holiday/snowball_cannon.gltf', W - 0.9, -D + 1.1, { rot: -120, scale: 0.8 });
     P('holiday/present_B_green.gltf', -W + 0.7, 5.8, { rot: 20 });
@@ -338,10 +340,7 @@ const PIEZAS = {
     }
     light(-W - 4, 1.7, 1.5, '#ffaa48', 8);
     light(x, 2.5, -6, '#ffd08a', 6);
-    for (let px = -W + 1.6; px < W - 1; px += 4.6) {
-      if (Math.abs(px) < 3.5) continue;
-      P('holiday/christmas_tree.gltf', px, -D + 0.7, { scale: 0.9 });
-    }
+    P('holiday/christmas_tree.gltf', -W + 1.4, -D + 0.8, { scale: 0.9 });
     P('holiday/lantern_decorated.gltf', -W + 0.7, 0);
     P('holiday/present_E_blue.gltf', -W + 0.7, 2, { rot: 25 });
     P('holiday/snowball_pile.gltf', -W + 0.8, D - 2);
@@ -417,16 +416,73 @@ function nevar(p, x, z, w, d, base) {
   }
   p.g.restore(); p.h.restore();
 }
-// Rastro de pisadas, de un punto a otro con un poco de curva.
-function huellas(p, x0, z0, x1, z1) {
-  const L = Math.hypot(x1 - x0, z1 - z0), ang = Math.atan2(z1 - z0, x1 - x0), n = Math.round(L / 0.45);
-  for (let i = 0; i < n; i++) {
-    const t = i / n, q = Math.sin(t * Math.PI * 2) * 0.35 + (i % 2 ? 0.15 : -0.15);
-    const x = x0 + (x1 - x0) * t - Math.sin(ang) * q, z = z0 + (z1 - z0) * t + Math.cos(ang) * q;
-    ovalo(p.g, x + 0.03, z + 0.03, 0.15, 0.09, ang, 'rgba(230,240,255,0.45)');
-    ovalo(p.g, x, z, 0.14, 0.085, ang, 'rgba(70,90,145,0.34)');
-    ovalo(p.h, x, z, 0.14, 0.085, ang, 'rgba(0,0,0,0.5)');
+// Recorre una línea quebrada suavizada y llama a fn(x, z, ángulo, avance de 0 a 1) cada `paso`.
+function recorrer(puntos, paso, fn) {
+  const c = new THREE.CatmullRomCurve3(puntos.map(([x, z]) => new THREE.Vector3(x, 0, z))), n = Math.max(2, Math.round(c.getLength() / paso));
+  for (let i = 0; i <= n; i++) { const q = c.getPointAt(i / n), d = c.getTangentAt(i / n); fn(q.x, q.z, Math.atan2(d.z, d.x), i / n, i); }
+}
+function pisada(p, x, z, ang, k = 1) {
+  ovalo(p.g, x + 0.035, z + 0.035, 0.18 * k, 0.11 * k, ang, 'rgba(232,241,255,0.6)');
+  ovalo(p.g, x, z, 0.16 * k, 0.095 * k, ang, 'rgba(62,82,140,0.5)');
+  ovalo(p.g, x - Math.cos(ang) * 0.13 * k, z - Math.sin(ang) * 0.13 * k, 0.08 * k, 0.075 * k, ang, 'rgba(62,82,140,0.42)');
+  ovalo(p.h, x, z, 0.17 * k, 0.1 * k, ang, 'rgba(0,0,0,0.65)');
+}
+// Rastro de pisadas por una serie de puntos. `k`: tamaño del pie.
+function huellas(p, puntos, k = 1) {
+  recorrer(puntos, 0.44 * k, (x, z, a, t, i) => {
+    const q = (i % 2 ? 0.17 : -0.17) * k + (p.rand() - 0.5) * 0.05;
+    pisada(p, x - Math.sin(a) * q, z + Math.cos(a) * q, a + (i % 2 ? 0.15 : -0.15), k);
+  });
+}
+// Rastro de un animalillo: dos patas atrás y dos delante, a saltos.
+function patitas(p, puntos) {
+  recorrer(puntos, 0.62, (x, z, a) => {
+    for (const [d, q, r] of [[0.16, 0.08, 0.06], [0.16, -0.08, 0.06], [-0.06, 0.035, 0.042], [-0.14, -0.035, 0.042]]) ovalo(p.g, x + Math.cos(a) * d - Math.sin(a) * q, z + Math.sin(a) * d + Math.cos(a) * q, r * 1.3, r, a, 'rgba(62,82,140,0.5)');
+  });
+}
+// Paso de nieve apretada: más oscura y hundida, con el borde levantado y desigual y muchas pisadas.
+function compacta(p, puntos, ancho, pies = 5) {
+  recorrer(puntos, 0.3, (x, z) => { p.mancha(x, z, ancho * 0.95, '104,126,180', 0.11); loma(p, x, z, ancho * 0.8, 0, 0.12); });
+  recorrer(puntos, 0.4, (x, z, a) => { for (let i = 0; i < pies / 2.5; i++) { const q = (p.rand() - 0.5) * ancho * 0.85; pisada(p, x - Math.sin(a) * q + p.rand() * 0.3, z + Math.cos(a) * q, a + (p.rand() < 0.35 ? Math.PI : 0) + (p.rand() - 0.5) * 0.7, 0.8 + p.rand() * 0.25); } });
+}
+// Dos surcos paralelos (trineo o esquís). `pierde`: a partir de qué punto se los va tragando la nieve.
+function surcos(p, puntos, sep, grueso, pierde = 2) {
+  for (const s of [-sep / 2, sep / 2]) for (const [c, rgb, a0, o, w] of [[p.g, '232,242,255', 0.65, grueso * 0.45, 1.15], [p.g, '58,80,140', 0.55, 0, 1], [p.h, '0,0,0', 0.7, 0, 1.15]]) {
+    let antes = null;
+    recorrer(puntos, 0.16, (x, z, a, t) => {
+      const q = [x - Math.sin(a) * s + o, z + Math.cos(a) * s + o], k = t < pierde ? 1 : Math.max(0, 1 - (t - pierde) / 0.16);
+      if (antes && k > 0) { c.strokeStyle = `rgba(${rgb},${a0 * k})`; c.lineWidth = grueso * w; c.lineCap = 'butt'; c.beginPath(); c.moveTo(...antes); c.lineTo(...q); c.stroke(); }
+      antes = q;
+    });
   }
+}
+// Nieve recién acumulada: loma clara que se funde con el suelo y su sombra azul al lado contrario de la luz.
+function acumulada(p, x, z, rx, rz, ang = 0) {
+  const loma = (c, u, v, k, rgb, a) => {
+    c.save(); c.translate(u, v); c.rotate(ang); c.scale(rx * k, rz * k);
+    const d = c.createRadialGradient(0, 0, 0, 0, 0, 1);
+    d.addColorStop(0, `rgba(${rgb},${a})`); d.addColorStop(0.55, `rgba(${rgb},${a * 0.75})`); d.addColorStop(1, `rgba(${rgb},0)`);
+    c.fillStyle = d; c.beginPath(); c.arc(0, 0, 1, 0, TAU); c.fill(); c.restore();
+  };
+  loma(p.g, x + 0.16, z + 0.16, 1.35, '64,86,150', 0.3);
+  for (const [u, v, k] of [[0, 0, 1.15], [rx * 0.5 * Math.cos(ang), rx * 0.5 * Math.sin(ang), 0.7], [-rx * 0.45 * Math.cos(ang), -rx * 0.45 * Math.sin(ang) - rz * 0.15, 0.75]]) { loma(p.g, x + u, z + v, k, '214,227,250', 0.55); loma(p.h, x + u, z + v, k, '205,205,205', 0.6); }
+}
+// Destello de cuatro puntas.
+function destello(p, x, z, r) {
+  p.g.fillStyle = 'rgba(244,250,255,0.9)'; p.g.beginPath();
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU, q = i % 2 ? r * 0.22 : r; p.g.lineTo(x + Math.cos(a) * q, z + Math.sin(a) * q); }
+  p.g.fill();
+}
+// Placa de hielo suelta: contorno a esquinas, vetas claras, una grieta y algún destello.
+function placa(p, x, z, r) {
+  const { g, h } = p, n = 9, pts = Array.from({ length: n }, (_, i) => { const a = (i / n) * TAU, q = r * (0.72 + p.rand() * 0.42); return [x + Math.cos(a) * q * 1.25, z + Math.sin(a) * q * 0.85]; });
+  const forma = (c) => { c.beginPath(); c.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2); pts.forEach((q, i) => { const s = pts[(i + 1) % n]; c.quadraticCurveTo(...q, (q[0] + s[0]) / 2, (q[1] + s[1]) / 2); }); c.closePath(); };
+  p.mancha(x, z, r * 1.9, '96,150,214', 0.32);
+  forma(g); g.fillStyle = 'rgba(112,162,212,0.85)'; g.fill(); g.strokeStyle = 'rgba(222,240,255,0.75)'; g.lineWidth = 0.07; g.stroke();
+  forma(h); h.fillStyle = '#404040'; h.fill();
+  g.save(); forma(g); g.clip(); g.lineCap = 'round';
+  for (let i = 0; i < 4; i++) { const q = x - r + p.rand() * 2 * r, v = z - r * 0.6 + p.rand() * r; g.strokeStyle = i % 2 ? 'rgba(226,244,255,0.5)' : 'rgba(58,104,172,0.3)'; g.lineWidth = 0.08 + p.rand() * 0.12; g.beginPath(); g.moveTo(q, v + 0.35); g.lineTo(q + 0.55, v - 0.2); g.stroke(); }
+  g.restore(); destello(p, x + r * 0.5, z - r * 0.3, 0.13);
 }
 // Piedra que asoma, con su corona de nieve.
 function asoma(p, x, z, r) {
@@ -437,7 +493,7 @@ function asoma(p, x, z, r) {
 
 const SUELOS = {
   // Paso Helado: lago en el centro con grietas y vetas, y orilla de nieve con piedras.
-  snowfield(p) {
+  snowfield(p, W, D) {
     const RX = 7, RZ = 4.7, { g, h } = p;
     const forma = (c, k) => {
       c.beginPath();
@@ -470,12 +526,27 @@ const SUELOS = {
       }
     }
     g.restore();
-    for (let i = 0; i < 34; i++) {
-      const a = (i / 34) * TAU + p.rand() * 0.2, q = 1.13 + p.rand() * 0.08;
-      if (i % 4 !== 1 && Math.abs(Math.cos(a)) > 0.2) asoma(p, Math.cos(a) * RX * q, Math.sin(a) * RZ * q, 0.2 + p.rand() * 0.22);
+    // Placas: trozos más claros y más oscuros, como si se hubiera partido y vuelto a helar.
+    g.save(); forma(g, 0.98); g.clip();
+    for (const [x, z, q, c] of [[-3.4, 0.6, 1.5, '178,214,240'], [2.2, -2, 1.7, '178,214,240'], [4.6, 1.2, 1.3, '40,78,146'], [-0.6, 3, 1.4, '40,78,146'], [-5.2, -1.6, 1.2, '40,78,146'], [0.6, 0.4, 1.2, '178,214,240']]) {
+      g.fillStyle = `rgba(${c},0.17)`; g.strokeStyle = 'rgba(214,238,255,0.4)'; g.lineWidth = 0.04; g.beginPath();
+      for (let i = 0; i < 6; i++) { const a = (i / 6) * TAU + p.rand() * 0.6, v = q * (0.75 + p.rand() * 0.5); g.lineTo(x + Math.cos(a) * v * 1.3, z + Math.sin(a) * v * 0.8); }
+      g.closePath(); g.fill(); g.stroke();
     }
-    huellas(p, -11, 5.5, -4, 6.4);
-    huellas(p, 4, -6.4, 11, -3);
+    g.restore();
+    for (const [x, z, k] of [[-4.6, -2.2, 0.22], [2.8, 1.4, 0.26], [-1.2, -3, 0.18], [5.4, -0.6, 0.2], [0.4, 3.4, 0.2]]) destello(p, x, z, k);
+    // La nieve se mete en el lago y rompe la orilla.
+    for (let i = 0; i < 17; i++) {
+      const a = (i / 17) * TAU + p.rand() * 0.25, q = 1.03 + p.rand() * 0.1;
+      acumulada(p, Math.cos(a) * RX * q, Math.sin(a) * RZ * q, 0.7 + p.rand() * 0.8, 0.35 + p.rand() * 0.4, Math.atan2(Math.cos(a) * RZ, -Math.sin(a) * RX));
+    }
+    for (let i = 0; i < 22; i++) { const a = (i / 22) * TAU + p.rand() * 0.25, q = 1.15 + p.rand() * 0.08; if (i % 4 !== 1 && Math.abs(Math.cos(a)) > 0.24) asoma(p, Math.cos(a) * RX * q, Math.sin(a) * RZ * q, 0.18 + p.rand() * 0.2); }
+    // Se rodea el lago por el oeste; un trineo pasó por el este.
+    compacta(p, [[0, D + 0.4], [-2.4, 6.3], [-6.6, 4.9], [-8.9, 1], [-7.6, -4], [-3.2, -6.2], [0, -D - 0.4]], 1.5, 4);
+    surcos(p, [[1, D + 0.3], [5.2, 6.2], [8.8, 3.6], [9.4, 0.4], [12.4, -0.6]], 0.68, 0.12);
+    huellas(p, [[1.6, D], [5.6, 5.6], [8.4, 2.6], [8.7, -1.6], [6.2, -5], [1.2, -7]]);
+    patitas(p, [[-11.4, -2], [-9.6, -4.6], [-10.2, -6.8]]); patitas(p, [[11.6, 5.8], [8, 6.6], [6.8, 7.8]]);
+    placa(p, 10.2, 5.7, 0.8); placa(p, -10.3, 6.4, 0.75); placa(p, 9.6, -5, 0.7);
   },
   // Aldea: camino redondo de adoquines nevados y un gran copo pintado.
   snowmen(p, W, D) {
@@ -501,10 +572,18 @@ const SUELOS = {
       g.restore();
     }
     ovalo(g, 0, 0, 0.42, 0.42, 0, '#d3e2fa');
-    huellas(p, -10, -4, -5, -0.5);
-    huellas(p, 5, 1, 10.5, 4.5);
-    huellas(p, -9, 6, -3, 4.4);
-    for (const [x, z] of [[-8.6, 3], [8.8, -4.4], [7.4, 5.6], [-6.5, -6], [10, 0.5]]) asoma(p, x, z, 0.3);
+    // La plaza está medio tapada: la nieve entra a lenguas y borra trozos de adoquín.
+    for (const [a, q] of [[0.5, 4.7], [1.15, 4.9], [2.3, 4.7], [3.05, 4.9], [3.9, 4.8], [5.3, 4.8], [5.9, 4.7]]) acumulada(p, Math.cos(a) * q, Math.sin(a) * q, 1 + p.rand() * 0.6, 0.45 + p.rand() * 0.25, a + Math.PI / 2);
+    for (const [x, z] of [[-1.5, 6.4], [1.6, 5.4], [1.5, -6.9], [-1.6, -5.6]]) acumulada(p, x, z, 0.35, 0.8);
+    // De la plaza a las casas, al puesto y al banco; y las vueltas de hacer rodar una bola de nieve.
+    compacta(p, [[-4.6, 0.6], [-7.5, 0.2], [-10.8, -0.4]], 1.3, 4); compacta(p, [[3.4, -3.4], [5.2, -5.2], [6.2, -7.2]], 1.2, 4);
+    huellas(p, [[-3.6, -3.4], [-6, -4.6], [-7.2, -6.9]]); huellas(p, [[4.8, 1.6], [8, 2.6], [11.6, 2.2]]);
+    huellas(p, [[-11, 5.6], [-7.6, 6.6], [-4, 5.2]], 0.72); huellas(p, [[-10.6, 4.6], [-7, 5.6], [-4.4, 3.4]], 0.72);
+    for (const pts of [[[9.8, 6.6], [6.6, 5.2], [7.4, 3.4], [10.2, 4.2]], [[-9.8, -2.6], [-7.6, -2.4], [-6.8, -3.6]]]) { recorrer(pts, 0.14, (x, z, a, t) => { ovalo(p.g, x, z, 0.16, 0.2 + t * 0.2, a, 'rgba(86,108,164,0.12)'); ovalo(p.h, x, z, 0.16, 0.2 + t * 0.2, a, 'rgba(0,0,0,0.2)'); }); }
+    patitas(p, [[11.6, -5.4], [8.6, -3.6], [8.8, -1], [11.8, 0.4]]);
+    for (const [x, z, a, b] of [[-8.4, 3, 1.3, 0.5], [9.2, -5.6, 1.1, 0.5], [4.4, 6.9, 1.4, 0.45], [-5, 7.2, 1.2, 0.4]]) acumulada(p, x, z, a, b * 1.4, p.rand());
+    placa(p, 9.4, 0.5, 0.65); placa(p, -9.2, -5.6, 0.6);
+    for (const [x, z] of [[8.8, -4.2], [-6.4, 3.4], [6.2, 6.8]]) asoma(p, x, z, 0.28);
   },
   // Pista de Esquí: franjas de nieve pisada, huellas de esquís en curvas y banderines pintados.
   slopes(p, W, D) {
@@ -514,27 +593,32 @@ const SUELOS = {
       g.fillStyle = 'rgba(96,122,178,0.16)'; g.fillRect(x, -D, 1.6, 2 * D);
       for (let q = x + 0.2; q < x + 1.6; q += 0.3) { g.fillStyle = 'rgba(225,236,255,0.2)'; g.fillRect(q, -D, 0.1, 2 * D); h.fillStyle = 'rgba(0,0,0,0.3)'; h.fillRect(q, -D, 0.1, 2 * D); }
     }
-    for (const [x0, amp, fase, largo] of [[-6.5, 2.4, 0, 0.5], [-1, 3, 2.4, 0.42], [5.5, 2, 4, 0.56]]) {
-      for (const s of [-0.2, 0.2]) {
-        for (const [c, color, o, w] of [[g, 'rgba(226,238,255,0.6)', 0.05, 0.11], [g, 'rgba(62,84,144,0.5)', 0, 0.1], [h, 'rgba(0,0,0,0.7)', 0, 0.12]]) {
-          c.strokeStyle = color; c.lineWidth = w; c.beginPath();
-          for (let z = -D; z <= D; z += 0.25) c.lineTo(x0 + Math.sin(z * largo + fase) * amp + s + o, z);
-          c.stroke();
-        }
-      }
-    }
-    // Banderines de eslalon pintados, azules y amarillos.
-    [[-9.2, -4.5], [-4, -1.8], [-8.4, 1.6], [2.6, 3.6], [8.4, 0.4], [3.4, -4.2], [9.2, -5], [-2.6, 5.6]].forEach(([x, z], i) => {
-      p.mancha(x, z, 0.6, '60,82,140', 0.35);
-      g.fillStyle = '#4a3a3c'; g.fillRect(x - 0.04, z - 0.75, 0.08, 0.8);
-      g.fillStyle = i % 2 ? '#e2ab42' : '#3f6fb0'; g.beginPath(); g.moveTo(x, z - 0.75); g.lineTo(x + 0.6, z - 0.55); g.lineTo(x, z - 0.32); g.fill();
-    });
-    huellas(p, -11, 4, -7, 7);
-    for (const [x, z] of [[-10.4, -1], [10.4, 3.4], [7, -6.2], [-5.6, 6.4]]) asoma(p, x, z, 0.32);
+    // Bajadas: se cruzan en el centro, y dos se pierden bajo la nieve caída después.
+    const S = 0.34, G = 0.1;
+    surcos(p, [[-9.4, -D - 0.2], [-8.2, -4.6], [-4.2, -2], [-5.4, 1.4], [-9, 3.8], [-6.8, D + 0.2]], S, G);
+    surcos(p, [[-3.4, -D - 0.2], [-5.6, -4.8], [-1.6, -1.4], [3.4, 0.6], [1.8, 4], [4.4, D + 0.2]], S, G);
+    surcos(p, [[4.6, -D - 0.2], [6.8, -5], [2.6, -2.2], [-1.4, 1.2], [-0.6, 4.6], [-3.6, D + 0.2]], S, G);
+    surcos(p, [[10, -D - 0.2], [8, -4.4], [9.8, -1], [6.2, 2.2], [7.8, 5]], S, G, 0.72);
+    surcos(p, [[-11.6, -5.8], [-8.6, -6.4], [-3.2, -5.6], [1.2, -5.4]], S, G, 0.6);
+    // Derrapes: nieve barrida por fuera de las curvas.
+    for (const [x, z, a] of [[-5.3, 1.2, 0.2], [3.2, 1.4, 0], [6.3, -4.6, -0.5], [-8.4, 3.4, 2.2], [9.2, -1.6, 0.3]]) for (let i = 0; i < 4; i++) { g.strokeStyle = i % 2 ? 'rgba(232,242,255,0.3)' : 'rgba(66,88,148,0.16)'; g.lineWidth = 0.14; g.beginPath(); g.arc(x, z, 0.7 + i * 0.2, a + i * 0.12, a + 1.3 - i * 0.1); g.stroke(); }
+    for (const [x, z, a, b, q] of [[7.9, 5.6, 1.9, 0.75, 0.2], [0.4, -5.3, 1.6, 0.6, 0.1], [-11, 0.6, 0.9, 0.5, 1.2], [4.8, 3.4, 1.1, 0.4, 0.5], [-2.6, 6.6, 1.2, 0.45, 0], [10.9, 2.6, 0.8, 0.5, 1.4]]) acumulada(p, x, z, a, b, q);
+    huellas(p, [[-11.4, 2.4], [-9.8, 5], [-10.4, 7.6]]); huellas(p, [[1, D], [1.4, 6], [0.2, 2.8]]);
+    placa(p, -10.2, -3, 0.7); placa(p, 3.2, 6.6, 0.75); placa(p, 0.6, -3.4, 0.55);
+    for (const [x, z] of [[-10.6, 0], [7, -6.6], [-5.6, 6.6]]) asoma(p, x, z, 0.3);
   },
 };
 
 export const NIEVE = {
+  // Terreno del este (y del sur, si detrás no hay otra sala nevada): nieve lisa con lomas y rastros, en vez del suelo de fuera.
+  fuera(p) {
+    const w = p.x1 - p.x0, d = p.z1 - p.z0;
+    nevar(p, p.x0, p.z0, w, d, '#8fa3c6');
+    for (let i = 0; i < (w * d) / 15; i++) acumulada(p, p.x0 + p.rand() * w, p.z0 + p.rand() * d, 0.9 + p.rand() * 1.1, 0.7 + p.rand() * 0.6, p.rand() * 3);
+    if (d > w) { surcos(p, [[p.x0 + 0.1, p.z1 - 9.9], [p.x0 + 2, p.z1 - 9.6], [p.x0 + 3.4, p.z1 - 9.2]], 0.68, 0.12); huellas(p, [[p.x0 + 1, p.z1], [p.x0 + 2.4, p.z1 - 5], [p.x0 + 1.6, p.z1 - 12], [p.x0 + 3, p.z0]]); patitas(p, [[p.x1, p.z1 - 4], [p.x0 + 4.4, p.z1 - 6], [p.x0 + 5, p.z1 - 13]]); }
+    // El borde se deshace por los cuatro lados menos el que toca la sala.
+    p.deshilachar(p.x1, p.z0, p.z1, 1.6);
+  },
   // Fuera de la sala y en el pasillo: nieve más en sombra, para que se lea dónde acaba la sala.
   calle(p, x, z, w, d) {
     nevar(p, x, z, w, d, '#8fa3c6');
@@ -548,6 +632,13 @@ export const NIEVE = {
       const norte = p.rand() < 0.5, t = p.rand() * 2 - 1;
       p.mancha(norte ? t * W : -W + p.rand() * 0.5, norte ? -D + p.rand() * 0.5 : t * D, 0.6 + p.rand() * 0.8, '58,72,130', 0.3);
     }
+    // La nieve se amontona en los cuatro bordes, a trozos: así el recinto no acaba en línea recta.
+    for (let i = 0; i < 30; i++) {
+      const lado = i % 4, t = p.rand() * 2 - 1, u = 0.7 + p.rand() * 0.9, v = 0.25 + p.rand() * 0.3;
+      if (lado < 2 && Math.abs(t * W) < 2.8) continue;
+      if (lado < 2) acumulada(p, t * W, lado ? D - 0.05 : -D + 0.3, u, v); else acumulada(p, lado === 2 ? W - 0.05 : -W + 0.3, t * D, v, u);
+    }
+    for (let i = 0; i < 16; i++) destello(p, (p.rand() * 2 - 1) * W, (p.rand() * 2 - 1) * D, 0.08 + p.rand() * 0.07);
     p.sueltos(130, ['#dbe8ff', '#c4d6f8', '#ffe9c4'], 0.07, (x, z) => Math.abs(x) < W && Math.abs(z) < D);
   },
   montar,

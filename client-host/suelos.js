@@ -131,10 +131,13 @@ class Pincel {
     }
   }
   // El borde de fuera se deshace en el terreno en vez de cortarse en línea recta.
-  deshilachar(x, z0, z1, ancho) {
+  deshilachar(x, z0, z1, ancho) { this.#borrar(z0, z1, ancho, (v) => [x, v]); }
+  deshilacharSur(ancho) { this.#borrar(this.x0, this.x1, ancho, (v) => [v, this.z1]); }
+  #borrar(v0, v1, ancho, sitio) {
     const { g } = this;
     g.save(); g.globalCompositeOperation = 'destination-out';
-    for (let z = z0; z <= z1; z += 0.35) {
+    for (let v = v0; v <= v1; v += 0.35) {
+      const [x, z] = sitio(v);
       const r = ancho * (0.45 + this.rand() * 0.55), d = g.createRadialGradient(x, z, r * 0.45, x, z, r);
       d.addColorStop(0, 'rgba(0,0,0,1)'); d.addColorStop(1, 'rgba(0,0,0,0)');
       g.fillStyle = d; g.fillRect(x - r, z - r, 2 * r, 2 * r);

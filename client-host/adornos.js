@@ -9,6 +9,7 @@ import { puesto } from './pueblo.js';
 import { cabana, montana, Obra } from './nieve.js';
 import { rio } from './bosque.js';
 import { helecho, hierbaAlta, mata, florecillas, setitas, musgosa, tocon, troncoCaido, raices, arbol, senal, rescoldo, tiendaCaida, mochila, saco, cajon, merienda, cuerdaRota } from './maleza.js';
+import * as F from './escarcha.js';
 import { DERRUMBES } from './cementerio.js';
 
 let halo = null;
@@ -234,12 +235,13 @@ function abeto(t, x, z, h) {
   const { o, l } = pon(t, x, z), C = ['#ff6a6a', '#ffd24a', '#6ad0ff', '#8aff8a'];
   pino(o, 0, 0, h);
   for (let i = 0; i < 16; i++) { const u = i / 16, a = i * 1.9, r = h * (0.27 * (1 - u) + 0.03); l.bola(0.065, Math.cos(a) * r, h * (0.24 + u * 0.62), Math.sin(a) * r, LISO, C[i % 4]); }
-  l.cristal(0.14, 0.36, 0, h * 1.08, 0, '#ffe88a');
+  l.cristal(0.14, 0.36, 0, h * 1.08, 0, '#ffe88a'); F.nevar(t, 0, 0, 0, h * 0.36, h * 0.32, 0.2);
 }
 function iglu(t, x, z, rot, r = 1.3) {
   const { o, l } = pon(t, x, z, rot), H = ['#cfe6f6', '#b8d6ec', '#e4f2fb'];
   for (let j = 0; j < 4; j++) { const a0 = (j / 4) * (Math.PI / 2), a1 = ((j + 1) / 4) * (Math.PI / 2), n = 12 - j * 2; for (let i = 0; i < n; i++) o.forma(new THREE.SphereGeometry(r, 3, 2, ((i + (j % 2) / 2) / n) * TAU + 0.03, TAU / n - 0.06, Math.PI / 2 - a1 + 0.02, a1 - a0 - 0.05), LISO, H[(i + j) % 3], [0, 0, 0]); }
   o.bola(r * 0.96, 0, 0, 0, LISO, '#8fb4d0'); o.cil(0.62, 0.62, 0.9, 0, -0.45, r * 0.95, LISO, H[0], 14, [Math.PI / 2, 0, 0]).disco(0.45, 0, 0, r * 0.95 + 0.46, LISO, '#24466a'); l.disco(0.33, 0, 0, r * 0.95 + 0.47, LISO, '#ffc870');
+  F.nevar(t, -0.1, r * 0.9, 0, r * 0.62, r * 0.55, 0.2); F.nevar(t, 0, 0.44, r * 1.3, 0.5, 0.36, 0.14); for (const s of [-1, 1]) F.nevar(t, s * r * 0.95, 0, r * 0.3, r * 0.5, r * 0.6, 0.32);
   t.h.en(...junto(x, z, rot, 0, r + 1.2), 1.6, '#ffc060', 0.4);
 }
 function trineo(t, x, z, rot) {
@@ -247,6 +249,7 @@ function trineo(t, x, z, rot) {
   for (const s of [-0.42, 0.42]) o.tubo([[1.35, 0.55, s], [1.25, 0.12, s], [0.8, 0.05, s], [-1.1, 0.05, s]], 0.05, METAL, '#f0c040', 10).cil(0.04, 0.04, 0.3, 0.5, 0.05, s, METAL, '#f0c040', 6).cil(0.04, 0.04, 0.3, -0.7, 0.05, s, METAL, '#f0c040', 6);
   o.caja(2, 0.12, 1, -0.1, 0.32, 0, TABLA, R); for (const s of [-1, 1]) o.caja(2, 0.4, 0.09, -0.1, 0.42, s * 0.47, LISO, R).caja(2.05, 0.07, 0.13, -0.1, 0.8, s * 0.47, METAL, '#f0c040'); o.caja(0.1, 0.85, 1, -1.05, 0.42, 0, LISO, R);
   [['#4a9ad0', '#ffe070'], ['#58b060', '#ffffff'], ['#e8c040', '#c84848'], ['#b070c8', '#ffe070']].forEach(([c, lazo], i) => { const a = -0.75 + i * 0.42, y = 0.44 + (i % 2) * 0.12, k = 0.46 - (i % 2) * 0.05; o.caja(k, k, k, a, y, i % 2 ? 0.14 : -0.12, LISO, c).caja(k + 0.02, k + 0.02, 0.1, a, y, i % 2 ? 0.14 : -0.12, LISO, lazo); });
+  F.nevar(t, -0.75, 0.9, -0.12, 0.24, 0.22, 0.1); F.nevar(t, 0.1, 0.9, -0.12, 0.22, 0.2, 0.1); F.nevar(t, -0.4, 0, 0.75, 0.9, 0.3, 0.2); F.nevar(t, 1, 0, -0.4, 0.6, 0.35, 0.18);
 }
 // Celda baja con barrotes y alguien (o algo) dentro.
 function celda(t, x, z, w, dentro) {
@@ -354,15 +357,27 @@ const ARBOLES_ESTE = {
 };
 function nieve(t) {
   const { W, D, o } = t;
-  // Abetos con luces en fila tras el muro norte, al oeste y al este.
+  // Abetos con luces tras el muro norte, al oeste y al este, y pinos pequeños sin adornar entre medias.
   for (const x of t.norte ? [-11, -8.8, 8.8, 11] : [-11, 11]) abeto(t, x, -D - 1.4, 2.5);
   for (const [z, h] of [[-9.6, 3.6], [-7.6, 3.2], [7.6, 2.8]]) abeto(t, -W - 4.2 - (z < 0 ? 0.8 : 0), z, h);
   for (const [x, z, h] of [[W + 4, -5.4, 2.6], [W + 6.2, -3.6, 3.2], [W + 7, 4, 3], [W + 4, 5.6, 2.6]]) abeto(t, x, z, h);
+  for (const [x, z, h] of [[W + 1.7, -6.6, 1.2], [W + 2.6, -5.9, 1.7], [W + 5.4, -6.9, 2.2], [W + 2.4, 6.6, 1.5], [W + 5.6, 7, 1.9], [W + 8.4, 2.4, 2.4], [-W - 1.5, -6.9, 1.5], [-W - 1.3, 6.9, 1.3]]) F.pinito(t, x, z, h);
+  for (const x of t.norte ? [-3.2, 3.4, 10] : [-9.6, 9.9]) F.pinito(t, x, -D - 1, 1.3);
   const m = new Obra(); montana(m, -W - 8, -11.5, 3.6, 6.4, t.rand); montana(m, -W - 12, -5.5, 3.4, 7, t.rand); t.add(m.malla(0, 0));
-  for (const [x, z] of [[W + 1.6, -3.6], [W + 1.6, 3.4]]) { pon(t, x, z); o.cil(0.05, 0.05, 0.7, 0, 0, 0, TABLA, '#6a4630', 6); t.l.caja(0.24, 0.28, 0.24, 0, 0.7, 0, LISO, '#ffd070'); o.cil(0.24, 0, 0.18, 0, 0.98, 0, LISO, '#eef6fc', 4); t.h.en(x, z, 1.7, '#ffb850', 0.4); }
+  for (const [x, z] of [[W + 1.6, -3.6], [W + 1.6, 3.4]]) { pon(t, x, z); o.cil(0.05, 0.05, 0.7, 0, 0, 0, TABLA, '#6a4630', 6); t.l.caja(0.24, 0.28, 0.24, 0, 0.7, 0, LISO, '#ffd070'); o.cil(0.24, 0, 0.18, 0, 0.98, 0, LISO, '#eef6fc', 4); F.nevar(t, 0, 0, 0, 0.4, 0.34, 0.2); t.h.en(x, z, 1.7, '#ffb850', 0.4); }
+  // La nieve se come los bordes: cordones desiguales a los dos lados del bordillo y al pie de los muros.
+  F.cordon(t, W + 0.35, -D, W + 0.35, D, 0.26, 0.5); F.cordon(t, W - 0.25, -D + 0.8, W - 0.25, D - 0.4, 0.16, 0.34);
+  for (const s of [-1, 1]) { F.cordon(t, s * 2.9, D + 0.35, s * W, D + 0.35, 0.24, 0.45); F.cordon(t, s * 3.2, D - 0.2, s * (W - 0.4), D - 0.2, 0.15, 0.3); if (t.norte) F.cordon(t, s * 3, -D - 0.8, s * W, -D - 0.8, 0.4, 0.5); }
+  F.cordon(t, -W - 0.85, -D, -W - 0.85, D, 0.36, 0.45);
+  for (const [x, z, a, b, h] of [[-W + 0.8, -D + 0.7, 1.3, 1, 0.62], [W - 0.9, -D + 0.6, 1.1, 0.7, 0.42], [-W + 0.6, D - 0.7, 0.9, 0.9, 0.4]]) F.ventisquero(t, x, z, a, b, h);
+  // Lomas y matorral seco por el terreno del este.
+  for (const [x, z, a, b, h] of [[W + 2.6, -1.7, 1.1, 0.7, 0.36], [W + 3.2, 2.4, 1.3, 0.8, 0.42], [W + 5.8, -1.6, 1.7, 1, 0.6], [W + 5.4, 2.6, 1.3, 0.9, 0.5], [W + 2.4, 5, 1, 0.7, 0.4], [W + 7.2, -5.8, 1.8, 1.1, 0.7]]) F.ventisquero(t, x, z, a, b, h);
+  for (const [x, z, s] of [[W + 1.3, -5, 0.9], [W + 1.4, 1.2, 0.8], [W + 3, 4.2, 1.1], [W + 4.8, -3.4, 1.1], [-W - 1.4, -3.6, 0.9], [-W - 1.3, 4.2, 0.9]]) F.arbustoSeco(t, x, z, s);
+  for (const [x, z] of [[-W + 0.55, -5.6], [-W + 0.5, 6], [6.6, -D + 0.45], [-3.6, -D + 0.5]]) F.arbustoSeco(t, x, z, 0.7);
+  for (const [x, z, r] of [[W + 1.5, -2.4, 0.4], [W + 4.4, 1.2, 0.5], [W + 1.4, 6.9, 0.45], [-W - 1.3, 1.6, 0.4]]) F.rocaNevada(t, x, z, r);
 }
 function chocolate(t, x, z, rot, color) {   // puesto con tazas y su cartel
-  t.add(puesto(color).malla(x, z, rot));
+  F.puestoNevado(t, x, z, rot, color);
   const { o, l } = pon(t, x, z, rot);
   for (const a of [-0.8, -0.35, 0.1]) { o.cil(0.1, 0.1, 0.17, a, 0.8, 0.4, LISO, '#d8564a', 10); l.bola(0.07, a, 0.98, 0.4, LISO, '#fff4e0', [1, 0.5, 1]); }
   o.cil(0.22, 0.2, 0.4, 0.7, 0.8, 0.3, METAL, '#d88a50', 12);
@@ -483,16 +498,47 @@ const SALAS = {
     for (const [x, z] of [[9.4, 5], [-9.6, 5.6], [3.6, -4.9], [-3.2, 0.4], [9.6, -2.4], [4.2, 2.2]]) hierbaAlta(t, x, z, 0.5, 8);
   }],
   snowfield: ['nieve', (t) => {
-    const { W, D } = t; iglu(t, 6.4, -D - 1.9, 0, 1.25); chocolate(t, -6.4, -D - 1.6, 0, 1); trineo(t, W + 3.8, -0.4, 100);
+    const { W, D } = t; iglu(t, 6.4, -D - 1.9, 0, 1.25); chocolate(t, -6.4, -D - 1.6, 0, 1);
+    // Un trineo olvidado con la carga por el suelo.
+    F.trineoViejo(t, W + 3.7, -0.5, 200); F.cajaNevada(t, W + 2.2, 0.9, 25, 0.9, true); F.sacoNevado(t, W + 4.4, -1.9); F.ramaCaida(t, W + 3.4, 3.4, 40);
+    F.senalNevada(t, -3.1, -D + 0.65, 14); F.senalNevada(t, 3, D + 0.95, -10);
+    F.cajaNevada(t, W - 1, -D + 0.75, 12); F.sacoNevado(t, W - 2, -D + 0.6); F.sacoNevado(t, W - 0.65, -D + 1.7, 0.85); F.cajaNevada(t, -W + 0.7, 3.2, 80, 0.85);
+    // Montículos bajos que rompen la explanada (se pisan sin problema).
+    for (const [x, z, a, b, h] of [[9.2, -3.6, 1.5, 0.9, 0.3], [-9.4, -1.4, 1.2, 0.9, 0.28], [8.2, 5.4, 1.5, 0.8, 0.28], [-8, 6.2, 1.4, 0.7, 0.24], [-4.4, -6, 1.1, 0.6, 0.24]]) F.ventisquero(t, x, z, a, b, h);
+    for (const [x, z, s] of [[-W + 0.7, -3.6, 1.1], [-W + 0.6, 0.2, 0.8], [4.4, -D + 0.6, 1], [9, -D + 0.55, 0.8], [W + 1.4, 4.4, 1.1], [-6, D + 0.9, 0.9]]) F.hielos(t, x, z, s);
+    F.rocaNevada(t, -W + 0.9, -6.6, 0.6); F.rocaNevada(t, 7.6, D + 1.1, 0.5); F.ramaCaida(t, -8.4, -D + 0.6, 8, 0.8); F.ramaCaida(t, -8.6, D + 1, -12);
   }],
   snowmen: ['nieve', (t) => {
-    const { W, D } = t; t.add(cabana(2.6, 1.9, 1.25).malla(-6, -D - 1.7, 0)); t.h.en(-6, -D + 0.6 - 0.6, 2, '#ffb850', 0.3); chocolate(t, 6.2, -D - 1.6, 0, 0);
-    trineo(t, W + 3.6, 0.2, 80); iglu(t, W + 6.4, -0.6, -80, 1.2);
+    const { W, D } = t; t.add(cabana(2.6, 1.9, 1.25).malla(-6, -D - 1.7, 0)); t.h.en(-6, -D + 0.6 - 0.6, 2, '#ffb850', 0.3); F.puestoMunecos(t, 6.2, -D - 1.6, 0, 0);
+    // Los vecinos: cada uno a lo suyo.
+    F.muneco(t, -7.6, -D + 0.75, 10, 1.05, { gorro: 'cubo', color: '#4a8ac0', mano: 'escoba' });
+    F.muneco(t, 4.6, -D + 0.7, 20, 1, { gorro: 'orejeras', color: '#e8b840' });
+    F.muneco(t, 10.6, -D + 0.75, -20, 0.9, { gorro: 'copa', color: '#58a070', mano: 'farol' });
+    F.muneco(t, -W + 0.8, -3, 75, 1.1, { gorro: 'copa', color: '#8a6ac0' }); F.muneco(t, -W + 0.75, -1.8, 95, 0.62, { color: '#e8b840' }); F.muneco(t, -W + 0.75, -4, 60, 0.5, { gorro: 'orejeras', color: '#c8584c' });
+    F.muneco(t, -W + 0.9, 5.4, 60, 0.95, { gorro: 'copa', color: '#c8584c', caido: true });
+    // Banco, leña y cajas junto a los muros.
+    F.banco(t, -4.2, -D + 0.6, 0); F.banco(t, -W + 0.65, 3.2, 90); F.lenera(t, -9.4, -D + 0.75, 0); F.cajaNevada(t, 8, -D + 0.7, 8, 0.85); F.sacoNevado(t, 8.8, -D + 0.65, 0.9); F.cajaNevada(t, -W + 0.7, 7, 70, 0.8);
+    // Al este, guerra de bolas: dos murallas y dos bandos.
+    F.parapeto(t, W + 2.6, -1.4, 160); F.parapeto(t, W + 3.4, 2.4, 10, 4);
+    F.muneco(t, W + 3, -2.6, 20, 0.95, { color: '#4a8ac0' }); F.muneco(t, W + 4.2, -2, -10, 0.7, { gorro: 'cubo', color: '#4a8ac0' });
+    F.muneco(t, W + 3.8, 3.6, 150, 0.9, { color: '#c8584c' }); F.muneco(t, W + 2.7, 3.7, 40, 0.65, { gorro: 'orejeras', color: '#c8584c', caido: true });
+    iglu(t, W + 6.4, -0.6, -80, 1.2); F.senalNevada(t, 3, D + 0.95, 8); F.lenera(t, -6.4, D + 1, 90); F.hielos(t, 8.4, D + 0.9, 0.8);
+    F.ventisquero(t, 8.6, 6.4, 1.3, 0.7, 0.24); F.ventisquero(t, -9.8, 1.4, 1, 0.8, 0.24);
   }],
   slopes: ['nieve', (t) => {
-    const { W, D } = t; chocolate(t, -8.3, -D - 1.6, 0, 3); iglu(t, 8.9, -D - 1.7, 0, 1.1); trineo(t, W + 3.6, 0, 70);
-    // Esquís clavados en la nieve.
-    ['#e06a4a', '#4a9ad0', '#e8c040', '#6ab870'].forEach((c, i) => { pon(t, -6 + i * 0.75, -D - 1.1); for (const s of [-0.1, 0.1]) t.o.caja(0.13, 1.5, 0.05, s, 0, 0, LISO, c, [0.08, 0, s * 0.9]); });
+    const { W, D } = t; chocolate(t, -8.3, -D - 1.6, 0, 3); iglu(t, 8.9, -D - 1.7, 0, 1.1);
+    // Material apoyado en los muros y señales de pista.
+    F.esquis(t, -6.6, -D + 0.6, 0); F.esquis(t, -W + 0.65, -2.6, 90, ['#c8584c', '#4a8ac0']); F.esquis(t, 6.2, -D + 0.6, 0, ['#8a6ac0', '#58a070', '#c8584c']);
+    F.senalPista(t, -3.3, -D + 0.65, 10, '#4a7ac0'); F.senalPista(t, 3.4, -D + 0.65, -8, '#c8584c'); F.senalPista(t, 9.8, -D + 0.6, 0, '#e8b840', true); F.senalPista(t, -W + 0.7, 4.6, 70, '#3f8a5a');
+    F.cajaNevada(t, 7.8, -D + 0.7, 6, 0.85); F.cajaNevada(t, 8.7, -D + 0.65, -12, 0.7); F.cajaNevada(t, -W + 0.7, 3, 84, 0.85); F.sacoNevado(t, -5.2, -D + 0.6, 0.9); F.banco(t, -W + 0.65, 6.6, 90);
+    // Banderines bajitos junto a las curvas (azul y amarillo, que el rojo avisa del peligro).
+    [[-3.3, -2.4], [-6.4, 1.6], [-9.8, 4.4], [4.3, 0.4], [1, 4.4], [7.8, -5.2], [1.8, -2.6], [9.9, -2], [5.4, 2.4], [-2.2, 1.6]].forEach(([x, z], i) => F.banderin(t, x, z, i % 2 ? '#d09a34' : '#3f74b4'));
+    // Lateral del este: barrera de postes y cuerda, la caseta del material y una puerta de eslalon.
+    F.barrera(t, W + 0.95, -6.4, W + 0.95, 6.6); F.barrera(t, -10.6, D + 0.95, -3.6, D + 0.95, 0.6);
+    t.add(cabana(2.9, 2.2, 1.4).malla(W + 5.8, -1.4, 8)); t.h.en(W + 5.9, 0.7, 2.4, '#ffb850', 0.4);
+    F.esquis(t, W + 3.3, -0.6, 20, ['#e8b840', '#c8584c']); F.cajaNevada(t, W + 7.6, 0.4, 20, 0.9); F.puertaEslalon(t, W + 3.1, -3.7, 40, '#4a8ac0'); F.puertaEslalon(t, -W - 1.6, 3.4, 40, '#e8b840');
+    trineo(t, W + 3.3, 2.7, 80); F.senalPista(t, 3.2, D + 1.3, 6, '#4a7ac0'); F.hielos(t, 8.8, D + 1, 0.9);
+    F.ventisquero(t, 7.9, 5.7, 1.4, 0.6, 0.22); F.ventisquero(t, -10, 0.6, 0.9, 0.9, 0.24);
   }],
   entrance: ['mazmorra', (t) => {
     const { D } = t; for (const [x, w] of [[-9.6, 2.6], [-6.4, 2.6], [6.4, 2.6], [9.6, 2.6]]) { celda(t, x, -D - 2.7, w, esqueleto); t.h.en(x, -D - 1.5, 1.8, '#ffa040', 0.35); }
