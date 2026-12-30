@@ -153,7 +153,7 @@ export function montonOro(o, x, z, r, h) {   // por gajos, para que las monedas 
   for (let i = 0; i < n; i++) o.forma(new THREE.LatheGeometry(p, 3, (i / n) * TAU, TAU / n), MONEDAS, '#ffcc4a', [x, 0, z]);
   for (let i = 0; i < r * 22; i++) { const a = i * 2.4, k = 0.25 + ((i * 7) % 10) / 12, y = h * (1 - k) * (1.1 - k * 0.1); o.cil(0.13, 0.13, 0.05, x + Math.cos(a) * r * k, Math.max(0, y), z + Math.sin(a) * r * k, METAL, i % 4 ? '#ffd24a' : '#ffe89a', 9, [Math.sin(a) * 0.6, 0, -Math.cos(a) * 0.6]); }
 }
-function racimo(o, x, y, z, k, color) { for (let i = 0, n = 5; n > 0; n--, i++) for (let j = 0; j < n; j++) o.bola(0.3 * k, x + (j - (n - 1) / 2) * 0.46 * k, y - i * 0.42 * k, z + ((i + j) % 2) * 0.16 * k, LISO, color); o.cil(0.06 * k, 0.06 * k, 0.5 * k, x, y + 0.2 * k, z, LISO, '#6d7a3a', 6); }
+export function racimo(o, x, y, z, k, color) { for (let i = 0, n = 5; n > 0; n--, i++) for (let j = 0; j < n; j++) o.bola(0.3 * k, x + (j - (n - 1) / 2) * 0.46 * k, y - i * 0.42 * k, z + ((i + j) % 2) * 0.16 * k, LISO, color); o.cil(0.06 * k, 0.06 * k, 0.5 * k, x, y + 0.2 * k, z, LISO, '#6d7a3a', 6); }
 export function pino(o, x, z, h, nieve = '#dcebf5') { o.cil(0.14, 0.1, h * 0.25, x, 0, z, LISO, '#5a4030', 6); for (let i = 0; i < 3; i++) { const r = h * (0.3 - i * 0.07), y = h * (0.18 + i * 0.25); o.cil(r, 0, h * 0.38, x, y, z, TEJA, '#3f7264', 9).cil(r * 0.62, 0, h * 0.25, x, y + h * 0.145, z, LISO, nieve, 9); } }
 
 // ---------- Los siete jefes ----------
@@ -402,7 +402,7 @@ export async function montarArena(t, n) {
     }
   };
   for (let i = 0; i < 20; i++) {
-    const [x, z] = punto((i + 0.2 + rand() * 0.6) * 18, R + 0.95 + rand() * (FOSO - 1.35));
+    const [x, z] = punto((i + 0.2 + rand() * 0.6) * 18, R + 0.95 + rand() * (FOSO - 1.35) + (J.oval?.((i + 0.5) * 18) ?? 0));
     if (!enPuerta(x, z, 3.1) && !J.hueco?.((i + 0.5) * 18)) J.foso(t, x, z, i);
   }
   // La construcción del fondo, de cara a la cámara, y lo de los lados.

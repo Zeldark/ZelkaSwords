@@ -41,6 +41,7 @@ export const ROOM_SIZES = {
   13: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // la torre de la Archimaga
   18: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // la guarida del Yeti
   23: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // la verbena de Belcebú
+  28: { width: 23.4, depth: 23.4, round: true, antes: 3.1, despues: 4 },   // la bodega de Tragauvas: un 30 % más
 };
 export const roomCenterZ = (k) => Object.entries(ROOM_SIZES).reduce((z, [n, s]) => z - (k >= n ? s.antes : 0) - (k > n ? s.despues : 0), -k * ROOM_SPACING);
 // La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).

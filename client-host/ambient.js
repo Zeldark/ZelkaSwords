@@ -25,6 +25,7 @@ const LOOKS = {
   arcane:    { color: '#c890ff', size: 0.18, opacity: 0.9,  additive: true,  fall: -0.5, sway: 0.6,  blink: true },
   confetti:  { color: '#ffd84a', size: 0.2,  opacity: 0.95, additive: false, fall: 0.9,  sway: 0.9,  blink: true },
   verbena:   { color: '#ffffff', size: 0.23, opacity: 0.95, additive: false, fall: 0.8,  sway: 1.2,  blink: true, tints: [[1, 0.35, 0.7], [1, 0.85, 0.3], [0.4, 0.8, 1], [0.5, 1, 0.45], [0.75, 0.5, 1]] },   // confeti de colores de Belcebú
+  bodega:    { color: '#ffffff', size: 0.17, opacity: 0.85, additive: true,  fall: -0.22, sway: 0.5, blink: true, tints: [[1, 0.75, 0.35], [1, 0.6, 0.25], [0.8, 0.35, 0.8], [1, 0.85, 0.5]] },   // polvo de oro y mosto de Tragauvas
   gold:      { color: '#ffe080', size: 0.16, opacity: 0.95, additive: true,  fall: -0.4, sway: 0.4,  blink: true },
 };
 

@@ -87,7 +87,10 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
   Con el visto bueno de Miguel.
 - **5, Belcebú** (30-12-2026): `belcebu.js`. Escenario grande con pasarela, bola de discoteca con cuernos y gorro, focos que barren, pista que
   cambia de luces al compás (floja a propósito, para no tapar los avisos rojos), orilla alargada (`orlaFeria`, solo aspecto), tómbola, máquina
-  de fuerza, puestos, público de cartón y humo. `sinCuerda` quita los banderines de delante del escenario. Pendiente del visto bueno de Miguel.
+  de fuerza, puestos, público de cartón y humo. `sinCuerda` quita los banderines de delante del escenario. Miguel siguió con el siguiente sin pegas.
+- **6, Tragauvas** (30-12-2026): `tragauvas.js`. Bodega real de 23,4 de diámetro (un 30 % más), alargada hacia los lados (`orlaBodega`, solo
+  aspecto; el foso la sigue), dos toneles gigantes, trono de barricas con la barrica real reventada, racimo de oro, vid, botelleros, muro
+  derrumbado, zarpazos y pisadas. Pendiente del visto bueno de Miguel.
 
 ### Después de los jefes
 

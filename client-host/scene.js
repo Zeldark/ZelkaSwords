@@ -20,6 +20,8 @@ import './champinon.js';
 import './archimaga.js';
 import './yeti.js';
 import { muestraPista } from './belcebu.js';
+import './tragauvas.js';
+import { orlaBodega } from './jefes.js';
 import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
@@ -383,7 +385,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 }, 28: { zoom: 0.76, sube: 4.9, luz: 7 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -446,7 +448,7 @@ function flameMatFor([outer, inner]) {
 function moatMaterial(color, glow, r0, r1) {
   return new THREE.ShaderMaterial({
     uniforms: { time: fxTime, base: { value: new THREE.Color(color) }, glow: { value: new THREE.Color(glow) }, r0: { value: r0 }, r1: { value: r1 } },
-    vertexShader: 'varying vec2 vP; void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    vertexShader: 'uniform float r1; varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * (r1 - 0.2); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `uniform float time, r0, r1; uniform vec3 base, glow; varying vec2 vP; ${NOISE}
       void main() {
         float r = length(vP), k = (r - r0) / (r1 - r0);
@@ -805,8 +807,8 @@ const BOSS_LOOKS = [
     light: { bg: '#14061a', terrain: '#7a5a86', sky: '#f0dcf8', sun: '#ffe4f4', sunI: 1.05, hemiI: 0.62, ambient: 'verbena' },
   },
   { // 6. Tragauvas, la dragona: su despensa, rodeada de un río de mosto morado.
-    moat: '#8a1a6a', glow: '#e070c0', disc: '#3a2a22', flame: ['#ff8a20', '#ffe070'], rune: '#ffcc55',
-    light: { bg: '#120810', sky: '#ffd2c4', sun: '#ffcab4', sunI: 1.08, hemiI: 0.6, ambient: 'embers' },
+    moat: '#6e1650', glow: '#c25a9c', disc: '#3a2a22', flame: ['#ff8a20', '#ffe070'], rune: '#ffcc55',
+    light: { bg: '#120810', terrain: '#80605a', sky: '#ffe2cc', sun: '#ffdcb8', sunI: 1.1, hemiI: 0.62, ambient: 'bodega' },
   },
   { // 7. El Último Hueso: el salón de Fin de Año al borde del abismo, todo oro y campanas.
     moat: '#1a0a30', glow: '#9a60ff', disc: '#2a2430', flame: ['#ffd040', '#fffbe0'], rune: '#ffe680',
@@ -825,9 +827,10 @@ async function buildBossRoom(room, k) {
   const P = (file, x, z, opts) => jobs.push(place(room, file, x, z, opts));
   const add = (o) => { o.userData.noMerge ??= false; room.group.add(o); return o; };
 
-  const vuelo = [1, 3, 4].includes(n) ? 1.5 : 0.1;   // las arenas del Champiñón, del Yeti y de Belcebú sobresalen del círculo (orla, en jefes.js)
+  const vuelo = n === 5 ? 2.5 : [1, 3, 4].includes(n) ? 1.5 : 0.1;   // las arenas del Champiñón, del Yeti y de Belcebú sobresalen del círculo (orla, en jefes.js)
   // Foso alrededor: brilla y fluye (moatMaterial).
   const foso = add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
+  if (n === 5) { const q = foso.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const r = Math.hypot(q.getX(i), q.getY(i)), e = 1 + orlaBodega(Math.atan2(-q.getY(i), q.getX(i))) / r; q.setXY(i, q.getX(i) * e, q.getY(i) * e); } }   // el foso sigue la forma del salón
   foso.rotation.x = -Math.PI / 2; foso.position.y = -0.04; foso.userData.noMerge = true;
   await ponSuelo(room, { x0: -R - vuelo, z0: -R - vuelo, x1: R + vuelo, z1: R + vuelo }, rand, (p) => pintarJefe(p, R, n, L.disc));
   // Camino hasta la sala siguiente, y la reja al norte entre dos pilares.

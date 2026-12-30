@@ -55,6 +55,8 @@ export function orla(a) {
 export const orlaNieve = (a) => (orla(a) > 0.01 ? Math.min(1, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.26) / 0.24) : 0) * Math.min(1.15, Math.max(0.05, 0.5 + 0.35 * Math.sin(a * 2 + 0.6) + 0.28 * Math.sin(a * 5) + 0.16 * Math.sin(a * 11)));
 // La de Belcebú: plaza alargada hacia los lados de la pantalla.
 export const orlaFeria = (a) => Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.24) / 0.3)) * 1.35 * Math.abs(Math.cos(a + TAU / 8)) ** 2.2;
+// La de Tragauvas: un salón muy alargado hacia los lados de la pantalla.
+export const orlaBodega = (a) => Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.24) / 0.42)) * 2.4 * Math.abs(Math.cos(a + TAU / 8)) ** 1.8;
 // Raíces que entran en esa arena: [ángulo en grados, tamaño]. Las usan el suelo y el decorado.
 export const RAICES = [[-163, 1.2], [-148, 0.8], [-118, 1], [-60, 1], [-40, 1.25], [-22, 0.8], [6, 1], [30, 0.8], [60, 0.7], [120, 0.7], [142, 1], [172, 1.1]];
 // Una raíz pintada: entra desde el radio r0 serpenteando y se va afinando.
@@ -185,13 +187,32 @@ const DIBUJOS = [
       else p.losa(x, z, 0.34, 0.26, '#d8b080', 0.03);
     });
   },
-  (p, R) => {   // Tragauvas: la tapa de una barrica gigante, con mosto derramado
-    const { g } = p;
-    p.tarima(-R, -R, 2 * R, 2 * R, ['#94694a', '#8a6043', '#9f7452', '#805a3e'], 0.86);
-    for (const r of [R - 0.35, R * 0.62]) for (const [w, s] of [[0.42, '#3b3236'], [0.3, '#6d6266'], [0.06, '#a2979a']]) { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.stroke(); }
-    for (let i = 0; i < 28; i++) { const [x, z] = POLAR((i / 28) * TAU, R - 0.35); p.piedra((c, m) => c.arc(x, z, 0.1 - m * 0.5, 0, TAU), '#b7abad'); }
-    repartir(p, 12, 2, R - 1, (x, z) => { p.mancha(x, z, 0.8 + p.rand() * 0.8, '92,28,84', 0.6); p.mancha(x + 0.6, z + 0.5, 0.35, '92,28,84', 0.6); });
-    repartir(p, 40, 2, R - 0.7, (x, z) => p.piedra((c, m) => c.arc(x, z, 0.12 - m * 0.4, 0, TAU), p.pick(['#7b4a92', '#8f5aa4', '#8fa850'])));
+  (p, R) => {   // Tragauvas: salón de bodega; en el centro, la tapa de una barrica gigante. La dragona lo ha dejado perdido.
+    const { g } = p, borde = R + 2.6, T = 6.5;
+    p.tarima(-T, -T, 2 * T, 2 * T, ['#9c6f4c', '#8f6545', '#a87a54', '#845c40'], 0.86);
+    for (const c of [p.g, p.h]) { c.save(); c.beginPath(); c.arc(0, 0, borde + 1, 0, TAU); c.arc(0, 0, T, 0, TAU, true); c.clip(); c.fillStyle = c === g ? '#4a3634' : '#303030'; c.fillRect(-borde - 1, -borde - 1, 2 * borde + 2, 2 * borde + 2); c.restore(); }
+    for (const [w, s] of [[0.5, '#3b2c2a'], [0.36, '#8a6a3c'], [0.08, '#d8b060']]) { g.strokeStyle = s; g.lineWidth = w; g.beginPath(); g.arc(0, 0, T, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 24; i++) { const [x, z] = POLAR((i / 24) * TAU, T); p.piedra((c, m) => c.arc(x, z, 0.12 - m * 0.5, 0, TAU), '#e8c070'); }
+    anillos(p, T + 0.35, T + 0.95, 0.6, 0.7, (i, j) => (j % 2 ? '#8a5a78' : '#c0a080')); anillos(p, T + 1, borde, 0.95, 1.35, () => p.pick(['#a08672', '#947a68', '#ab917c', '#8a7264']));
+    // Emblema quemado en la tapa: racimo con hojas y corona.
+    { const Q = Math.SQRT1_2, en = (u, v) => [(u - v) * Q, (-u - v) * Q], poli = (pts, c) => p.piedra((d) => { for (const q of pts) d.lineTo(...en(...q)); d.closePath(); }, c);
+      for (const [r, c] of [[2.95, '#5a3a30'], [2.75, '#7c543a']]) p.piedra((d, m) => d.arc(0, 0, r - m, 0, TAU), c);
+      for (const s of [-1, 1]) poli([[s * 0.2, 0.95], [s * 0.9, 1.6], [s * 1.3, 1.15], [s * 1.85, 1.1], [s * 1.55, 0.65], [s * 1.7, 0.15], [s * 1.1, 0.3]], '#7d8a4c');
+      for (let f = 0, n = 5; n > 0; n--, f++) for (let j = 0; j < n; j++) { const [x, z] = en((j - (n - 1) / 2) * 0.54, 0.72 - f * 0.5); p.piedra((d, m) => d.arc(x, z, 0.3 - m * 0.6, 0, TAU), (f + j) % 2 ? '#8a5a9e' : '#744888'); }
+      poli([[-0.7, 1.25], [0.7, 1.25], [0.85, 2.1], [0.42, 1.7], [0, 2.25], [-0.42, 1.7], [-0.85, 2.1]], '#d8b060'); }
+    // Tablones rotos: el hueco oscuro y las astillas.
+    for (const [gr, r, d] of [[20, 4.8, 0.3], [148, 4.7, 1.2], [-78, 5, 0.9]]) { const [x, z] = POLAR((gr * TAU) / 360, r); p.mancha(x, z, 1.3, '30,16,16', 0.6); p.piedra((c) => { for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, q = i % 2 ? 0.45 : 0.95; c.lineTo(x + Math.cos(a) * q * 1.15, z + Math.sin(a) * q * 0.75); } c.closePath(); }, '#241614'); for (let i = 0; i < 5; i++) { const a = d + i * 1.3, u = x + Math.cos(a) * 1.1, v = z + Math.sin(a) * 0.9; p.piedra((c) => { c.moveTo(u, v); c.lineTo(u + Math.cos(a + 0.4) * 0.75, v + Math.sin(a + 0.4) * 0.75); c.lineTo(u + Math.cos(a + 0.75) * 0.6, v + Math.sin(a + 0.75) * 0.6); c.closePath(); }, '#b88a5c'); } }
+    // Vino derramado: charcos que brillan y regueros.
+    repartir(p, 16, 2, borde - 1, (x, z) => { p.mancha(x, z, 0.9 + p.rand() * 0.9, '86,24,78', 0.6); p.mancha(x + 0.7, z + 0.45, 0.4, '86,24,78', 0.6); });
+    for (const [gr, r, s] of [[-35, 8.6, 1.35], [160, 8.2, 1.2], [75, 7.6, 1], [-160, 8, 1], [118, 10.6, 0.8], [-55, 11.4, 1]]) { const [x, z] = POLAR((gr * TAU) / 360, r); p.charco(x, z, s, '104,34,96', '226,150,214'); }
+    // Uvas sueltas y uvas pisadas.
+    repartir(p, 70, 2.5, borde - 0.8, (x, z) => { if (p.rand() < 0.4) { p.mancha(x, z, 0.34, '110,40,110', 0.75); p.piedra((c, m) => c.ellipse(x, z, 0.19 - m * 0.4, 0.12 - m * 0.4, x, 0, TAU), '#5e3472'); } else p.piedra((c, m) => c.arc(x, z, 0.13 - m * 0.4, 0, TAU), p.pick(['#7b4a92', '#9a62b4', '#8fa850'])); });
+    // Zarpazos largos.
+    for (const [gr, r, d, k] of [[-14, 7.6, 0.5, 1.5], [128, 7.4, 2.1, 1.35], [-112, 8.4, 2.6, 1.2], [60, 4.4, 1, 1]]) { const [x, z] = POLAR((gr * TAU) / 360, r); for (let i = 0; i < 4; i++) { const q = (i - 1.5) * 0.36, u = x - Math.sin(d) * q, v = z + Math.cos(d) * q, l = (1.25 - Math.abs(i - 1.4) * 0.22) * k; for (const [c, w, e] of [[g, 0.2, '#2a1a1c'], [p.h, 0.18, '#080808'], [g, 0.05, 'rgba(255,226,186,0.55)']]) { const o = w < 0.1 ? 0.11 : 0; c.strokeStyle = e; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(u - Math.cos(d) * l + o, v - Math.sin(d) * l + o); c.quadraticCurveTo(u - Math.sin(d) * 0.2 + o, v + Math.cos(d) * 0.2 + o, u + Math.cos(d) * l + o, v + Math.sin(d) * l + o); c.stroke(); } } }
+    // Pisadas de la dragona, teñidas de vino: bajan del trono y cruzan el salón.
+    const pie = (x, z, d) => { const en = (a, b) => [x + Math.cos(d) * a - Math.sin(d) * b, z + Math.sin(d) * a + Math.cos(d) * b]; for (const [c, e] of [[g, 'rgba(62,20,52,0.72)'], [p.h, '#202020']]) { c.fillStyle = e; c.beginPath(); c.ellipse(...en(0, 0), 0.5, 0.42, d, 0, TAU); c.fill(); for (const a of [-0.6, 0, 0.6]) { c.beginPath(); c.moveTo(...en(0.3 * Math.cos(a) - 0.17 * Math.sin(a), 0.3 * Math.sin(a) + 0.17)); c.lineTo(...en(1.25 * Math.cos(a), 1.25 * Math.sin(a))); c.lineTo(...en(0.3 * Math.cos(a) + 0.17 * Math.sin(a), 0.3 * Math.sin(a) - 0.17)); c.fill(); } } };
+    [[-9.6, -0.6], [-7.6, 0.6], [-5.4, -0.7], [-3.4, 0.7], [3.6, -0.7], [5.6, 0.7], [7.6, -0.5], [9.6, 0.8]].forEach(([a, b]) => { const d = TAU / 8 + (a > 0 ? -0.35 : 0); pie(Math.cos(d) * a - Math.sin(d) * b * 1.3, Math.sin(d) * a + Math.cos(d) * b * 1.3, d); });
+    repartir(p, 8, 7, borde - 0.6, (x, z, a) => grieta(p, x, z, a, 1.4 + p.rand() * 1.6, '#3a2824'));
   },
   (p, R) => {   // El Último Hueso: el reloj de la Puerta del Sol, a punto de dar las doce
     const { g } = p;
@@ -212,7 +233,7 @@ const DIBUJOS = [
 
 // Pinta el círculo de radio R del jefe número `n` (el mismo orden que BOSS_LOOKS en scene.js).
 export function pintarJefe(p, R, n, fondo) {
-  const fuera = { 1: orla, 3: orlaNieve, 4: orlaFeria }[n] ?? (() => 0);
+  const fuera = { 1: orla, 3: orlaNieve, 4: orlaFeria, 5: orlaBodega }[n] ?? (() => 0);
   for (const c of [p.g, p.h]) { c.save(); c.beginPath(); for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; c.lineTo(...POLAR(a, R + 0.05 + fuera(a))); } c.closePath(); c.clip(); }
   p.fondo(-R - 2, -R - 2, 2 * R + 4, 2 * R + 4, fondo);
   DIBUJOS[n](p, R);
