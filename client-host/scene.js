@@ -302,7 +302,7 @@ const LIGHT_BY_KIND = {
 const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}),
   // En las salas de jefe, más relleno: el suelo es oscuro y hay que ver a los seis.
   // El último descanso: el cielo violeta del final ya se está tragando el campamento.
-  ...(ROOMS[k]?.kind === 'camp' && ROOMS[k + 1]?.kind === 'boss' ? { bg: '#150a2c', sky: '#a88af0', sun: '#b490ff', terrain: '#221a42', ambient: 'embers' } : {}),
+  ...(ROOMS[k]?.kind === 'camp' && ROOMS[k + 1]?.kind === 'boss' ? { bg: '#150a2c', sky: '#8f80c4', sun: '#a890e0', terrain: '#1e183a', ambient: 'embers' } : {}),
   ...(ROOMS[k]?.kind === 'boss' ? { ...bossLookOf(k).light, fill: 1.5, ...(k === ROOMS.length - 1 ? ACTOS[actoFinal()] : {}) } : {}) });
 // La luz del jefe final cambia con su forma: dorado, violeta y blanco dorado (final.js).
 const ACTOS = [{ sky: '#ffe6c4', sun: '#ffdca4', sunI: 1.12, ambient: 'gold' }, { sky: '#cdb4ff', sun: '#d8b8ff', sunI: 1, ambient: 'astral' }, { sky: '#fff0d0', sun: '#fff6e0', sunI: 1.3, hemiI: 0.72, ambient: 'gold' }];

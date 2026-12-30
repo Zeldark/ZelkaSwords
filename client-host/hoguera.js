@@ -157,8 +157,8 @@ async function montar(t) {
   for (let i = 0; i < 12; i++) { const a = (i / 12) * TAU; o.roca(0.27, Math.cos(a) * 1.08 * k, 0.05, Math.sin(a) * 1.08 * k, ['#8c8580', '#7a746f', '#9a928b'][i % 3], 0.8, i); }
   for (let i = 0; i < 4 + acto; i++) { const a = (i / (4 + acto)) * TAU + 0.3; o.cil(0.12, 0.1, 1.15 * k, Math.cos(a) * 0.55, 0.05, Math.sin(a) * 0.55, TABLA, i % 2 ? '#6a4630' : '#54382c', 7, [-Math.sin(a) * 0.75, 0, Math.cos(a) * 0.75]); }
   for (let i = 0; i < 10; i++) l.bola(0.09, Math.cos(i * 2.4) * 0.5, 0.06, Math.sin(i * 2.4) * 0.5, LISO, i % 2 ? '#ff7a2a' : '#ffb04a');
-  flame(0, 0.1, 0, 1.15 + acto * 0.13, ultimo ? ['#ff5a30', '#ffd890'] : undefined); if (acto > 2) for (const [x, z] of [[0.42, 0.25], [-0.4, 0.2]]) flame(x, 0.08, z, 0.6 + acto * 0.05);
-  light(0, 1.8, 0, '#ff9a40', 14 + acto); h.en(0, 0, 4.6, '#ff8a30', 0.2);
+  flame(0, 0.1, 0, 1.15 + acto * 0.13); if (acto > 2) for (const [x, z] of [[0.42, 0.25], [-0.4, 0.2]]) flame(x, 0.08, z, 0.6 + acto * 0.05);
+  light(0, 1.8, 0, '#ff9a40', 14 + acto); h.en(0, 0, 4.6, '#ff8a30', ultimo ? 0.3 : 0.2);
 
   // Bancos: dos al empezar, luego cuatro, y al final con respaldo y mantas. Y un tocón.
   const mantas = ['#c0506a', '#5a7ac0', '#d8a040', '#6a9a5a'];
@@ -210,9 +210,24 @@ async function montar(t) {
   });
 
   // Y algo suelto por el campamento, para que se note que ya sois de la casa.
-  o.cil(0.07, 0.07, 0.7, -4.5, -0.12, -2.05, LISO, '#f4ecd4', 6, [M / 2, 0, 0.7]); for (const k of [-1, 1]) for (const q of [-0.07, 0.07]) o.bola(0.11, -4.5 - k * 0.23 + q, 0.22, -2.05 + k * 0.27 + q, LISO, '#f4ecd4');   // un hueso del Portero junto a la tienda
+  o.cil(0.07, 0.07, 0.7, -5.35, -0.12, -1.0, LISO, '#f4ecd4', 6, [M / 2, 0, 0.7]); for (const k of [-1, 1]) for (const q of [-0.07, 0.07]) o.bola(0.11, -5.35 - k * 0.23 + q, 0.22, -1.0 + k * 0.27 + q, LISO, '#f4ecd4');   // un hueso del Portero junto a la tienda
+  // Su escudo partido en dos, apoyado en el suelo delante de la tienda, y un tramo de cadena.
+  o.marco(-4.5, -1.75, 45, 1.15);
+  for (const k of [-1, 1]) {
+    const f = new THREE.Shape(); f.moveTo(0.05 * k, 0.62); f.lineTo(0.5 * k, 0.55); f.lineTo(0.46 * k, 0); f.lineTo(0.06 * k, -0.62); f.lineTo(0.13 * k, -0.25); f.lineTo(0.02 * k, 0); f.lineTo(0.12 * k, 0.28);
+    const pieza = (e) => { const g = new THREE.ExtrudeGeometry(f, { depth: e, bevelEnabled: false }), u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, 0.5, 0.5); return g; };
+    const rot = [-0.95, 0, -0.22 * k], x = 0.16 * k, y = 0.42 - (k > 0 ? 0.08 : 0);
+    o.forma(pieza(0.07), LISO, '#c9c4d2', [x, y, 0], rot, [1.1, 1.08, 1]); o.forma(pieza(0.07), LISO, '#c8403a', [x + 0.02 * k, y + 0.03, 0.03], rot, [0.9, 0.88, 1.1]);
+  }
+  for (let i = 0; i < 9; i++) o.aro(0.13, 0.04, -0.5 + i * 0.17, 0.12, 0.72 + Math.sin(i * 0.8) * 0.1, METAL, '#c4c0d0', [i % 2 ? 1.5 : 0.5, 0.3, 0]);
+  o.marco(); h.en(-4.3, -1.5, 1.3, '#ffc070', 0.35);
   if (acto > 0) for (const [x, z, a, r] of [[-3.75, -2.75, 0.5, 0.26], [-4.05, -2.5, 0.32, 0.17]]) seta(o, x, z, a, r, '#e0503c');   // setitas que han brotado
   if (acto > 1) o.marco(-2.05, -2.75, 30).caja(0.62, 0.13, 0.46, 0, 0, 0, LISO, '#8a4aa8').caja(0.56, 0.12, 0.42, 0, 0.13, 0, LISO, '#4a7ac0', [0, 0.4, 0]).marco();   // libros de la Maga
+  if (acto > 1) {   // y uno de sus cristales, que sigue flotando sobre un círculo de runas al lado del fuego
+    const [x, z] = [3.35, 0.15]; l.aro(0.52, 0.025, x, 0.03, z, LISO, '#c48aff', [M / 2, 0, 0]).aro(0.36, 0.015, x, 0.03, z, LISO, '#e0c0ff', [M / 2, 0, 0]); for (let i = 0; i < 6; i++) l.caja(0.05, 0.015, 0.12, x + Math.cos((i / 6) * TAU) * 0.44, 0.025, z + Math.sin((i / 6) * TAU) * 0.44, LISO, '#e0c0ff', [0, -(i / 6) * TAU, 0]);
+    for (const [a, q] of [[0.5, 0.62], [3.4, 0.6]]) o.cristal(0.1, 0.36, x + Math.cos(a) * q, 0.14, z + Math.sin(a) * q, '#8a4ad0', [0.2, 0, 0.25]);
+    suelto(t, [x, 0.75, z], 0, 1, (a, b) => { a.cristal(0.2, 0.78, 0, 0, 0, '#9a50e8'); b.cristal(0.12, 0.52, 0, 0, 0.1, '#e0b4ff'); }, (m, q) => { m.position.y = Math.sin(q * 1.6) * 0.1; m.rotation.y = q * 0.7; }); h.en(x, z, 1.25, '#a050ff', ultimo ? 0.14 : 0.42);
+  }
   if (acto > 2) { o.marco(4.75, 2.75, 25).caja(0.72, 0.6, 0.62, 0, 0, 0, LISO, '#86c8ee').caja(0.6, 0.05, 0.5, 0, 0.6, 0, LISO, '#e8f6ff').caja(0.34, 0.3, 0.34, 0.6, 0, 0.2, LISO, '#a4daf4', [0, 0.5, 0]).marco(); h.en(4.75, 2.75, 1.1, '#70c0ff', 0.35); }   // bloque de hielo
   if (acto > 3) for (const [x, z, c] of [[1.5, 2.95, '#ff5a8a'], [-1.9, 3.3, '#58c0ff']]) o.bola(0.27, x, 0.16, z, LISO, c, [1.25, 0.6, 1]).cil(0.07, 0.01, 0.12, x + 0.36, 0.08, z, LISO, c, 6, [0, 0, 1.5]).tubo([[x + 0.4, 0.05, z], [x + 0.6, 0.04, z + 0.14], [x + 0.85, 0.04, z - 0.05]], 0.02, LISO, '#f4ecd8', 6);   // globos caídos
 
@@ -234,8 +249,9 @@ async function montar(t) {
     for (const s of lados) for (const z of [-5.9, -8.4, -10.9]) { o.caja(0.62, 2, 0.62, s * 2.9, 0, z, SILLAR, '#b4a8b8').caja(0.8, 0.16, 0.8, s * 2.9, 2, z, LISO, '#e0d0c0').bola(0.24, s * 2.9, 2.38, z, METAL, ORO).caja(0.5, 1.2, 0.05, s * 2.9, 0.62, z + 0.34, TELA, '#8a3a9a').caja(0.5, 0.08, 0.07, s * 2.9, 1.82, z + 0.35, METAL, ORO); }
     for (const x of [-1, 0, 1]) o.caja(0.14, 0.7, 0.05, x * 0.9, 3.12, Z, METAL, ORO);
   } else {   // Las doce: el camino se deshace, el suelo se abre en violeta y asoma el Gran Reloj
-    const grieta = (q) => { l.tubo(q.map(([x, z]) => [x, 0.035, z]), 0.045, LISO, '#d8b0ff', 14); q.forEach(([x, z], i) => i % 2 || h.en(x, z, 1.1, '#9a40ff', 0.34)); };
-    grieta([[0.2, -7], [-0.5, -5.6], [0.5, -4.4], [-0.3, -3.3], [-1.2, -2.6]]); grieta([[0.5, -4.4], [1.7, -3.8], [2.5, -4.1], [3.3, -3.1], [4.4, -2.5], [4.9, -1.9]]); grieta([[-0.5, -5.6], [-1.9, -5.1], [-3, -5.3], [-4.6, -4.2], [-5.6, -4.4], [-7.3, -5]]); grieta([[4.4, -2.5], [6.4, -2.2], [7.6, -0.6]]);
+    // Cuanto más cerca del fuego, más apagadas: el naranja manda y la amenaza queda detrás.
+    const grieta = (q, brillo = 1) => { l.tubo(q.map(([x, z]) => [x, 0.035, z]), 0.03 + 0.015 * brillo, LISO, brillo < 1 ? '#7a4ab8' : '#cfa4ff', 14); q.forEach(([x, z], i) => i % 2 || h.en(x, z, 0.8 + 0.3 * brillo, '#8a38f0', 0.3 * brillo)); };
+    grieta([[0.2, -7], [-0.5, -5.6], [0.5, -4.7]]); grieta([[0.5, -4.7], [-0.2, -4.1], [-0.6, -3.7]], 0.3); grieta([[0.5, -4.7], [1.7, -4.3], [2.6, -4.5], [3.4, -3.6], [4.4, -2.7]], 0.3); grieta([[-0.5, -5.6], [-1.9, -5.1], [-3, -5.3], [-4.6, -4.2], [-5.6, -4.4], [-7.3, -5]]); grieta([[4.4, -2.7], [6.4, -2.3], [7.6, -0.6]], 0.45);
     for (let i = 0; i < 9; i++) suelto(t, [(i % 2 ? 1 : -1) * (3.3 + (i % 3) * 0.8), 0.5 + (i % 4) * 0.55, -5.6 - i * 0.35], i * 40, 0.8, (a) => a.caja(0.8, 0.26, 0.6, 0, 0, 0, LISO, i % 2 ? '#7a688c' : '#a08aa8', [0.2, 0, 0.2]), (m, q) => { m.position.y = Math.sin(q * 0.8 + i) * 0.22; m.rotation.y = q * 0.15 + i; });
     const [cx, cz] = [-8.7, -7.1];
     suelto(t, [cx, 1.2, cz], 45, 0.85, (a, b) => { a.cil(3, 3, 0.3, 0, 0, -0.35, METAL, '#8a6a4a', 32, [M / 2, 0, 0]).aro(3, 0.24, 0, 0, 0, METAL, '#e0a848'); b.disco(2.88, 0, 0, 0, LISO, '#d8b4f0').disco(1.9, 0, 0, 0.02, LISO, '#c49ae6'); for (let i = 0; i < 12; i++) { const q = (i / 12) * TAU; a.caja(i % 3 ? 0.12 : 0.2, i % 3 ? 0.4 : 0.62, 0.08, Math.cos(q) * 2.4, Math.sin(q) * 2.4 - (i % 3 ? 0.2 : 0.31), 0.06, LISO, '#4a2466', [0, 0, q - M / 2]); }
