@@ -56,8 +56,21 @@ const materialHaz = () => (haz ??= new THREE.MeshBasicMaterial({ vertexColors: t
 
 // ---------- Constructor: formas de color que acaban en una sola malla ----------
 const V0 = [0, 0, 0], V1 = [1, 1, 1];
+const FORMAS = ['forma', 'caja', 'cil', 'bola', 'roca', 'cristal', 'aro', 'disco', 'torno', 'tubo'];
 export class Taller {
   constructor(material) { this.material = material; }
+  // Modo aplazado: apunta las piezas (con su sitio) en vez de hacerlas; `cocer` las hace luego a trocitos.
+  aplazar() {
+    this.cola = [];
+    for (const n of FORMAS) this[n] = (...args) => { this.cola.push([n, args, this.M.clone()]); return this; };
+    return this;
+  }
+  async cocer(turno) {
+    for (const n of FORMAS) delete this[n];   // vuelven los métodos de verdad
+    for (const [n, args, M] of this.cola) { this.M = M; this[n](...args); if (turno.tarde()) await turno.cede(); }
+    this.cola = null;
+    return this;
+  }
   pos = []; nor = []; uv = []; col = []; M = new THREE.Matrix4(); c = new THREE.Color();
   // Sitio desde el que se mide: centro (x, z) y giro en grados. La pieza mira a +z.
   marco(x = 0, z = 0, rot = 0, escala = 1) { this.M.compose(new THREE.Vector3(x, 0, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), (rot * Math.PI) / 180), new THREE.Vector3(escala, escala, escala)); return this; }
@@ -336,9 +349,10 @@ function estrella(r) { const s = new THREE.Shape(); for (let i = 0; i < 10; i++)
 export const dadoDe = (n) => JEFES[n].dado;   // polígono estrellado de las runas del suelo (scene.js)
 
 // Monta el decorado del jefe `n`. t: { P, add, light, flame, rand, time, R, hasNext, L }.
-export function montarArena(t, n) {
+export async function montarArena(t, n) {
   const J = JEFES[n], { R, rand, add, hasNext } = t;
-  const o = t.o = new Taller(materialArena()), l = t.l = new Taller(materialLuz()), h = t.h = new Taller(materialHaz());
+  const [o, l, h] = [materialArena(), materialLuz(), materialHaz()].map((m) => new Taller(m).aplazar());
+  Object.assign(t, { o, l, h });
   const puertas = hasNext ? [1, -1] : [1];   // 1 = sur (entrada), -1 = norte (salida)
   const enPuerta = (x, z, m) => Math.abs(x) < m && puertas.includes(Math.sign(z));
   // Borde de la arena: piedras a ras por delante y algo más altas al fondo, con una gema de luz de vez en cuando.
@@ -394,6 +408,7 @@ export function montarArena(t, n) {
     postes.slice(1).forEach((p, i) => g.cuerda(postes[i], p, 0.9));
     add(g.malla(t.fiesta));
   }
+  for (const q of [o, l, h]) await q.cocer(t.turno);
   add(o.malla());
   for (const q of [l, h]) if (q.pos.length) { const m = q.malla(); m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; if (q === h) m.renderOrder = 5; add(m); }
 }

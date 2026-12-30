@@ -60,3 +60,6 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Castillo** (30-12-2026): piezas exclusivas en `palacio.js` (columnas, estatuas, cortinajes, balcones, retratos, mesas servidas,
   horno, chimenea, Gran Reloj, músicos), colocadas en `adornos.js`. Las tres salas van a más: cocinas, banquete y baile. En `castillo.js`,
   suelos con la esfera del reloj y `fuera(p, tema)` con la galería del este. Pendiente del visto bueno de Miguel.
+- **Sin tirones al cambiar de sala** (30-12-2026): la sala siguiente se monta a trocitos mientras se juega (`turnos.js`), y con la reja abierta
+  se adelanta ya la de después. Los talleres de `adornar` y `montarArena` apuntan las piezas (`aplazar`) y las hacen luego (`cocer`).
+  Al medir, dibujar a 60 por segundo y sin otro juego abierto: si no, los parones salen inflados.

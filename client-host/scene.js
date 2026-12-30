@@ -7,6 +7,7 @@ import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { HOGUERA } from './hoguera.js';
 import { pintarJefe } from './jefes.js';
 import { adornar, muestraHalo } from './adornos.js';
+import { Turno, avanza } from './turnos.js';
 import { montarArena, muestrasArena, dadoDe, FOSO } from './arenas.js';
 import { NIEVE } from './nieve.js';
 import { BOSQUE } from './bosque.js';
@@ -297,19 +298,27 @@ export const ambientOf = (k) => ambienceOf(k).ambient;
 
 // dim: multiplica la luz general (1 normal; menos en el apagón de los eventos sorpresa).
 export function ensureRooms(scene, current, doorOpen, dim = 1) {
-  for (const k of [current, current + 1]) {
+  avanza();
+  const nada = !rooms.size;   // al abrir la pantalla se monta todo de golpe: nadie está jugando aún
+  // Con la reja abierta se va montando ya la de después, para que al cruzar no quede trabajo.
+  const ultima = current + (doorOpen ? 2 : 1);
+  for (let k = current; k <= ultima; k++) {
     if (k < ROOMS.length && !rooms.has(k)) {
       const group = new THREE.Group();
       group.position.z = roomCenterZ(k);
       scene.add(group);
       const room = { group, gate: [] };
+      room.turno = new Turno(nada || k === current, () => !room.gone);
+      group.visible = room.turno.urgente;   // si va a trocitos, aparece ya terminada
       rooms.set(k, room);
-      buildRoom(room, k).catch((e) => console.warn('No se pudo montar la sala', k, e));
+      buildRoom(room, k).catch((e) => { if (!room.gone) console.warn('No se pudo montar la sala', k, e); }).then(() => { group.visible = true; });
     }
   }
   for (const [k, room] of rooms) {
+    // Han llegado antes de que estuviera lista: se acaba del tirón y se ve ya.
+    if (k === current && !room.turno.urgente) { room.turno.urgente = true; room.group.visible = true; }
     // También las de delante que sobran al volver atrás (reintentar, partida nueva).
-    if (k < current - 1 || k > current + 1) { room.gone = true; soltarSuelos(room); discard(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
+    if (k < current - 1 || k > ultima) { room.gone = true; soltarSuelos(room); discard(room.group); releaseLights(room); rooms.delete(k); refreshShadows(); }
     // Reja de la sala actual: abierta cuando se limpia (las salas ya pasadas, siempre abiertas).
     const open = k < current || (k === current && doorOpen);
     for (const g of room.gate) if (g.visible === open) { g.visible = !open; refreshShadows(); }
@@ -550,9 +559,9 @@ async function buildRoom(room, k) {
 
   // Zonas con suelo y decorado propios.
   if (B.zona) {
-    buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B });
+    await buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B });
     await Promise.all(jobs);
-    mergeStatic(room);
+    await mergeStatic(room);
     return;
   }
 
@@ -701,27 +710,38 @@ async function buildRoom(room, k) {
   }));
   THEMES[theme]?.(P, halfW, halfD, wallZ, wallX, { light, add, flame, runes, tower, rand, B, k, hasNext });
   await Promise.all(jobs);
-  mergeStatic(room);
+  await mergeStatic(room);
+}
+
+// Pinta un trozo de suelo, cada uno en su fotograma, y lo manda ya a la gráfica.
+async function ponSuelo(room, caja, rand, dibuja) {
+  await room.turno.cede();
+  const m = suelo(caja, rand, dibuja);
+  room.group.add(m);
+  if (room.turno.urgente) return;
+  for (const t of m.userData.texturas) { await room.turno.cede(); R.initTexture(t); }
 }
 
 // Salas de una zona con suelo pintado y decorado propios (B.zona, ver PUEBLO en pueblo.js).
-function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) {
+async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) {
   const add = (o) => room.group.add(o);
   // La calle de fuera llega hasta la sala siguiente, salvo si es la del jefe (allí empieza su foso).
   const gapN = hasNext ? ROOM_SPACING - halfD - roomDims(k + 1).depth / 2 : 0;
   const norte = hasNext && ROOMS[k + 1].kind !== 'boss' && ROOMS[k].kind !== 'camp';   // la Hoguera es más estrecha: solo el pasillo
   const X = DOOR_HALF_WIDTH, oeste = -halfW - 5.5;
-  add(suelo({ x0: oeste, z0: -halfD - gapN, x1: halfW, z1: halfD }, rand, (p) => {
+  await ponSuelo(room, { x0: oeste, z0: -halfD - (norte ? gapN : 0), x1: halfW, z1: halfD }, rand, (p) => {
     B.zona.calle(p, oeste, -halfD, -halfW - oeste, 2 * halfD);
     if (norte) B.zona.calle(p, oeste, p.z0, halfW - oeste, gapN);
-    else if (hasNext) biomeOf(k + 1).zona?.calle(p, -X, p.z0, 2 * X, gapN);
     B.zona.pintar(p, halfW, halfD, theme);
     p.grano();
     p.deshilachar(oeste, p.z0, halfD, 1.3);
-  }));
+  });
+  // Hacia el jefe o desde la Hoguera, solo el pasillo: un lienzo ancho y vacío taparía el suelo de la sala vecina.
+  const pasillo = !norte && hasNext && biomeOf(k + 1).zona;
+  if (pasillo) await ponSuelo(room, { x0: -X, z0: -halfD - gapN, x1: X, z1: -halfD }, rand, (p) => { pasillo.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); });
   if (B.zona.fuera) {   // terreno propio también al este y, en la primera sala de la zona, al sur
-    add(suelo({ x0: halfW - 0.1, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); }));
-    if (k === 0 || biomeOf(k - 1).zona !== B.zona) add(suelo({ x0: oeste, z0: halfD - 0.1, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); }));
+    await ponSuelo(room, { x0: halfW - 0.1, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); });
+    if (k === 0 || biomeOf(k - 1).zona !== B.zona) await ponSuelo(room, { x0: oeste, z0: halfD - 0.1, x1: halfW + 9, z1: halfD + 10, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); p.deshilachar(oeste, p.z0, p.z1, 1.6); p.deshilacharSur(1.8); });
   }
   // Reja al norte entre dos pilares.
   if (hasNext) {
@@ -734,10 +754,13 @@ function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) 
     light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
     flame: (x, y, z, s, colores) => makeFlame(room, x, y, z, s, colores),
     time: fxTime,   // reloj para materiales propios que se mueven
+    turno: room.turno,
     agua: (r, color = '#3b8fc0', brillo = '#d8f4ff') => moatMaterial(color, brillo, -r * 0.3, r * 1.6),
   };
+  await room.turno.cede();
   B.zona.montar(t);
-  const adornada = adornar(t);   // segunda capa (adornos.js); el pueblo no la lleva
+  await room.turno.cede();
+  const adornada = await adornar(t);   // segunda capa (adornos.js); el pueblo no la lleva
   if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));
   // Cosas bajas al este, para que el terreno no quede vacío.
   for (let n = 0; n < (B.outsideN ?? (adornada ? 6 : 12)); n++) {
@@ -794,17 +817,18 @@ async function buildBossRoom(room, k) {
   // Foso alrededor: brilla y fluye (moatMaterial).
   const foso = add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
   foso.rotation.x = -Math.PI / 2; foso.position.y = -0.04; foso.userData.noMerge = true;
-  add(suelo({ x0: -R - 0.1, z0: -R - 0.1, x1: R + 0.1, z1: R + 0.1 }, rand, (p) => pintarJefe(p, R, n, L.disc)));
+  await ponSuelo(room, { x0: -R - 0.1, z0: -R - 0.1, x1: R + 0.1, z1: R + 0.1 }, rand, (p) => pintarJefe(p, R, n, L.disc));
   // Camino hasta la sala siguiente, y la reja al norte entre dos pilares.
   if (hasNext) {
     const gapN = ROOM_SPACING - R - roomDims(k + 1).depth / 2, X = DOOR_HALF_WIDTH;
-    add(suelo({ x0: -X, z0: -R - gapN, x1: X, z1: -R - FOSO - 0.3, y: 0.02 }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); }));
+    await ponSuelo(room, { x0: -X, z0: -R - gapN, x1: X, z1: -R - FOSO - 0.3, y: 0.02 }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); });
     const B = biomeOf(k);
     for (const x of [-1, 1]) jobs.push(place(room, B.gate, x, -R - 0.3).then((o) => o && room.gate.push(o)));
     for (const x of [-X - 0.3, X + 0.3]) P(B.corner, x, -R - 0.3, { scale: B.cornerScale ?? 1.5 });
   }
-  montarArena({
-    P, add, rand, R, hasNext, L, time: fxTime, fiesta: fiestaMat(),
+  await room.turno.cede();
+  await montarArena({
+    turno: room.turno, P, add, rand, R, hasNext, L, time: fxTime, fiesta: fiestaMat(),
     light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
     flame: (x, y, z, s, colores) => makeFlame(room, x, y, z, s, colores),
   }, n);
@@ -826,12 +850,13 @@ async function buildBossRoom(room, k) {
     rune(new THREE.PlaneGeometry(Math.hypot(x1 - x0, z1 - z0), 0.1), (x0 + x1) / 2, (z0 + z1) / 2, -Math.atan2(z1 - z0, x1 - x0));
   }
   await Promise.all(jobs);
-  mergeStatic(room);
+  await mergeStatic(room);
 }
 
 // Junta todas las piezas quietas de la sala en unas pocas mallas (una por material):
 // de ~800 llamadas de dibujo a unas decenas. La reja queda aparte porque se abre.
-function mergeStatic(room) {
+async function mergeStatic(room) {
+  await room.turno.cede();
   if (room.gone) return;   // se quitó mientras cargaba
   const keep = new Set(room.gate);
   const byKey = new Map();
@@ -862,16 +887,20 @@ function mergeStatic(room) {
       byKey.get(mat.uuid).geos.push(g);
     }
     drop.push(obj);
+    if (room.turno.tarde()) await room.turno.cede();
   }
+  const juntas = [];
   for (const { mat, geos } of byKey.values()) {
     const merged = mergeGeometries(geos, false);
     geos.forEach((g) => g.dispose());
+    if (room.turno.tarde()) await room.turno.cede();
     if (!merged) continue;
     const mesh = new THREE.Mesh(merged, mat);
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    room.group.add(mesh);
+    juntas.push(mesh);
   }
+  room.group.add(...juntas);
   for (const obj of drop) discard(obj);   // sus piezas propias ya van en la malla junta
   refreshShadows();
 }

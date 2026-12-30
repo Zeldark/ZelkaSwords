@@ -29,7 +29,8 @@ requestAnimationFrame(function f(ms) { const t = ms / 1000; paso(t, t - antes); 
 window.foto = async (sala = k, abre = false) => {
   k = sala; abierta = abre; nombre(); paso(3, 0.1);
   await new Promise((r) => setTimeout(r, 3000));
-  for (let i = 0; i < 150; i++) paso(3, 0.1);
+  // Un respiro entre pasos: la sala siguiente se monta a trocitos (turnos.js).
+  for (let i = 0; i < 400; i++) { paso(3, 0.1); await new Promise((r) => { const c = new MessageChannel(); c.port1.onmessage = r; c.port2.postMessage(0); }); }
   w.renderer.shadowMap.needsUpdate = true; w.draw(3);
   return document.getElementById('c');
 };

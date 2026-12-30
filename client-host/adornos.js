@@ -652,12 +652,13 @@ function molino(t, x, z) {
 }
 
 // t: lo mismo que recibe `montar` de cada zona.
-export function adornar(t) {
+export async function adornar(t) {
   const [zona, propio] = SALAS[t.tema] ?? [];
   if (!zona) return false;
-  const q = { ...t, W: t.halfW, D: t.halfD, o: new Taller(materialArena()), l: new Taller(materialLuz()), h: new Halos() };
+  const q = { ...t, W: t.halfW, D: t.halfD, o: new Taller(materialArena()).aplazar(), l: new Taller(materialLuz()).aplazar(), h: new Halos() };
   ZONAS[zona](q);
   propio(q);
+  await q.o.cocer(t.turno); await q.l.cocer(t.turno);
   t.add(q.o.malla());
   if (q.l.pos.length) { const m = q.l.malla(); m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; t.add(m); }
   t.add(q.h.malla());
