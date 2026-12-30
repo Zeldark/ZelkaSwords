@@ -285,7 +285,7 @@ BIOMES.camp = {
   zona: HOGUERA,
   floor: 'dungeon/floor_dirt_large.gltf', wall: () => 'resource/Wood_Log_A.gltf', gate: 'halloween/fence_gate.gltf',
   corner: 'forest/Rock_1_A_Color1.gltf', near: 'forest/Rock_3_E_Color1.gltf', lights: 'lantern',
-  bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 0.9, sun: '#8090d0', sunI: 0.9,
+  bg: '#070814', sky: '#6a7ab0', ground: '#2a2030', hemiI: 1.15, sun: '#98a4dc', sunI: 1.15,
   terrain: '#1f3a24',
   trees: ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'halloween/tree_pine_yellow_medium.gltf', 'forest/Tree_4_A_Color1.gltf'],
   treeStep: 1.4,
@@ -301,6 +301,8 @@ const LIGHT_BY_KIND = {
 };
 const ambienceOf = (k) => ({ ...biomeOf(k), ...(LIGHT_BY_KIND[ROOMS[k]?.kind] ?? {}),
   // En las salas de jefe, más relleno: el suelo es oscuro y hay que ver a los seis.
+  // El último descanso: el cielo violeta del final ya se está tragando el campamento.
+  ...(ROOMS[k]?.kind === 'camp' && ROOMS[k + 1]?.kind === 'boss' ? { bg: '#150a2c', sky: '#a88af0', sun: '#b490ff', terrain: '#221a42', ambient: 'embers' } : {}),
   ...(ROOMS[k]?.kind === 'boss' ? { ...bossLookOf(k).light, fill: 1.5, ...(k === ROOMS.length - 1 ? ACTOS[actoFinal()] : {}) } : {}) });
 // La luz del jefe final cambia con su forma: dorado, violeta y blanco dorado (final.js).
 const ACTOS = [{ sky: '#ffe6c4', sun: '#ffdca4', sunI: 1.12, ambient: 'gold' }, { sky: '#cdb4ff', sun: '#d8b8ff', sunI: 1, ambient: 'astral' }, { sky: '#fff0d0', sun: '#fff6e0', sunI: 1.3, hemiI: 0.72, ambient: 'gold' }];
@@ -374,7 +376,8 @@ function setFocus(current, doorOpen) {
     litRooms.set(k, now);
     const exists = k >= 0 && k < ROOMS.length;
     const { width, depth, round } = exists ? roomDims(k) : { width: 0, depth: 0 };
-    U.rooms.value[i].set(0, roomCenterZ(k), width / 2, round ? vistaDe(k).luz ?? 3 : depth / 2);   // redonda: el último es el margen
+    const claro = ROOMS[k]?.kind === 'camp' ? 3 : 0;   // el campamento sobresale de la zona por la que se anda
+    U.rooms.value[i].set(0, roomCenterZ(k), width / 2 + claro, round ? vistaDe(k).luz ?? 3 : depth / 2 + claro * 0.7);   // redonda: el último es el margen
     U.roomInfo.value[i].set(exists ? now : 0, ROOMS[k]?.kind === 'boss' ? 1 : 0);
   }
   for (const k of litRooms.keys()) if (Math.abs(k - current) > 1) litRooms.delete(k);
@@ -390,7 +393,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 }, 28: { zoom: 0.76, sube: 4.9, luz: 7 }, 30: { zoom: 0.72, sube: 5.2, luz: 12 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 }, 23: { zoom: 0.82, sube: 4.5, luz: 6 }, 28: { zoom: 0.76, sube: 4.9, luz: 7 }, 29: { zoom: 1, sube: 1.2 }, 30: { zoom: 0.72, sube: 5.2, luz: 12 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -574,7 +577,7 @@ async function buildRoom(room, k) {
   );
   base.position.y = -0.12;
   base.receiveShadow = true;
-  room.group.add(base);
+  if (kind !== 'camp') room.group.add(base);   // el campamento no es un rectángulo
 
   // Zonas con suelo y decorado propios.
   if (B.zona) {
@@ -748,7 +751,9 @@ async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme,
   const gapN = hasNext ? pasilloNorte(k) : 0;
   const norte = hasNext && ROOMS[k + 1].kind !== 'boss' && ROOMS[k].kind !== 'camp';   // la Hoguera es más estrecha: solo el pasillo
   const X = DOOR_HALF_WIDTH, oeste = -halfW - 5.5;
-  await ponSuelo(room, { x0: oeste, z0: -halfD - (norte ? gapN : 0), x1: halfW, z1: halfD }, rand, (p) => {
+  const acto = ROOMS[k].act;
+  if (B.zona.caja) await ponSuelo(room, B.zona.caja(halfW, halfD), rand, (p) => { B.zona.pintar(p, halfW, halfD, theme, acto); p.grano(); B.zona.recortar(p); });   // el campamento: un claro sin bordes rectos
+  else await ponSuelo(room, { x0: oeste, z0: -halfD - (norte ? gapN : 0), x1: halfW, z1: halfD }, rand, (p) => {
     B.zona.calle(p, oeste, -halfD, -halfW - oeste, 2 * halfD);
     if (norte) B.zona.calle(p, oeste, p.z0, halfW - oeste, gapN);
     B.zona.pintar(p, halfW, halfD, theme);
@@ -756,7 +761,9 @@ async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme,
     p.deshilachar(oeste, p.z0, halfD, 1.3);
   });
   // Hacia el jefe o desde la Hoguera, solo el pasillo: un lienzo ancho y vacío taparía el suelo de la sala vecina.
-  const pasillo = !norte && hasNext && biomeOf(k + 1).zona;
+  const pasillo = !norte && hasNext && !B.zona.salida && biomeOf(k + 1).zona;
+  const largo = ROOMS[k + 1]?.kind === 'boss' ? 2.6 : gapN;   // la plaza final trae su propio paseo
+  if (B.zona.salida) await ponSuelo(room, { x0: -X - 1.2, z0: -halfD - largo, x1: X + 1.2, z1: -halfD + 0.9, y: 0.012 }, rand, (p) => B.zona.salida(p, acto, ROOMS[k + 1]?.kind === 'boss' ? null : biomeOf(k + 1).zona));
   if (pasillo) await ponSuelo(room, { x0: -X, z0: -halfD - gapN, x1: X, z1: -halfD }, rand, (p) => { pasillo.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); });
   if (B.zona.fuera) {   // terreno propio también al este y, en la primera sala de la zona, al sur
     await ponSuelo(room, { x0: halfW - 0.1, z0: -halfD - (norte ? gapN : 0), x1: halfW + 9, z1: halfD, y: -0.02 }, rand, (p) => { B.zona.fuera(p, theme); p.grano(); });
@@ -769,7 +776,7 @@ async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme,
   }
   const guirnalda = new Guirnalda();
   const t = {
-    P, add, rand, halfW, halfD, norte, tema: theme, guirnalda,
+    P, add, rand, halfW, halfD, norte, tema: theme, guirnalda, acto, largo,
     light: (x, y, z, color, base) => addTorchLight(room, x, y, z, color, base),
     flame: (x, y, z, s, colores) => makeFlame(room, x, y, z, s, colores),
     time: fxTime,   // reloj para materiales propios que se mueven
@@ -777,7 +784,7 @@ async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme,
     agua: (r, color = '#3b8fc0', brillo = '#d8f4ff') => moatMaterial(color, brillo, -r * 0.3, r * 1.6),
   };
   await room.turno.cede();
-  B.zona.montar(t);
+  await B.zona.montar(t);
   await room.turno.cede();
   const adornada = await adornar(t);   // segunda capa (adornos.js); el pueblo no la lleva
   if (guirnalda.pos.length) add(guirnalda.malla(fiestaMat()));

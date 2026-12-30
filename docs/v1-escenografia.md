@@ -90,14 +90,14 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
   de fuerza, puestos, público de cartón y humo. `sinCuerda` quita los banderines de delante del escenario. Miguel siguió con el siguiente sin pegas.
 - **6, Tragauvas** (30-12-2026): `tragauvas.js`. Bodega real de 23,4 de diámetro (un 30 % más), alargada hacia los lados (`orlaBodega`, solo
   aspecto; el foso la sigue), dos toneles gigantes, trono de barricas con la barrica real reventada, racimo de oro, vid, botelleros, muro
-  derrumbado, zarpazos y pisadas. Pendiente del visto bueno de Miguel.
+  derrumbado, zarpazos y pisadas. Con el visto bueno de Miguel.
 
 - **Jefe 7, El Último Hueso: la Plaza de la Última Campanada** (`client-host/final.js`). Sin foso: la plaza flota sobre
   un vacío. Tres actos montados desde el principio, uno por forma del jefe: 23:59 (plaza entera), El Tiempo Roto (se
   parte) y 00:00 (solo el núcleo, con restos de las seis zonas). Se pelea siempre en el mismo círculo. Cada pieza dice en
   qué actos sale (`pieza`, `de`/`a`). Al cambiar de forma hay trance (`BOSS_EVOLVE_S`): nadie se mueve ni recibe daño.
-  Pendiente del visto bueno de Miguel y de medir los tirones con la gráfica libre.
+  Con el visto bueno de Miguel. Falta medir los tirones con la gráfica libre.
 
 ### Después de los jefes
 
-- Miguel quiere darles una vuelta a las Hogueras cuando acaben los jefes (pedido el 30-12-2026).
+- [x] **El Campamento de las Campanadas** (`hoguera.js`, idea de Miguel del 30-12-2026): las seis Hogueras son el mismo claro, que evoluciona con `acto`. Se suma un recuerdo por jefe vencido (`RECUERDOS`), crecen el fuego y el campamento, y la salida anticipa la zona siguiente. En la última hay cielo violeta, grietas y el Gran Reloj. Pendiente del visto bueno de Miguel.

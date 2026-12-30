@@ -699,7 +699,7 @@ renderer.setAnimationLoop((time) => {
     // Las salas de jefe grandes tienen su encuadre (vistaDe), hasta que el grupo sale por la reja.
     else {
       const fuera = latest.doorOpen && c && c.z < roomCenterZ(latest.room) - 5, v = vistaDe(fuera ? -1 : latest.room);
-      follow(-v.sube, fz - v.sube, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.35 : v.zoom);
+      follow(-v.sube, fz - v.sube, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.2 : v.zoom);
     }
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
