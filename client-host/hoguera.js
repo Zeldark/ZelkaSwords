@@ -68,7 +68,7 @@ function montar({ P, add, light, flame, rand, halfW: W, halfD: D, guirnalda }) {
   }
   // El bosque abraza el claro por detrás, en tres filas.
   const arboles = ['forest/Tree_1_A_Color1.gltf', 'forest/Tree_2_B_Color1.gltf', 'forest/Tree_3_A_Color1.gltf', 'forest/Tree_4_A_Color1.gltf'];
-  for (let f = 0; f < 3; f++) for (let z = -D - 3; z < D + 5; z += 1.7) {
+  for (let f = 0; f < 3; f++) for (let z = -D - 3; z < 1.5; z += 1.7) {
     P(arboles[Math.floor(rand() * 4)], -W - 2.6 - f * 2.1 - rand(), z + rand(), { scale: 1.3 + f * 0.25 + rand() * 0.5, rot: rand() * 360, tint: ['#b8c8b0', '#8fa596', '#6d8480'][f] });
   }
   for (let i = 0; i < 10; i++) P(i % 2 ? 'forest/Bush_1_A_Color1.gltf' : 'forest/Grass_2_B_Color1.gltf', -W - 0.9 - rand() * 1.2, -D + rand() * 2 * D, { scale: 0.8 + rand() * 0.8, rot: rand() * 360, tint: '#a8bca0' });

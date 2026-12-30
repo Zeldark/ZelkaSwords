@@ -29,4 +29,5 @@ Para mirar: `npm start` y abrir `http://localhost:3000/salas.html?sala=20` (flec
 - [x] El Pueblo en Fiestas (salas 20 a 22)
 - [x] Mazmorras (0 a 2) · Bosque (5 a 7) · Cementerio (10 a 12) · Nieve (15 a 17) · Castillo (25 a 27)
 - [x] Suelos de las salas de jefe (`jefes.js`) y la Hoguera (`hoguera.js`)
+- [x] Salas de jefe rehechas (`arenas.js`): borde, puentes, foso y una construcción propia por jefe. Encima del foso, solo lo que tiene sentido que esté ahí; lo alto, al fondo
 - [ ] Limpieza sin prisa: el montaje genérico de `buildRoom` y `THEMES` en `scene.js` ya no los usa ninguna zona

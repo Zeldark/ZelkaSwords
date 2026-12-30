@@ -167,7 +167,7 @@ function materialCastillo() {
 
 // ---------- Fuegos artificiales en el cielo (detrás del muro oeste) ----------
 let cielo = null;
-const materialCielo = (time) => (cielo ??= new THREE.ShaderMaterial({
+export const materialCielo = (time) => (cielo ??= new THREE.ShaderMaterial({
   uniforms: { time }, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `uniform float time; varying vec2 vUv;
