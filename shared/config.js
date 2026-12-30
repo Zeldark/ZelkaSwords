@@ -1,5 +1,5 @@
-import { V2 } from './v2.js';
-import { configV2 } from './sala-v2.js';
+import { V2 } from './v2/activa.js';
+import { configV2 } from './v2/montar.js';
 // Configuración compartida por servidor, pantalla del PC y mando del móvil.
 // Cambia aquí los valores del juego: nada de números fijos repartidos por el código.
 
@@ -273,5 +273,5 @@ export const SLOWMO = { durationS: 2.2, factor: 0.25 };
 // o, si se acaba el tiempo, el que más vida (en %) conserve.
 export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 2.5, minPlayers: 2 };
 
-// Sala de prueba de la v2: otros números (shared/sala-v2.js).
+// Sala de prueba de la v2: otros números (shared/v2/).
 if (V2) configV2({ CLASSES, COMBAT, ENEMIES, LOOT, TRAPS, FINALE, BIG_ENEMY });

@@ -62,7 +62,7 @@ export function createPost(renderer) {
     renderer.render(quad, cam);
   }
   // full: con resplandor. Sin él (gráficos en «Rápida») solo queda el revelado.
-  return function render(scene, camera, time, full) {
+  return function render(scene, camera, time, full, light = 1) {
     renderer.getDrawingBufferSize(size);
     if (main.width !== size.x || main.height !== size.y) {
       main.setSize(size.x, size.y);
@@ -84,7 +84,7 @@ export function createPost(renderer) {
       }
     }
     const u = final.uniforms;
-    u.map.value = main.texture; u.glow.value = mips[0].texture; u.bloom.value = full ? 0.22 : 0; u.time.value = time;
+    u.map.value = main.texture; u.glow.value = mips[0].texture; u.bloom.value = full ? 0.22 : 0; u.time.value = time; u.exposure.value = 1.35 * light;
     pass(final, null);
     renderer.autoClear = true;
   };

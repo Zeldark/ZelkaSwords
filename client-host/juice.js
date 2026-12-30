@@ -1,7 +1,7 @@
 // "Jugo": lo que hace que los golpes se sientan. Temblor de cámara, parón cortito al golpear
 // (hit-stop) y el esqueleto que se "aplasta" un instante al recibir. Solo visual, en la tele.
 
-import { V2 } from '/shared/v2.js';
+import { V2 } from '/shared/v2/activa.js';
 const SQUASH = V2 ? 0.25 : 1;   // los modelos realistas casi no se aplastan
 
 let shakeAmount = 0;     // fuerza del temblor (unidades del mundo), baja sola

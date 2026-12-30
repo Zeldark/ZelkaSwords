@@ -1,3 +1,5 @@
+import { V2 } from './v2/activa.js';
+import { skillsV2 } from './v2/montar.js';
 // Progresión: experiencia, niveles, mejoras que se compran con puntos y habilidad especial de cada clase.
 // Todos los números del juego que tienen que ver con subir de nivel están aquí.
 
@@ -154,3 +156,5 @@ export function chargedStats(cls, level = 1) {
     arrows: base.arrows != null ? Math.min(base.maxArrows, base.arrows + Math.floor((base.arrowsPerLevel ?? 0) * up)) : undefined,
   };
 }
+
+if (V2) skillsV2({ SPECIALS, CHARGED });

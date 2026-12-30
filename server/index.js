@@ -16,14 +16,14 @@ import { DIFFICULTIES } from '../shared/content.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
 import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
-import { V2 } from '../shared/v2.js';
+import { V2 } from '../shared/v2/activa.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT); // data/ siempre relativo a la raíz del proyecto
 
 // ---------- HTTP ----------
 const app = express();
-app.get('/shared/v2.js', (_req, res) => res.type('js').send(`export const V2 = ${V2};`));   // ver shared/v2.js
+app.get('/shared/v2/activa.js', (_req, res) => res.type('js').send(`export const V2 = ${V2};`));   // ver shared/v2/activa.js
 // v2: misma pantalla que la v1, cambiando solo los archivos que haya en client-v2/
 // (escena, modelos…). Lo que no esté allí sale de client-host/.
 if (V2) {

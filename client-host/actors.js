@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
-import { V2 } from '/shared/v2.js';
+import { V2 } from '/shared/v2/activa.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';

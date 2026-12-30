@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 function load(v2) {
   const code = `
     const c = await import('./shared/config.js'), k = await import('./shared/content.js');
-    const { V2 } = await import('./shared/v2.js');
+    const { V2 } = await import('./shared/v2/activa.js');
     const { ENEMIES, CLASSES, MAX_PLAYERS } = c;
     console.log(JSON.stringify({ V2, max: MAX_PLAYERS, classes: Object.keys(CLASSES), enemies: Object.keys(ENEMIES), rooms: k.ROOMS, waves: k.WAVES, bosses: k.BOSSES }));`;
   const env = { ...process.env };

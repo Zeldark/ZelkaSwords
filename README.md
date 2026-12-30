@@ -53,7 +53,7 @@ Mientras está activo no se guarda el progreso. Lógica en `server/testmode.js`.
 ## Sala de prueba de la v2 («El Retorno de Tragauvas»)
 
 Doble clic en `Jugar-v2.bat` (o `npm run v2`) y abre http://localhost:3100. Usa el mismo servidor, combate y mandos que la v1, con otro aspecto:
-`client-v2/` sustituye solo los archivos de `client-host/` que cambian y `shared/sala-v2.js` tiene sus números y su sala. Se enciende con `SALA_V2=1`; sin eso, el juego es el de siempre. Puede estar abierta a la vez que la v1 y guarda sus personajes aparte.
+`client-v2/` sustituye solo los archivos de `client-host/` que cambian y `shared/v2/` tiene sus héroes, enemigos, jefes y salas, cada uno en su archivo (ver `docs/v2-plan.md`). Se enciende con `SALA_V2=1`; sin eso, el juego es el de siempre. Puede estar abierta a la vez que la v1 y guarda sus personajes aparte.
 
 ## Desarrollo
 

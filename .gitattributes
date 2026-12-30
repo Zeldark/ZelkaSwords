@@ -1,2 +1,2 @@
-*.bat text eol=crlf
-*.command text eol=lf
+# El test de voces lo compara byte a byte: siempre con saltos de línea LF, también en Windows.
+docs/voz.md text eol=lf

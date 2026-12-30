@@ -1,4 +1,4 @@
-// Modelos de la v2: caballero, esqueleto y Tragauvas (vinish.dev, CC BY 4.0; ver CREDITS.md).
+// Modelos de la v2 (vinish.dev, CC BY 4.0; ver CREDITS.md).
 // Misma puerta de entrada que la v1: loadCharacterModel(id) devuelve un grupo con userData.play(acción).
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -7,78 +7,52 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { MeshoptSimplifier } from 'three/addons/libs/meshopt_simplifier.module.js';
 import { canvasTexture, LIENZO, isSafari } from './lienzo.js';
 import { share, shareTree } from './limpiar.js';
+import { borrowClip } from './prestar.js';
 import { PLAYER, ENEMIES, COMBAT, CLASSES } from '/shared/config.js';
 import { ABILITIES } from '/shared/content.js';
+import { HEROES, ENEMIGOS, JEFES } from '/shared/v2/indice.js';
 
 const DIR = '/assets/v2/modelos/';
 export const GAME_FONT = '"Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif';
 
-// Cada acción: { clip, hit, at, from, speed, len }.
-//  hit: segundo del clip en que cae el golpe · at: segundo del juego en que tiene que caer
-//  (con eso se calcula la velocidad) · from: por dónde empieza el clip · len: cuánto bloquea el andar.
-const wind = (type) => ENEMIES[type]?.windup ?? 0.8;
-const tele = (id) => ABILITIES[id]?.telegraphS ?? 1;
-const LOOKS = {
-  knight: {
-    file: 'castle-knight.glb', scale: 1, runSpeed: 3.34, tris: 22000, drop: ['Mouth', 'Eye'],
-    dash: true,
-    actions: {
-      idle: { clip: 'Sword Idle' }, run: { clip: 'Run' },
-      attack: [
-        { clip: 'Sword Slash', from: 0.3, hit: 0.53, at: COMBAT.attackHitDelay, len: CLASSES.knight.attackCd },
-        { clip: 'Sword Thrust', from: 0.24, hit: 0.45, at: COMBAT.attackHitDelay, len: CLASSES.knight.attackCd },
-      ],
-      dodge: { clip: 'Run', speed: 1.8, len: COMBAT.dodgeTime },
-      block: { clip: 'Sword Block', hold: 0.6 },
-      hit: { clip: 'Hit', speed: 2.2, len: 0.3 }, death: { clip: 'Death', speed: 1.3 }, spawn: { clip: 'Get Up', speed: 2 },
-      emote_dance: { clip: 'Victory' }, emote_taunt: { clip: 'Sword Block' }, emote_fart: { clip: 'Look Around' }, emote_love: { clip: 'Kneel' },
-    },
-  },
-  skeleton_minion: skeleton('skeleton_minion', 1),
-  skeleton_warrior: skeleton('skeleton_warrior', 1.18),
-  boss_dragon: {
-    file: 'fire-dragon.glb', scale: 1.12, runSpeed: 0.765, tris: 34000, flies: true, corpseMs: 7000,
-    actions: {
-      idle: { clip: 'Idle' }, run: { clip: 'Walk' },
-      attack: [{ clip: 'Bite', hit: 0.62, at: wind('boss_dragon') }, { clip: 'Claw Swipe', hit: 0.72, at: wind('boss_dragon') }],
-      breath: { clip: 'Breathe Fire', from: 0.35, hit: 1.3, at: tele('breath') },
-      tailswipe: { clip: 'Tail Swipe', hit: 0.85, at: tele('tailswipe') },
-      puddles: { clip: 'Roar', speed: 1.5 }, bones: { clip: 'Roar', speed: 1.5 },
-      embers: { clip: 'Fire From the Air', fade: 0.45 },
-      taunt: { clip: 'Roar', speed: 1.4 }, spawn: { clip: 'Land', hit: 2.1, at: 2.4 },
-      death: { clip: 'Death' },
-    },
-    abilities: ['breath', 'tailswipe', 'puddles', 'bones', 'embers'],
-  },
-};
-function skeleton(type, scale) {
-  return {
-    file: 'skeleton-warrior.glb', scale, runSpeed: 2.258, tris: 11000, corpseMs: 4500,
-    actions: {
-      idle: { clip: 'Idle' }, run: { clip: 'Run' },
-      attack: [{ clip: 'Sword Chop', hit: 0.8, at: wind(type) }, { clip: 'Sword Swing', hit: 0.85, at: wind(type) }],
-      hit: { clip: 'Hit', speed: 1.6, len: 0.35 }, death: { clip: 'Death', from: 0.9, speed: 1.4 },
-      spawn: { clip: 'Rise Again', from: 0.2, speed: 1.85 }, taunt: { clip: 'Battle Cry' }, cast: { clip: 'Battle Cry' },
-    },
-  };
-}
+// El aspecto (`look`) de cada personaje está en su ficha de shared/v2/. Cada acción:
+// { clip, hit, at, from, speed, len, hold, fade }.
+//  hit: segundo del clip en que cae el golpe · at: segundo del juego en que tiene que caer (si no se
+//  dice, sale de las reglas) · from: por dónde empieza el clip · len: cuánto bloquea el andar.
+const LOOKS = Object.fromEntries([...HEROES, ...ENEMIGOS, ...JEFES].map((f) => [f.id, f.look]));
+
+// Cuándo tiene que caer el golpe de una acción, según las reglas del juego.
+const strikeAt = (id, action) => (action !== 'attack' ? ABILITIES[action]?.telegraphS
+  : CLASSES[id] ? COMBAT.attackHitDelay : ENEMIES[id].windup);
 
 const loader = new GLTFLoader();
 // En Safari las imágenes se cargan como <img> (ver client-host/models.js).
 if (isSafari) loader.register((parser) => ({
   name: 'IMG', loadTexture: (i) => parser.loadTextureImage(i, parser.json.textures[i].source, new THREE.TextureLoader()),
 }));
+const raw = new Map();     // archivo -> Promise<gltf>
 const files = new Map();   // archivo -> Promise<{ scene, clips }>
+const looks = new Map();   // aspecto -> Promise<{ scene, clips }> con las animaciones prestadas
 
-function load(look) {
-  if (!files.has(look.file)) files.set(look.file, prepare(look));
-  return files.get(look.file);
-}
+const once = (map, key, make) => { if (!map.has(key)) map.set(key, make()); return map.get(key); };
+const loadRaw = (file) => once(raw, file, () => loader.loadAsync(DIR + file));
+const load = (look) => once(looks, look, async () => {
+  const own = await once(files, look.file, () => prepare(look));
+  if (!look.borrow) return own;
+  // Animaciones prestadas (`borrow`: archivos de los que salen): solo las que usa y no trae el modelo.
+  const clips = new Map(own.clips);
+  const wanted = new Set(Object.values(look.actions).flat().map((a) => a.clip));
+  for (const file of look.borrow) {
+    const donor = await loadRaw(file);
+    for (const c of donor.animations) if (wanted.has(c.name) && !clips.has(c.name)) clips.set(c.name, borrowClip(donor.scene, c, own.scene));
+  }
+  return { scene: own.scene, clips };
+});
 
 // Aligera un modelo al cargarlo: junta las piezas del mismo material (30 llamadas de dibujo pasan
 // a 4) y quita triángulos que desde la cámara no se distinguen. El archivo se queda entero.
 async function prepare(look) {
-  const [gltf] = await Promise.all([loader.loadAsync(DIR + look.file), MeshoptSimplifier.ready]);
+  const [gltf] = await Promise.all([loadRaw(look.file), MeshoptSimplifier.ready]);
   const byMat = new Map();
   let total = 0;
   gltf.scene.traverse((o) => {
@@ -92,7 +66,7 @@ async function prepare(look) {
     const parent = first.parent;
     for (const m of meshes) m.removeFromParent();
     if (look.drop?.includes(mat.name)) continue;
-    const geos = meshes.map((m) => { const g = m.geometry.clone(); g.morphAttributes = {}; return g; });
+    const geos = meshes.map((m) => { const g = m.geometry.clone(); g.morphAttributes = {}; g.morphTargetsRelative = false; return g; });
     const geo = simplify(geos.length > 1 ? mergeGeometries(geos) : geos[0], mat.name === 'Eye' ? 0.3 : ratio);
     // Los huesos son los mismos para todas las piezas: vale el esqueleto de la primera.
     const mesh = new THREE.SkinnedMesh(geo, mat);
@@ -128,38 +102,43 @@ export function preloadModels() {
   return Promise.all(Object.values(LOOKS).map(load)).catch((e) => console.warn('No se pudieron cargar los modelos', e));
 }
 
-// Tela azul del caballero -> color del jugador (capa, penacho y escudo), conservando pliegues y desgaste.
-function dye(mat, hex) {
+// Ropa -> color del jugador, conservando pliegues y desgaste. Con `dye` cambia solo la tela azul del
+// material (capa, penacho y escudo del caballero); con `tint`, el material entero.
+function dye(mat, hex, all) {
   const m = mat.clone();
   const tint = { value: new THREE.Color(hex) };
   m.onBeforeCompile = (sh) => {
     sh.uniforms.tint = tint;
     sh.fragmentShader = `uniform vec3 tint;\n${sh.fragmentShader}`.replace('#include <map_fragment>', `#include <map_fragment>
       { vec3 c = diffuseColor.rgb;
-        float azul = smoothstep(0.12, 0.4, (c.b - max(c.r, c.g * 0.9)) / max(c.b, 0.004));
+        float azul = ${all ? '1.0' : 'smoothstep(0.12, 0.4, (c.b - max(c.r, c.g * 0.9)) / max(c.b, 0.004))'};
         float l = dot(c, vec3(0.25, 0.45, 0.3));
         diffuseColor.rgb = mix(c, tint * min(l * 5.0, 0.9), azul); }`);
   };
-  m.customProgramCacheKey = () => 'dye';
+  m.customProgramCacheKey = () => (all ? 'tint' : 'dye');
   return m;
 }
 
 export async function loadCharacterModel(id, opts = {}) {
-  const look = LOOKS[id];
+  const look = opts.look ?? LOOKS[id];   // opts.look: para ver modelos sin ficha (visor.html)
   if (!look) throw new Error(`La v2 aún no tiene modelo para ${id}`);
   const { scene, clips } = await load(look);
   const model = cloneSkinned(scene);
-  if (opts.outline) model.traverse((o) => { if (o.isMesh && /Outfit|Armour/.test(o.material.name)) o.material = dye(o.material, opts.outline); });
+  if (opts.outline) model.traverse((o) => {
+    if (!o.isMesh) return;
+    const all = look.tint?.includes(o.material.name);
+    if (all || look.dye?.includes(o.material.name)) o.material = dye(o.material, opts.outline, all);
+  });
   const group = new THREE.Group();
   group.scale.setScalar(look.scale);
   group.add(model);
 
   const mixer = new THREE.AnimationMixer(model);
   const stride = look.runSpeed * look.scale;   // metros por segundo a los que los pies no patinan
-  const base = CLASSES[id] ? PLAYER.speed : ENEMIES[id].speed;
+  const base = CLASSES[id] ? PLAYER.speed : ENEMIES[id]?.speed ?? stride;
   let current = null, turn = 0;
   Object.assign(group.userData, { mixer, flies: look.flies, dash: look.dash, corpseMs: look.corpseMs });
-  if (look.abilities) group.userData.abilityAction = (a) => (look.abilities.includes(a) ? a : null);
+  if (ENEMIES[id]) group.userData.abilityAction = (a) => (look.actions[a] ? a : null);
   // Misma función que en la v1: reproduce una acción y devuelve los segundos que dura.
   group.userData.play = (action, { once = false, fade = 0.15, speed = 1 } = {}) => {
     let a = look.actions[action];
@@ -167,7 +146,9 @@ export async function loadCharacterModel(id, opts = {}) {
     const clip = a && clips.get(a.clip);
     if (!clip) return 0;
     const from = a.from ?? 0;
-    const rate = action === 'run' ? (speed * base) / stride : a.at ? (a.hit - from) / a.at : a.speed ?? 1;
+    const at = a.at ?? (a.hit ? strikeAt(id, action) : 0);
+    const len = a.len ?? (action === 'attack' ? CLASSES[id]?.attackCd : 0);
+    const rate = action === 'run' ? (speed * base) / stride : at ? (a.hit - from) / at : a.speed ?? 1;
     // Cada golpe es una acción nueva aunque se repita el clip; el resto se reutiliza.
     const next = mixer.clipAction(clip);
     if (current === next && !once) {
@@ -182,7 +163,7 @@ export async function loadCharacterModel(id, opts = {}) {
     next.play();
     if (current && current !== next) current.crossFadeTo(next, a.fade ?? (once ? Math.min(fade, 0.1) : 0.18), false);
     current = next;
-    return a.len ? a.len / 0.85 : (clip.duration - from) / rate;
+    return len ? len / 0.85 : (clip.duration - from) / rate;
   };
   group.userData.play('idle');
   mixer.update(Math.random() * 2);   // que no respiren todos a la vez

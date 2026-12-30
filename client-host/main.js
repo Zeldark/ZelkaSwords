@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { V2 } from '/shared/v2.js';
+import { V2 } from '/shared/v2/activa.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';

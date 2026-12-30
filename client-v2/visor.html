@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Visor de modelos de la v2</title>
+<!-- Para mirar un modelo sin jugar (con la v2 en marcha):
+  /v2/visor.html                         elige personaje y acción
+  /v2/visor.html?id=knight&hoja          hoja con todas sus acciones, seis momentos de cada una
+  /v2/visor.html?archivo=zombie.glb&hoja un modelo que aún no tiene ficha: sus clips tal cual
+  &prestar=castle-knight.glb&clips=Sword Slash,Death   con animaciones de otro modelo -->
+<style>
+  body { margin: 0; background: #17191f; color: #ddd; font: 15px system-ui, sans-serif; }
+  header { position: fixed; inset: 0 0 auto; padding: 8px; display: flex; flex-wrap: wrap; gap: 6px; }
+  button, select { background: #2a2e38; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 4px 9px; font: inherit; }
+  canvas { display: block; }
+</style>
+<script type="importmap">{
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }</script></head>
+<body><header></header>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { loadCharacterModel } from './models.js';
+import { HEROES, ENEMIGOS, JEFES } from '/shared/v2/indice.js';
+
+const q = new URLSearchParams(location.search), bar = document.querySelector('header');
+const all = [...HEROES, ...ENEMIGOS, ...JEFES];
+const file = q.get('archivo'), id = file ? `archivo:${file}` : q.get('id') ?? all[0].id;
+
+// Sin ficha: cada clip es una acción.
+async function rawLook() {
+  const names = async (f) => {
+    const b = await (await fetch(`/assets/v2/modelos/${f}`)).arrayBuffer();
+    return JSON.parse(new TextDecoder().decode(new Uint8Array(b, 20, new DataView(b).getUint32(12, true)))).animations.map((a) => a.name);
+  };
+  const borrow = q.get('prestar')?.split(',');
+  const clips = q.get('clips')?.split(',') ?? (await Promise.all([file, ...(borrow ?? [])].map(names))).flat();
+  return { file, borrow, scale: 1, runSpeed: 1, tris: 1e9, tint: q.get('tint')?.split(','), actions: { idle: { clip: 'Idle' }, ...Object.fromEntries(clips.map((c) => [c, { clip: c }])) } };
+}
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.append(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#2b2f3a');
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment()).texture;   // que brille el metal
+scene.environmentIntensity = 0.5;
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#5b4a3a', 1.4), new THREE.GridHelper(20, 20, '#555', '#3b3f4a'));
+const sun = new THREE.DirectionalLight('#fff', 3); sun.position.set(3, 6, 5); scene.add(sun);
+const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+
+const look = file ? await rawLook() : all.find((f) => f.id === id).look;
+const model = await loadCharacterModel(id, { look, outline: q.get('color') ?? '#d11a2a' });
+scene.add(model);
+model.userData.mixer.setTime(0);
+const size = new THREE.Box3().setFromObject(model).getSize(new THREE.Vector3());
+const R = Math.max(size.y * 0.75, size.z * 0.55);
+cam.position.set(R * 1.7, size.y * 0.5 + R * 1.3, R * 3.6);
+cam.lookAt(0, size.y * 0.45, 0);
+const actions = q.get('acciones')?.split(',') ?? Object.keys(look.actions);
+
+if (q.has('hoja')) {   // hoja: una fila por acción y seis momentos de cada una
+  bar.remove();
+  const N = 6, W = 210, H = 190, cols = Math.ceil((actions.length * H) / 1900);
+  renderer.setSize(cols * N * W, Math.ceil(actions.length / cols) * H);
+  renderer.setScissorTest(true);
+  actions.forEach((a, k) => {
+    const x0 = Math.floor(k / Math.ceil(actions.length / cols)) * N * W, y = (k % Math.ceil(actions.length / cols)) * H;
+    const { play, mixer } = model.userData;
+    mixer.stopAllAction();
+    const s = play(a, { once: true });
+    const label = document.createElement('div');
+    label.style.cssText = `position:absolute;left:${x0 + 6}px;top:${y + 4}px;color:#ffe08a`;
+    label.textContent = `${a} (${s.toFixed(2)} s)`;
+    document.body.append(label);
+    for (let i = 0; i < N; i++) {
+      mixer.update(i ? s / (N - 1) - 1e-3 : 1e-3);
+      renderer.setViewport(x0 + i * W, renderer.domElement.clientHeight - y - H, W, H);
+      renderer.setScissor(x0 + i * W, renderer.domElement.clientHeight - y - H, W, H);
+      cam.aspect = W / H; cam.updateProjectionMatrix();
+      renderer.render(scene, cam);
+    }
+  });
+  document.title = 'Visor: listo';
+} else {
+  const pick = document.createElement('select');
+  pick.append(...all.map((f) => new Option(f.id, f.id, false, f.id === id)));
+  pick.onchange = () => { location.search = `?id=${pick.value}`; };
+  bar.append(pick, ...actions.map((a) => Object.assign(document.createElement('button'), { textContent: a, onclick: () => { model.userData.mixer.stopAllAction(); model.userData.play(a, { once: !/idle|run|walk/i.test(a) }); } })));
+  let last = performance.now(), drag = null;
+  onpointerdown = (e) => { drag = e.clientX; }; onpointerup = () => { drag = null; };
+  onpointermove = (e) => { if (drag !== null) { model.rotation.y += (e.clientX - drag) * 0.01; drag = e.clientX; } };
+  renderer.setAnimationLoop(() => {
+    const now = performance.now();
+    if (renderer.domElement.clientWidth !== innerWidth || renderer.domElement.clientHeight !== innerHeight) { renderer.setSize(innerWidth, innerHeight); cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); }
+    model.userData.mixer.update(Math.min((now - last) / 1000, 0.1)); last = now;
+    renderer.render(scene, cam);
+  });
+}
+</script></body></html>

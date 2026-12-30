@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { discard, share } from './limpiar.js';
 import { ELEMENTS } from '/shared/config.js';
-import { V2 } from '/shared/v2.js';
+import { V2 } from '/shared/v2/activa.js';
 
 let scene = null;
 // Luces de destello: siempre las mismas 4 en la escena (apagadas cuando no se usan).
