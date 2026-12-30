@@ -50,6 +50,13 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 | `music-battle.mp3` | `determined_pursuit_loop.wav` | Emma_MA | [Determined Pursuit (Epic Orchestra Loop)](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop) | CC0 |
 | `music-boss.mp3` | `boss_battle_#2_metal_loop.wav` | nene | [Boss Battle #2 (Symphonic Metal)](https://opengameart.org/content/boss-battle-2-symphonic-metal) | CC0 |
 
+## Sala de prueba de la v2 (assets/v2/)
+
+| Recurso | Autor | Licencia |
+| --- | --- | --- |
+| `castle-knight.glb`, `skeleton-warrior.glb`, `fire-dragon.glb` | [vinish.dev](https://vinish.dev/free-3d-models/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Al cargarlos se simplifican y se tiñe la capa |
+| `stone_wall_05_*`, `stone_tiles_03_*` | [Poly Haven](https://polyhaven.com) | CC0. Reducidas de 4K a 1024 px |
+
 ## Imágenes (logo, iconos)
 
 | Recurso | Herramienta o autor | Licencia |

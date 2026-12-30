@@ -16,12 +16,27 @@ import { DIFFICULTIES } from '../shared/content.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
 import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
+import { V2 } from '../shared/v2.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT); // data/ siempre relativo a la raíz del proyecto
 
 // ---------- HTTP ----------
 const app = express();
+app.get('/shared/v2.js', (_req, res) => res.type('js').send(`export const V2 = ${V2};`));   // ver shared/v2.js
+// v2: misma pantalla que la v1, cambiando solo los archivos que haya en client-v2/
+// (escena, modelos…). Lo que no esté allí sale de client-host/.
+if (V2) {
+  app.get('/', (_req, res) => res.redirect('/v2/'));
+  app.get(['/v2/', '/v2/index.html'], (_req, res) => {
+    const page = fs.readFileSync(path.join(ROOT, 'client-host', 'index.html'), 'utf8');
+    res.type('html').send(page
+      .replace('<title>Caos en Nochevieja</title>', '<title>Caos en Nochevieja 2 - El Retorno de Tragauvas</title>')
+      .replace('</head>', '  <link rel="stylesheet" href="v2.css">\n</head>')
+      .replace(/<img class="logo"[^>]*>/, '<h1 class="logo-v2">Caos en Nochevieja <b>2</b><small>El Retorno de Tragauvas</small></h1>'));
+  });
+  app.use('/v2', express.static(path.join(ROOT, 'client-v2')), express.static(path.join(ROOT, 'client-host')));
+}
 app.use('/', express.static(path.join(ROOT, 'client-host')));
 app.use('/play', express.static(path.join(ROOT, 'client-pad')));
 app.use('/shared', express.static(path.join(ROOT, 'shared')));

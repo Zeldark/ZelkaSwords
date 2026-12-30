@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
+import { V2 } from '/shared/v2.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
@@ -12,7 +13,7 @@ import { updateTeam } from './team.js';
 import { QUALITY_MODES, QUALITY_LABEL } from './quality.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
-import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
+import { updateActors, handleActorEvent, playersCentroid, playersFrame } from './actors.js';
 import { applyShake, shake, slowmo } from './juice.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
 
@@ -672,6 +673,8 @@ renderer.setAnimationLoop((time) => {
     if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
     // Presentación del jefe: la cámara se acerca a él unos segundos.
     if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
+    // v2: la cámara sigue al grupo y se acerca todo lo que puede.
+    else if (V2 && gameState !== 'lobby' && playersFrame()) { const g = playersFrame(); follow(g.x, g.z, dt, g.zoom); }
     // En la Hoguera (más pequeña) la cámara se acerca un poco: más recogido.
     else follow(0, fz, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.35 : 1);
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);

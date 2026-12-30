@@ -1,3 +1,5 @@
+import { V2 } from './v2.js';
+import { contentV2 } from './sala-v2.js';
 import { ARENA, CAMP_ARENA, BOSS_ARENA } from './config.js';
 // Contenido del juego: jefes, oleadas y frases. Ajusta aquí sin tocar la lógica.
 
@@ -443,3 +445,6 @@ export const EMOTES = {
     love:  { emoji: '😘', label: 'Beso' },
   },
 };
+
+// Sala de prueba de la v2: una sola sala con Tragauvas al final (shared/sala-v2.js).
+if (V2) contentV2({ ROOMS, WAVES, BOSSES, ABILITIES, STORY, ROOM_EVENTS });

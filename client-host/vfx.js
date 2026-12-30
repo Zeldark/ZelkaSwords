@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { discard, share } from './limpiar.js';
 import { ELEMENTS } from '/shared/config.js';
+import { V2 } from '/shared/v2.js';
 
 let scene = null;
 // Luces de destello: siempre las mismas 4 en la escena (apagadas cuando no se usan).
@@ -108,6 +109,7 @@ function shape(mesh, { life = 0.5, grow = 0, fade = true } = {}) {
 }
 
 function flatRing(x, z, r0, color, { life = 0.5, grow = 3, width = 0.25, opacity = 0.8 } = {}) {
+  if (V2) { width *= 0.3; opacity *= 0.55; }   // ondas finas: las gruesas parecen de dibujos
   const m = new THREE.Mesh(
     new THREE.RingGeometry(r0, r0 + width, 48),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -118,6 +120,7 @@ function flatRing(x, z, r0, color, { life = 0.5, grow = 3, width = 0.25, opacity
 }
 
 function sphere(x, y, z, r, color, { life = 0.5, grow = 1.5, opacity = 0.6, additive = true } = {}) {
+  if (V2) opacity *= 0.35;
   const m = new THREE.Mesh(
     new THREE.SphereGeometry(r, 20, 14),
     new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending }),
@@ -155,7 +158,7 @@ export function swingArc(x, z, r, combo, wide = false) {
   const half = wide ? (Math.PI * 5) / 9 : Math.PI / 3;
   const m = new THREE.Mesh(
     new THREE.RingGeometry(0.7, wide ? 2.2 : 1.7, 24, 1, -half, half * 2),
-    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: combo ? 0.85 : 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
+    new THREE.MeshBasicMaterial({ color, transparent: true, opacity: (combo ? 0.85 : 0.45) * (V2 ? 0.4 : 1), side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),
   );
   m.rotation.x = -Math.PI / 2;
   m.rotation.z = r - Math.PI / 2;   // el anillo empieza en +x; lo giramos hacia donde mira
@@ -388,6 +391,15 @@ export function zoneHitFx(ev) {
   if (ev.shape === 'circle') {
     flatRing(ev.x, ev.z, ev.r * 0.3, '#ff7b54', { grow: ev.r * 1.4, life: 0.4, width: 0.35 });
     burst(ev.x, 0.4, ev.z, { count: Math.min(60, 10 + ev.r * 6), color: '#ffb38a', speed: ev.r * 1.6, up: 2, life: 0.5, spread: ev.r * 0.5 });
+  } else if (V2) {
+    // v2: el aliento es una lengua de fuego que avanza durante medio segundo e ilumina el suelo.
+    const dx = Math.sin(ev.ang), dz = Math.cos(ev.ang);
+    for (let i = 0; i < 6; i++) setTimeout(() => {
+      const d = ((i + 0.5) / 6) * ev.len, x = ev.x + dx * d, z = ev.z + dz * d;
+      burst(x, 0.7, z, { count: 16, color: '#c83206', speed: 1.8, up: 2.4, life: 0.75, size: 0.7, gravity: 1, spread: 0.9 });
+      burst(x, 0.6, z, { count: 8, color: '#ff9a30', speed: 2.4, up: 2.8, life: 0.45, size: 0.35, gravity: 1, spread: 0.6 });
+      if (i % 2) flash(x, 1.6, z, '#ff6a20', 30, 0.45);
+    }, i * 80);
   } else {
     for (let d = 0; d <= ev.len; d += 1) {
       burst(ev.x + Math.sin(ev.ang) * d, 0.5, ev.z + Math.cos(ev.ang) * d, { count: 4, color: '#c77dff', speed: 1.5, up: 2, life: 0.45 });
@@ -530,6 +542,15 @@ export function statusFx(actor, fx, dt) {
 // y al final una onda expansiva con chispas. `s`: segundos de la presentación.
 export function bossEntranceFx(ev) {
   const { x, z, s } = ev;
+  // v2: baja volando, así que solo levanta polvo y brasas al aterrizar (los anillos y la columna son de dibujos).
+  if (V2) {
+    setTimeout(() => {
+      burst(x, 0.3, z, { count: 50, color: '#6b5d52', speed: 6, up: 1.6, life: 1.5, size: 0.9, gravity: -1.5, spread: 2, additive: false });
+      burst(x, 0.5, z, { count: 40, color: '#ff6a20', speed: 5, up: 5, life: 1.6, size: 0.16, gravity: -2, spread: 2 });
+      flash(x, 2, z, '#ff7a30', 40, 0.5);
+    }, s * 1000 * 0.6);
+    return;
+  }
   const beam = new THREE.Mesh(
     new THREE.CylinderGeometry(1.3, 2.2, 16, 24, 1, true),
     new THREE.MeshBasicMaterial({ color: '#ffcf6a', transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }),

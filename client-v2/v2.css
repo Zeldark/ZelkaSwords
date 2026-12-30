@@ -1,0 +1,13 @@
+/* v2: el mismo lobby y marcador de la v1, más sobrio. */
+:root { --serif: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+body { font-family: var(--serif); background: #050405; }
+#lobby, .overlay { background: radial-gradient(ellipse at 50% 30%, rgba(60, 16, 8, .72), rgba(5, 4, 5, .94) 70%) !important; }
+.logo-v2 { margin: 0 auto 18px; text-align: center; font: 700 74px/1 var(--serif) !important; letter-spacing: .02em; color: #e9d7b4; text-shadow: 0 0 34px rgba(255, 90, 20, .55), 0 3px 0 #1a0b05; }
+.logo-v2 b { color: #ff6a26; }
+.start-label, .card-name, .hero-txt b { font-family: var(--serif) !important; font-weight: 700 !important; }
+.how:has([src*="how-camp"]) { display: none; }   /* en la sala de prueba no hay Hoguera */
+.logo-v2 small { display: block; margin-top: 14px; font-size: 30px; font-weight: 400; font-style: italic; color: #c39a66; }
+.panel { background: rgba(14, 10, 10, .88) !important; border: 1px solid #5b4327 !important; border-radius: 4px !important; box-shadow: 0 12px 50px rgba(0, 0, 0, .7) !important; }
+.panel-title, #banner-title, #boss-card-name, #boss-name, #hud-room, #intro-title, #summary-title { font-family: var(--serif) !important; }
+#intro { background: #050405 !important; }
+#intro-pic { background: radial-gradient(ellipse at 50% 60%, #4a1608, #0a0606 70%) !important; }

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER } from '/shared/config.js';
 import { ROOMS, EMOTES } from '/shared/content.js';
+import { V2 } from '/shared/v2.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
@@ -75,6 +76,7 @@ function textTexture(text, color) {
   return tex;
 }
 function floatText(scene, text, color, x, y, z, size = 0.9) {
+  if (V2) size *= 0.6;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: textTexture(text, color), depthTest: false, transparent: true }));
   sprite.scale.set(size * 4, size, 1);
   sprite.position.set(x + (Math.random() - 0.5) * 0.4, y, z);
@@ -205,7 +207,7 @@ function updateChargeRing(av, charge, now) {
   if (step !== av.chargeStep) {
     av.chargeStep = step;
     av.chargeRing.geometry.dispose();
-    av.chargeRing.geometry = new THREE.RingGeometry(1.05, 1.4, 48, 1, Math.PI / 2, -(step / 20) * Math.PI * 2);
+    av.chargeRing.geometry = new THREE.RingGeometry(V2 ? 1.02 : 1.05, V2 ? 1.1 : 1.4, 48, 1, Math.PI / 2, -(step / 20) * Math.PI * 2);
   }
   const pulse = ready ? 1 + Math.sin(now / 70) * 0.12 : 1;
   av.chargeRing.scale.setScalar(pulse);
@@ -220,6 +222,12 @@ function updateRoll(av, now) {
   if (!av.model) return;
   av.model.rotation.order = 'YXZ';   // primero hacia dónde mira, luego la voltereta sobre su eje
   const k = av.rollStart ? (now - av.rollStart) / ROLL_MS : 1;
+  // v2: con armadura no da volteretas; se lanza hacia delante agachado.
+  if (av.model.userData.dash) {
+    av.model.rotation.x = k < 1 ? Math.sin(k * Math.PI) * 0.6 : 0;
+    if (k >= 1) av.rollStart = 0;
+    return;
+  }
   if (k >= 1) {
     if (av.rollStart) { av.model.rotation.x = 0; av.model.position.set(0, 0, 0); av.rollStart = 0; }
     return;
@@ -246,7 +254,7 @@ function updateBubble(av, shield, dt) {
     av.blinkT += dt * (2 + low * 12);
     alpha = Math.sin(av.blinkT * Math.PI * 2) > 0 ? 0.45 : 0.08;
   }
-  av.bubble.material.opacity = alpha;
+  av.bubble.material.opacity = V2 ? alpha * 0.3 : alpha;
   av.bubble.material.color.setRGB(0.44 + low * 0.56, 0.76 - low * 0.4, 1 - low * 0.6);
   av.bubble.scale.setScalar(0.92 + shield * 0.12);
 }
@@ -270,7 +278,7 @@ function ensureEnemy(scene, e, room) {
   a.bar.position.y = e.boss ? 3.4 : 2.3;
   // Aviso de golpe: círculo rojo bajo los pies durante el "windup".
   a.warn = new THREE.Mesh(
-    new THREE.CircleGeometry(e.boss ? 2.2 : 1.1, 32),
+    new THREE.CircleGeometry(e.boss ? (V2 ? 3 : 2.2) : 1.1, 32),
     new THREE.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.35, depthWrite: false }),
   );
   a.warn.rotation.x = -Math.PI / 2;
@@ -390,10 +398,14 @@ export function updateActors(scene, a, b, t, dt, now) {
     const rise = rising.get(id);
     if (rise) {
       const k = Math.min(1, (now - rise.start) / rise.ms);
-      av.root.position.y = -3.2 * (1 - k) ** 2;
-      av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
+      // La dragona de la v2 no sale del suelo: baja volando.
+      if (av.model?.userData.flies) av.root.position.y = 9 * Math.max(0, 1 - k * 1.25) ** 2;
+      else {
+        av.root.position.y = -3.2 * (1 - k) ** 2;
+        av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
+      }
       av.bar.visible = false;
-      if (k >= 1) rising.delete(id);
+      if (k >= 1) { rising.delete(id); if (av.model?.userData.flies) playOnce(av, 'taunt', now); }
     }
     av.bar.userData.set(eb.hp / eb.maxHp);
     // La barra solo sale cuando ya le han dado: con 6 jugadores y muchos enemigos se despeja la pantalla.
@@ -415,7 +427,7 @@ export function updateActors(scene, a, b, t, dt, now) {
       if (av.ice) av.ice.visible = false;
       if (av.model?.userData.mixer) av.model.userData.mixer.timeScale = 1;
       playOnce(av, 'death', now, true);
-      dying.push({ av, until: now + 1800 });
+      dying.push({ av, until: now + (av.model?.userData.corpseMs ?? 1800) });
     }
   }
   for (let i = dying.length - 1; i >= 0; i--) {
@@ -543,7 +555,8 @@ export function handleActorEvent(scene, ev, now) {
     case 'bossAttack':
       if (e) {
         if (!ev.boss) floatText(scene, ev.name, '#ff8a8a', e.root.position.x, 3.0, e.root.position.z, 0.8);
-        playOnce(e, ev.ability === 'blink' || ev.ability === 'summon' || ev.ability === 'revive' ? 'cast' : 'attack', now);
+        const own = e.model?.userData.abilityAction?.(ev.ability);   // v2: cada ataque con su animación
+        playOnce(e, own ? own : ev.ability === 'blink' || ev.ability === 'summon' || ev.ability === 'revive' ? 'cast' : 'attack', now);
       }
       break;
     case 'shieldBlock':
@@ -573,4 +586,16 @@ export function playersCentroid() {
     x += av.root.position.x; z += av.root.position.z; n++;
   }
   return n ? { x: x / n, z: z / n } : null;
+}
+
+// v2: hacia dónde mirar y cuánto acercarse para que quepan todos los vivos (y el jefe).
+export function playersFrame() {
+  const pts = [...players.values()].filter((a) => !a.wasDown).map((a) => a.root.position);
+  const boss = [...enemies.values()].find((a) => a.boss);
+  if (boss) pts.push(boss.root.position);
+  if (!pts.length) return null;
+  const xs = pts.map((p) => p.x), zs = pts.map((p) => p.z);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const spread = Math.hypot(x1 - x0, z1 - z0);
+  return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, zoom: Math.max(1, Math.min(boss ? 1.45 : 1.75, 17 / (spread + 7))) };
 }

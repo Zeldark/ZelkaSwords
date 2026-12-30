@@ -9,6 +9,7 @@
   },
   "scripts": {
     "start": "node server/index.js",
+    "v2": "node scripts/v2.mjs",
     "bots": "node scripts/bots.mjs",
     "inspect-glb": "node scripts/inspect-glb.mjs",
     "test": "node --test test/*.test.js",

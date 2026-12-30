@@ -283,7 +283,7 @@ export class Game {
       r: 0, hp, maxHp: fullHp,
       // Ataques especiales (jefes y élites): espera hasta el siguiente, cast en curso, remolino, fase 2.
       abilityCd: bossDef ? 2.5 : def.abilityEvery ?? 0, cast: null, spin: 0, spinTick: 0, enraged: false,
-      state: 'spawn', timer: 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
+      state: 'spawn', timer: def.spawnS ?? 0.8,   // 'spawn' | 'chase' | 'windup' | 'recover'
       ghostT: 0, ethereal: false,   // fantasmas: ciclo sólido/etéreo
       cooldown: 0, targetId: null,
       // Estados de los elementos (segundos que quedan)
