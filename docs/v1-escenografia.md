@@ -84,7 +84,10 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
   ambient.js). Con el visto bueno de Miguel.
 - **4, el Yeti** (30-12-2026): `yeti.js`. Boca de cueva con colmillos de hielo y una lengua que prolonga la arena (solo aspecto; `hueco` quita las
   rocas de delante), huellas y golpes en el suelo, expedición destruida, árboles arrancados y ventisca. Fuera la sombrilla y la barbacoa.
-  Pendiente del visto bueno de Miguel.
+  Con el visto bueno de Miguel.
+- **5, Belcebú** (30-12-2026): `belcebu.js`. Escenario grande con pasarela, bola de discoteca con cuernos y gorro, focos que barren, pista que
+  cambia de luces al compás (floja a propósito, para no tapar los avisos rojos), orilla alargada (`orlaFeria`, solo aspecto), tómbola, máquina
+  de fuerza, puestos, público de cartón y humo. `sinCuerda` quita los banderines de delante del escenario. Pendiente del visto bueno de Miguel.
 
 ### Después de los jefes
 

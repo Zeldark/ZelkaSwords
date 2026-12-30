@@ -55,7 +55,7 @@ export function materialArena() {
 export const materialLuz = () => (luz ??= new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide }));
 let brillo = null;   // como el haz, pero late despacio
 const materialBrillo = () => (brillo ??= materialHaz().clone());
-const materialHaz = () => (haz ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+export const materialHaz = () => (haz ??= new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.13, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
 
 // ---------- Constructor: formas de color que acaban en una sola malla ----------
 const V0 = [0, 0, 0], V1 = [1, 1, 1];
@@ -417,7 +417,7 @@ export async function montarArena(t, n) {
   for (let i = 0; i < 22; i++) { const [x, z] = punto(-20 + rand() * 200, R + 5 + rand() * 6); if (Math.abs(x) > 3.2 && z < R + 2) o.marco().roca(0.16 + rand() * 0.3, x, 0, z, J.orilla, 0.6, rand() * 6); }
   if (J.cuerdas) {
     const g = new Guirnalda(), postes = [[-186, 4], [-160, 5.4], [-110, 5.4], [-64, 4.2], [-42, 4.2], [-8, 3.6]].map(([a, y]) => { const [x, z] = punto(a, 15.6); o.marco().cil(0.1, 0.07, y, x, 0, z, LISO, J.cuerdas, 7); return [x, y, z]; });
-    postes.slice(1).forEach((p, i) => g.cuerda(postes[i], p, 0.9));
+    postes.slice(1).forEach((p, i) => { if (i !== J.sinCuerda) g.cuerda(postes[i], p, 0.9); });
     add(g.malla(t.fiesta));
   }
   for (const q of [o, l, h, t.brillo]) await q.cocer(t.turno);

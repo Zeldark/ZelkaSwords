@@ -10,7 +10,7 @@ const VIOLETA = '#b070ff', AZUL = '#78b8ff', LUZ = '#ffe6a0', LIBROS = ['#c86a8a
 const LLAMA_V = ['#a04aff', '#f0d0ff'], LLAMA_A = ['#3a90ff', '#dcf4ff'], tumbado = [Math.PI / 2, 0, 0];
 
 // Pieza suelta que se mueve: `hace(o, l)` la construye alrededor de su eje y `anima(m, tiempo)` la mueve en cada fotograma.
-function suelto(t, [x, y, z], rot, s, hace, anima) {
+export function suelto(t, [x, y, z], rot, s, hace, anima) {
   const o = new Taller(materialArena()), l = new Taller(materialLuz()), g = new THREE.Group(), eje = new THREE.Group();
   hace(o, l); g.add(eje); g.position.set(x, y, z); g.rotation.y = (rot * Math.PI) / 180; g.scale.setScalar(s); g.userData.noMerge = true;
   for (const q of [o, l]) if (q.pos.length) { const m = q.malla(); m.castShadow = m.receiveShadow = q === o; eje.add(m); }

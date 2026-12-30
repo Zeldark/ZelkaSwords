@@ -307,11 +307,11 @@ function mausoleo(t, x, z) {
 
 // ---------- Niebla ----------
 const nieblas = {};   // por fuerza: 0.42 fuera de la sala, menos dentro
-function materialNiebla(time, fuerza = 0.42) {
-  return (nieblas[fuerza] ??= new THREE.ShaderMaterial({
-    uniforms: { time, fuerza: { value: fuerza } }, transparent: true, depthWrite: false,
+function materialNiebla(time, fuerza = 0.42, tono = [0.55, 0.72, 0.76]) {
+  return (nieblas[fuerza + '/' + tono] ??= new THREE.ShaderMaterial({
+    uniforms: { time, fuerza: { value: fuerza }, tono: { value: new THREE.Vector3(...tono) } }, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vUv; varying vec2 vW; void main() { vUv = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: `uniform float time, fuerza; varying vec2 vUv; varying vec2 vW;
+    fragmentShader: `uniform float time, fuerza; uniform vec3 tono; varying vec2 vUv; varying vec2 vW;
       float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float noise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y); }
@@ -319,13 +319,13 @@ function materialNiebla(time, fuerza = 0.42) {
         vec2 q = vW * 0.42;
         float n = noise(q + vec2(time * 0.16, time * 0.05)) * 0.65 + noise(q * 2.4 - vec2(time * 0.22, 0.0)) * 0.35;
         vec2 b = smoothstep(vec2(0.0), vec2(0.22), vUv) * smoothstep(vec2(0.0), vec2(0.22), 1.0 - vUv);
-        gl_FragColor = vec4(0.55, 0.72, 0.76, smoothstep(0.38, 0.8, n) * b.x * b.y * fuerza);
+        gl_FragColor = vec4(tono, smoothstep(0.38, 0.8, n) * b.x * b.y * fuerza);
         #include <colorspace_fragment>
       }`,
   }));
 }
-export function banco(time, x, y, z, w, d, fuerza) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), materialNiebla(time, fuerza));
+export function banco(time, x, y, z, w, d, fuerza, tono) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), materialNiebla(time, fuerza, tono));
   m.rotation.x = -Math.PI / 2; m.position.set(x, y, z);
   m.renderOrder = -5;
   m.userData.noMerge = true;

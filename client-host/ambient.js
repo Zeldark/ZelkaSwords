@@ -24,6 +24,7 @@ const LOOKS = {
   astral:    { color: '#ffffff', size: 0.17, opacity: 0.8,  additive: true,  fall: -0.18, sway: 0.5, blink: true, tints: [[0.75, 0.5, 1], [0.5, 0.7, 1], [0.75, 0.5, 1], [1, 0.85, 0.5], [1, 1, 1]] },
   arcane:    { color: '#c890ff', size: 0.18, opacity: 0.9,  additive: true,  fall: -0.5, sway: 0.6,  blink: true },
   confetti:  { color: '#ffd84a', size: 0.2,  opacity: 0.95, additive: false, fall: 0.9,  sway: 0.9,  blink: true },
+  verbena:   { color: '#ffffff', size: 0.23, opacity: 0.95, additive: false, fall: 0.8,  sway: 1.2,  blink: true, tints: [[1, 0.35, 0.7], [1, 0.85, 0.3], [0.4, 0.8, 1], [0.5, 1, 0.45], [0.75, 0.5, 1]] },   // confeti de colores de Belcebú
   gold:      { color: '#ffe080', size: 0.16, opacity: 0.95, additive: true,  fall: -0.4, sway: 0.4,  blink: true },
 };
 
@@ -98,7 +99,7 @@ export function updateAmbient(dt, time, name, cx, cz) {
     // Las luciérnagas se encienden y apagan; el resto, brillo fijo.
     const b = look.blink ? Math.max(0, Math.sin(time * 2 + s * 7)) ** 2 : 1;
     const c = look.tints?.[i % look.tints.length];
-    for (let j = 0; j < 3; j++) col[i * 3 + j] = c ? c[j] * b : b;
+    for (let j = 0; j < 3; j++) col[i * 3 + j] = c ? c[j] * (look.additive ? b : 1) : b;
   }
   points.geometry.attributes.position.needsUpdate = true;
   points.geometry.attributes.color.needsUpdate = true;

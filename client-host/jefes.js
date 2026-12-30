@@ -53,6 +53,8 @@ export function orla(a) {
 }
 // La del Yeti: nieve y hielo sobresaliendo a trozos, más quebrada.
 export const orlaNieve = (a) => (orla(a) > 0.01 ? Math.min(1, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.26) / 0.24) : 0) * Math.min(1.15, Math.max(0.05, 0.5 + 0.35 * Math.sin(a * 2 + 0.6) + 0.28 * Math.sin(a * 5) + 0.16 * Math.sin(a * 11)));
+// La de Belcebú: plaza alargada hacia los lados de la pantalla.
+export const orlaFeria = (a) => Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.24) / 0.3)) * 1.35 * Math.abs(Math.cos(a + TAU / 8)) ** 2.2;
 // Raíces que entran en esa arena: [ángulo en grados, tamaño]. Las usan el suelo y el decorado.
 export const RAICES = [[-163, 1.2], [-148, 0.8], [-118, 1], [-60, 1], [-40, 1.25], [-22, 0.8], [6, 1], [30, 0.8], [60, 0.7], [120, 0.7], [142, 1], [172, 1.1]];
 // Una raíz pintada: entra desde el radio r0 serpenteando y se va afinando.
@@ -160,12 +162,28 @@ const DIBUJOS = [
     const rastro = (pts, s) => { let lado = 1; for (let i = 0; i + 1 < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], d = Math.atan2(z1 - z0, x1 - x0), n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.75)); for (let j = 0; j < n; j++, lado *= -1) paso(x0 + ((x1 - x0) * j) / n - Math.sin(d) * lado * 0.62, z0 + ((z1 - z0) * j) / n + Math.cos(d) * lado * 0.62, d, 0.95); } };
     rastro([POLAR(-TAU * 3 / 8, 9.4), [-1.4, -1.8], [2.8, -0.6], POLAR(0.12, 10.2)]); rastro([POLAR(TAU * 0.46, 9.8), [-5.2, -1.4], POLAR(-TAU * 0.41, 9)]);
   },
-  (p, R) => {   // Belcebú: pista de baile de colores en gajos
-    const C = ['#a85a80', '#4f86a8', '#b39a55', '#5f9a5c', '#7d62a8'];
-    anillos(p, 0.9, R - 0.7, 1.05, 1.5, (i, j) => C[(j + i * 2) % C.length]);
-    p.piedra((c, m) => c.arc(0, 0, 0.87 - m, 0, TAU), '#d9c98a');
-    anillos(p, R - 0.68, R, 0.68, 0.72, (i, j) => (j % 2 ? '#3a2c44' : '#c9b56e'));
-    p.sueltos(260, ['#e6d27a', '#d98ab8', '#8accde', '#f4ead2'], 0.13, (x, z) => Math.hypot(x, z) < R - 0.2);
+  (p, R) => {   // Belcebú: pista de baile de verbena, con la fiesta por los suelos (las luces van en belcebu.js)
+    const { g } = p, borde = R + 1.5, L = 1.5, C = ['#7c3f72', '#3f5f8e', '#4f7a58', '#6a4c94', '#8a6a48'];
+    for (let i = -9; i < 9; i++) for (let j = -9; j < 9; j++) { const x = i * L, z = j * L, d = Math.hypot(x + L / 2, z + L / 2); if (d < 9.7) p.losa(x + 0.04, z + 0.04, L - 0.08, L - 0.08, C[(((i * 2 + j * 3) % 5) + 5) % 5], 0.07); }
+    // Alrededor, la plaza: adoquín claro con cenefa.
+    for (const c of [p.g, p.h]) { c.save(); c.beginPath(); c.arc(0, 0, borde + 1, 0, TAU); c.arc(0, 0, 9.05, 0, TAU, true); c.clip(); c.fillStyle = c === g ? '#4a3654' : '#303030'; c.fillRect(-borde - 1, -borde - 1, 2 * borde + 2, 2 * borde + 2); c.restore(); }
+    anillos(p, 9.1, 9.75, 0.62, 0.8, (i, j) => (j % 2 ? '#d8b860' : '#3a2848')); anillos(p, 9.8, borde, 0.62, 0.95, () => p.pick(['#8a6c94', '#7c6088', '#94769c']));
+    // Emblema: una estrella con cuernos y tridente.
+    p.piedra((c, m) => c.arc(0, 0, 2.75 - m, 0, TAU), '#d8b860'); p.piedra((c, m) => c.arc(0, 0, 2.6 - m, 0, TAU), '#4a2458');
+    { const Q = Math.SQRT1_2, en = (u, v) => [(u - v) * Q, (-u - v) * Q], poli = (pts, c) => p.piedra((d) => { for (const [u, v] of pts) d.lineTo(...en(u, v)); d.closePath(); }, c);
+      const pts = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU + TAU / 4, q = i % 2 ? 0.85 : 1.85; pts.push([Math.cos(a) * q, Math.sin(a) * q - 0.15]); } poli(pts, '#e0689c');
+      for (const s of [-1, 1]) { poli([[s * 0.5, 0.75], [s * 1.25, 1.15], [s * 1.4, 1.95], [s * 0.95, 1.5], [s * 0.4, 1.2]], '#e8d2a0'); poli([[s * 0.2, 0.05], [s * 0.7, 0.3], [s * 0.6, -0.12]], '#3a1c46'); }
+      poli([[-0.5, -0.45], [0, -0.68], [0.5, -0.45], [0.25, -0.85], [-0.25, -0.85]], '#3a1c46'); }
+    repartir(p, 14, 3.2, R - 0.6, (x, z) => { const c = p.pick(['90,24,70', '50,30,80', '150,110,50']); p.mancha(x, z, 0.6 + p.rand() * 0.7, c, 0.6); p.mancha(x + 0.5, z + 0.35, 0.28, c, 0.6); });   // bebida derramada
+    p.sueltos(620, ['#ffe08a', '#ff8ac8', '#8adcff', '#fff4e0', '#a8f090'], 0.13);
+    const linea = (pts, w, s) => { g.strokeStyle = s; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); for (const q of pts) g.lineTo(...q); g.stroke(); };
+    repartir(p, 24, 3, borde - 0.6, (x, z, a) => { const c = p.pick(['#ffd860', '#ff80c0', '#80d8ff', '#a0ee88']), pts = []; for (let i = 0; i < 26; i++) { const u = i * 0.07; pts.push([x + Math.cos(a) * u + Math.sin(i * 0.9) * 0.14, z + Math.sin(a) * u + Math.cos(i * 0.9) * 0.14]); } linea(pts.map(([u, v]) => [u + 0.03, v + 0.04]), 0.07, 'rgba(20,8,30,0.45)'); linea(pts, 0.06, c); });   // serpentinas
+    repartir(p, 22, 3.4, borde - 0.5, (x, z, a) => {   // vasos, gorros y matasuegras
+      const k = p.rand();
+      if (k < 0.45) { p.piedra((c, m) => c.arc(x, z, 0.17 - m * 0.6, 0, TAU), p.pick(['#f4e8f0', '#ff9ac8', '#9adcff'])); g.fillStyle = 'rgba(70,20,60,0.7)'; g.beginPath(); g.arc(x, z, 0.1, 0, TAU); g.fill(); }
+      else if (k < 0.75) { const [u, v] = [Math.cos(a), Math.sin(a)]; p.piedra((c) => { c.moveTo(x + u * 0.5, z + v * 0.5); c.lineTo(x - v * 0.24, z + u * 0.24); c.lineTo(x + v * 0.24, z - u * 0.24); c.closePath(); }, p.pick(['#ffd24a', '#6ac8f0', '#b080f0'])); }
+      else p.losa(x, z, 0.34, 0.26, '#d8b080', 0.03);
+    });
   },
   (p, R) => {   // Tragauvas: la tapa de una barrica gigante, con mosto derramado
     const { g } = p;
@@ -194,7 +212,7 @@ const DIBUJOS = [
 
 // Pinta el círculo de radio R del jefe número `n` (el mismo orden que BOSS_LOOKS en scene.js).
 export function pintarJefe(p, R, n, fondo) {
-  const fuera = { 1: orla, 3: orlaNieve }[n] ?? (() => 0);
+  const fuera = { 1: orla, 3: orlaNieve, 4: orlaFeria }[n] ?? (() => 0);
   for (const c of [p.g, p.h]) { c.save(); c.beginPath(); for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; c.lineTo(...POLAR(a, R + 0.05 + fuera(a))); } c.closePath(); c.clip(); }
   p.fondo(-R - 2, -R - 2, 2 * R + 4, 2 * R + 4, fondo);
   DIBUJOS[n](p, R);

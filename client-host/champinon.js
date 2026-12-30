@@ -46,8 +46,8 @@ function setaRota(t, x, z, h, r, color) {
 function colgante(o, x, y, z, largo, color = MUSGO) { o.forma(new THREE.ConeGeometry(0.13, largo, 5), LISO, color, [x, y - largo / 2, z], [Math.PI, x * 3, 0], [1.5, 1, 0.5]); }
 
 // Burbuja del foso: crece, revienta y vuelve a empezar.
-function burbuja(t, x, z, r) {
-  const m = new Taller(materialLuz()).bola(r, 0, 0, 0, LISO, '#b4ec50').bola(r * 0.3, -r * 0.35, r * 0.75, r * 0.35, LISO, '#f4ffc8').malla(), fase = t.rand() * 9, ritmo = 0.25 + t.rand() * 0.2;
+export function burbuja(t, x, z, r, color = '#b4ec50', brillo = '#f4ffc8') {
+  const m = new Taller(materialLuz()).bola(r, 0, 0, 0, LISO, color).bola(r * 0.3, -r * 0.35, r * 0.75, r * 0.35, LISO, brillo).malla(), fase = t.rand() * 9, ritmo = 0.25 + t.rand() * 0.2;
   m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; m.position.set(x, 0, z);
   m.onBeforeRender = () => { const u = (t.time.value * ritmo + fase) % 1, k = u < 0.88 ? 0.15 + u * 0.95 : Math.max(0.02, (1 - u) * 3); m.scale.set(k, k * 0.75, k); m.updateMatrixWorld(); };
   t.add(m);
