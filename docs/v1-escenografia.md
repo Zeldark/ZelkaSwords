@@ -27,4 +27,6 @@ Para mirar: `npm start` y abrir `http://localhost:3000/salas.html?sala=20` (flec
 ## Estado
 
 - [x] El Pueblo en Fiestas (salas 20 a 22)
-- [ ] Mazmorras (0 a 2) · Bosque (5 a 7) · Cementerio (10 a 12) · Nieve (15 a 17) · Castillo (25 a 27)
+- [x] Mazmorras (0 a 2) · Bosque (5 a 7) · Cementerio (10 a 12) · Nieve (15 a 17) · Castillo (25 a 27)
+- [x] Suelos de las salas de jefe (`jefes.js`) y la Hoguera (`hoguera.js`)
+- [ ] Limpieza sin prisa: el montaje genérico de `buildRoom` y `THEMES` en `scene.js` ya no los usa ninguna zona

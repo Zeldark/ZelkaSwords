@@ -49,8 +49,8 @@ function montar({ P, add, light, flame, rand, halfW: W, halfD: D, guirnalda }) {
   add(puesto(0).malla(W - 1.5, -D - 0.1, 0));
   P('restaurant/crate_cheese.gltf', W - 2.1, -D + 0.25, { y: 0.8, scale: 0.7 });
   P('restaurant/crate_ham.gltf', W - 0.9, -D + 0.25, { y: 0.8, scale: 0.7 });
-  P('dungeon/chest_gold.gltf', W - 0.7, 0.2, { rot: -90 });
-  P('dungeon/barrel_small_stack.gltf', W - 0.5, 1.6, { rot: -90 });
+  P('dungeon/chest_gold.gltf', -W + 0.7, 2.8, { rot: 90 });
+  P('dungeon/barrel_small_stack.gltf', -W + 0.6, 0.1, { rot: 90 });
   light(W - 1.5, 1.7, -D + 0.9, '#ffb25c', 7);
   light(-W + 1, 1.5, -D + 1.2, '#ffa24a', 6);
   // Farolillos entre dos postes, del puesto a la tienda.

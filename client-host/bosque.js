@@ -273,6 +273,12 @@ function montar(t) {
   for (let z = zN + 0.3; z < zS; z += 0.85) {
     add(piedra(rio(W, z) + (rand() < 0.5 ? -0.85 : 0.85), 0.05, z + rand() * 0.4, 0.13 + rand() * 0.15, rand() * 6));
   }
+  // En las puntas del bosque el arroyo sale y se mete entre rocas y matas, para que no se vea cortado.
+  for (const z of [tema === 'glade' && zS, tema === 'camp_ruins' && zN]) {
+    if (z === false) continue;
+    for (const [dx, dz, r] of [[-0.7, 0, 0.6], [0.05, 0.1, 0.75], [0.8, -0.05, 0.55], [-0.3, -0.5, 0.35], [0.5, 0.55, 0.4]]) add(piedra(rio(W, z) + dx, 0.1, z + dz, r, rand() * 6));
+    for (const dx of [-1.4, 1.35]) P('forest/Bush_2_C_Color1.gltf', rio(W, z) + dx, z + 0.2, { scale: 1.1, rot: rand() * 360 });
+  }
   // Bosque denso en tres filas, al otro lado del arroyo.
   for (const [fila, x] of [[0, -W - 6.4], [1, -W - 8.4], [2, -W - 10.4]]) {
     for (let z = zN + 0.8 + fila * 0.5; z < zS; z += 1.9) {

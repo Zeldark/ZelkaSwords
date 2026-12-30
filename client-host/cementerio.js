@@ -202,16 +202,17 @@ function angel(t, x, z) {
   o.caja(x, 0, z, 1.2, 0.3, 1.2, REMATE);
   o.caja(x, 0.3, z, 0.85, 0.75, 0.85, MURO);
   o.caja(x, 1.05, z, 1.05, 0.15, 1.05, REMATE);
-  for (const s of [-1, 1]) {   // alas: cuatro plumas largas a cada lado, por las dos caras
-    for (let i = 0; i < 4; i++) {
-      const a = [x - 0.12, 2.15 - i * 0.08, z + s * 0.1], b = [x - 0.25 - i * 0.02, 3.15 - i * 0.42, z + s * (0.75 + i * 0.13)],
-        c = [x - 0.2, 1.95 - i * 0.22, z + s * 0.2];
+  // Alas abiertas: tres filas de plumas en escalera, por las dos caras.
+  const ala = [[0.08, 2.15], [0.42, 2.72], [0.78, 2.78], [0.98, 2.4], [0.86, 2.2], [0.84, 1.9], [0.68, 1.85], [0.62, 1.55], [0.46, 1.6], [0.36, 1.35], [0.1, 1.6]];
+  for (const s of [-1, 1]) {
+    for (let i = 1; i < ala.length - 1; i++) {
+      const [a, b, c] = [ala[0], ala[i], ala[i + 1]].map(([d, y]) => [x - 0.16 - d * 0.18, y, z + s * d]);
       o.cara(a, b, c, c, MARMOL); o.cara(b, a, c, c, MARMOL);
     }
   }
   t.add(o.malla(0, 0));
-  t.add(torneado([[0, 1.2], [0.42, 1.2], [0.3, 1.6], [0.2, 2.05], [0.25, 2.2], [0.1, 2.3], [0, 2.32]], MARMOL, x, z));
-  t.add(torneado(bola(0.19, 2.47), MARMOL, x + 0.03, z));
+  t.add(torneado([[0, 1.2], [0.4, 1.2], [0.36, 1.3], [0.24, 1.7], [0.17, 1.9], [0.24, 2.12], [0.2, 2.24], [0.07, 2.32], [0, 2.34]], MARMOL, x, z));
+  t.add(torneado(bola(0.15, 2.46), MARMOL, x + 0.03, z));
   t.add(torneado([[0.17, 2.74], [0.22, 2.77], [0.17, 2.8]], PUERTA, x, z));   // aureola encendida
 }
 

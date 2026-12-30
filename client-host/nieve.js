@@ -333,7 +333,7 @@ const PIEZAS = {
       mover();
       m.onBeforeRender = () => { mover(); m.updateMatrixWorld(); };
       m.rotation.y = lado > 0 ? 0 : Math.PI;
-      m.castShadow = true; m.frustumCulled = false; m.userData.noMerge = true;
+      m.castShadow = false; m.frustumCulled = false; m.userData.noMerge = true;
       add(m);
     }
     light(-W - 4, 1.7, 1.5, '#ffaa48', 8);
