@@ -24,11 +24,37 @@ const estrella = (p, x, z, r, color, puntas = 5, dentro = 0.42) => p.piedra((c, 
   c.closePath();
 }, color);
 
+// El emblema del Portero: una calavera entre dos llaves, en mosaico gastado. Se lee del derecho desde la cámara.
+function emblemaPortero(p) {
+  const Q = Math.SQRT1_2, en = (u, v) => [(u - v) * Q, (-u - v) * Q];   // u: derecha de la pantalla; v: arriba
+  const poli = (pts, color) => p.piedra((c) => { for (const [u, v] of pts) c.lineTo(...en(u, v)); c.closePath(); }, color);
+  const ovalo = (u, v, a, b, color) => p.piedra((c, m) => c.ellipse(...en(u, v), Math.max(0.02, a - m), Math.max(0.02, b - m), -TAU / 8, 0, TAU), color);
+  p.piedra((c, m) => c.arc(0, 0, 3.95 - m, 0, TAU), '#3d2e34');
+  for (let j = 0; j < 36; j++) p.arco(0, 0, 3.45, 3.9, (j / 36) * TAU + 0.012, ((j + 1) / 36) * TAU - 0.012, j % 3 ? '#6b575c' : '#96796a');
+  for (let j = 0; j < 12; j++) { const [x, z] = POLAR(((j + 0.5) / 12) * TAU, 3.05); p.piedra((c, m) => c.arc(x, z, 0.13 - m * 0.5, 0, TAU), '#a0826c'); }
+  const LLAVE = '#8f7350';
+  for (const s of [-1, 1]) {   // llaves cruzadas por detrás
+    const d = [s * 0.62, 0.78], n = [-d[1] * 0.12, d[0] * 0.12], a = (k, q = 1) => [d[0] * k + n[0] * q, d[1] * k + n[1] * q];
+    poli([a(-2.6), a(2.1), a(2.1, -1), a(-2.6, -1)], LLAVE);
+    for (const k of [-2.5, -2.05]) poli([a(k, s), a(k + 0.26, s), a(k + 0.26, s * 5), a(k, s * 5)], LLAVE);
+    const [u, v] = a(2.45, 0); ovalo(u, v, 0.46, 0.46, LLAVE); ovalo(u, v, 0.22, 0.22, '#3d2e34');
+  }
+  const H = '#b09c88', N = '#2c1f26';
+  ovalo(0, 0.55, 1.28, 1.35, H); poli([[-0.78, -0.4], [0.78, -0.4], [0.66, -1.65], [-0.66, -1.65]], H);
+  for (const s of [-1, 1]) { ovalo(s * 0.52, 0.38, 0.36, 0.46, N); ovalo(s * 0.95, -0.3, 0.3, 0.32, H); }
+  poli([[0, 0], [0.2, -0.46], [-0.2, -0.46]], N);
+  for (let i = -2; i <= 2; i++) poli([[i * 0.24 - 0.025, -0.95], [i * 0.24 + 0.025, -0.95], [i * 0.24 + 0.025, -1.6], [i * 0.24 - 0.025, -1.6]], N);
+}
 const DIBUJOS = [
   (p, R) => {   // Huesitos: basalto agrietado con brasas por debajo
     anillos(p, 0.6, R, 0.82, 1.25, (i) => (i % 5 === 4 ? p.pick(['#8c6f62', '#96786a']) : p.pick(['#665057', '#5b474e', '#705a5e', '#614c50'])));
-    p.piedra((c, m) => c.arc(0, 0, 0.57 - m, 0, TAU), '#8c6f62');
-    repartir(p, 15, R * 0.55, R * 0.95, (x, z, a) => grieta(p, x, z, a, 1.4 + p.rand() * 1.4, '#ffb648', 'rgba(255,120,30,0.28)'));
+    // Quemaduras de otras peleas, y el centro más oscuro que el borde.
+    repartir(p, 13, 4.4, R - 1.2, (x, z) => { p.mancha(x, z, 0.7 + p.rand() * 0.9, '14,8,10', 0.6); p.mancha(x + 0.5, z + 0.3, 0.5, '14,8,10', 0.5); });
+    p.mancha(0, 0, R * 0.8, '12,6,12', 0.42);
+    emblemaPortero(p);
+    // Las grietas con brasas, solo cerca del borde.
+    for (let i = 0; i < 24; i++) { const a = ((i + p.rand() * 0.7) / 24) * TAU, [x, z] = POLAR(a, R - 0.15); grieta(p, x, z, a + Math.PI + (p.rand() - 0.5), 0.9 + p.rand() * 1.5, '#ffb648', 'rgba(255,120,30,0.3)'); }
+    for (let i = 0; i < 40; i++) p.mancha(...POLAR((i / 40) * TAU, R - 0.3), 1.3, '255,170,90', 0.07);
   },
   (p, R) => {   // Rey Champiñón: hierba húmeda, losas con musgo y corros de setas
     repartir(p, 170, 0, R, (x, z) => p.mancha(x, z, 0.7 + p.rand() * 1.1, p.pick(['112,146,62', '70,98,44', '140,168,80', '92,82,52']), 0.4));

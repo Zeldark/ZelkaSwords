@@ -66,4 +66,12 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - **Pueblo** (30-12-2026): piezas en `aldea.js` (vecinos, faroles, bancos, macetas, tendederos, carteles, carros, mesas de género,
   escenario, mesas largas, restos de fiesta), colocadas en `adornos.js`. Va de plaza a mercado y a plaza de celebración. En `pueblo.js`,
   puestos de varios tamaños y cerrados (`ponPuesto`) y `fuera`, que alarga la calle al este y al sur. Lo del centro de la plaza es bajito
-  porque encima se pelea. Pendiente del visto bueno de Miguel.
+  porque encima se pelea. Con el visto bueno de Miguel.
+
+### Salas de jefe, una a una
+
+- Cada sala puede tener medidas propias en `ROOM_SIZES` (shared/config.js); `antes` y `despues` alargan los pasillos para que quepa.
+  El encuadre y la claridad van en `VISTAS` (scene.js). Una prueba comprueba que ninguna sala pisa a la siguiente.
+- La barra de vida del jefe tapa el 10 % de arriba de la pantalla: lo importante de la fachada tiene que quedar por debajo.
+- **1, el Portero** (30-12-2026): `portero.js`. Un 20 % más de diámetro, puerta-fortaleza con calavera, borde doble y roto, emblema en el
+  suelo, armas y huesos en la orilla, fuegos en grupo y ceniza (`forja` en ambient.js). Pendiente del visto bueno de Miguel.

@@ -13,6 +13,8 @@ const LOOKS = {
   snow:      { color: '#ffffff', size: 0.16, opacity: 0.85, additive: false, fall: 1.1,  sway: 0.4,  blink: false },
   // Salas de jefe: ascuas que suben.
   embers:    { color: '#ff8a3a', size: 0.17, opacity: 0.9,  additive: true,  fall: -0.7, sway: 0.5,  blink: true },
+  // El Portero: ascuas y ceniza gris, mezcladas.
+  forja:     { color: '#ffffff', size: 0.17, opacity: 0.85, additive: false, fall: -0.5, sway: 0.6, blink: false, tints: [[1, 0.5, 0.14], [0.42, 0.37, 0.38], [1, 0.72, 0.25], [0.56, 0.5, 0.5], [0.3, 0.26, 0.28]] },
   // Cada jefe con su ambiente: esporas del bosque, chispas de magia, confeti y oro del jefazo.
   spores:    { color: '#c8ff60', size: 0.2,  opacity: 0.85, additive: true,  fall: -0.25, sway: 0.7, blink: true },
   arcane:    { color: '#c890ff', size: 0.18, opacity: 0.9,  additive: true,  fall: -0.5, sway: 0.6,  blink: true },
@@ -90,7 +92,8 @@ export function updateAmbient(dt, time, name, cx, cz) {
     pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z;
     // Las luciérnagas se encienden y apagan; el resto, brillo fijo.
     const b = look.blink ? Math.max(0, Math.sin(time * 2 + s * 7)) ** 2 : 1;
-    col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = b;
+    const c = look.tints?.[i % look.tints.length];
+    for (let j = 0; j < 3; j++) col[i * 3 + j] = c ? c[j] : b;
   }
   points.geometry.attributes.position.needsUpdate = true;
   points.geometry.attributes.color.needsUpdate = true;

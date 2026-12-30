@@ -1,7 +1,7 @@
 // Modo prueba: atajos para que una sola persona pueda probarlo todo (salas, jefes, revivir, mejoras).
 // Se activa con la casilla "Modo prueba" del lobby; las teclas del PC mandan MSG.TEST.
 import { ROOMS, ROOM_EVENTS, actStart } from '../shared/content.js';
-import { CLASSES, CAMERA_YAW_DEG, COMBAT, ENEMIES, PLAYER } from '../shared/config.js';
+import { CLASSES, CAMERA_YAW_DEG, COMBAT, ENEMIES, PLAYER, roomCenterZ } from '../shared/config.js';
 import { CHARGED, STATS } from '../shared/skills.js';
 import { inZone } from './abilities.js';
 import { hitsBreakable } from './loot.js';
@@ -125,7 +125,7 @@ function campInput(game, p, m) {
   for (const item of ['phoenix', 'sharpen', 'maxhp', 'heal']) if (game.random() < 0.02) game.buy(p.token, item);
   m.campWait -= 1 / 30;
   if (m.campWait > 0) return IDLE;
-  return { ...IDLE, ...worldToStick(0 - p.x, game.roomZ - 20 - p.z) };
+  return { ...IDLE, ...worldToStick(0 - p.x, roomCenterZ(game.room + 1) - p.z) };
 }
 
 // "Cerebro" de un bot compañero. Intenta jugar como una persona:
@@ -211,7 +211,7 @@ function decide(game, p, m) {
 
   if (!foe) {
     // Reja abierta: cruzar a la sala siguiente. Si no, recoger monedas cercanas.
-    if (game.doorOpen) return walkTo(game, p, 0, game.roomZ - 20);
+    if (game.doorOpen) return walkTo(game, p, 0, roomCenterZ(game.room + 1));
     const coin = nearest(p, (game.pickups ?? []).filter((it) => it.kind === 'coin'));
     if (coin && coin.d < 8) return walkTo(game, p, coin.o.x, coin.o.z);
     return IDLE;

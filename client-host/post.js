@@ -44,7 +44,7 @@ const FINAL = `
     float lit = 0.0;
     for (int i = 0; i < 3; i++) {
       vec2 d = g - rooms[i].xy, q = abs(d) - rooms[i].zw;
-      float dist = roomInfo[i].y > 0.5 ? length(d) - rooms[i].z - 3.0 : length(max(q, 0.0));
+      float dist = roomInfo[i].y > 0.5 ? length(d) - rooms[i].z - rooms[i].w : length(max(q, 0.0));
       lit = max(lit, roomInfo[i].x * (1.0 - smoothstep(1.8, 6.5, dist)));
     }
     float l = dot(c, vec3(0.299, 0.587, 0.114));

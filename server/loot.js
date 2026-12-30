@@ -1,8 +1,8 @@
 // Botín: objetos en el suelo (monedas, pociones, potenciadores), cajas/barriles que se rompen
 // y la racha de golpes. Ajustes en LOOT y CHAIN (shared/config.js).
 import { explodeKeg } from './traps.js';
-import { LOOT, CHAIN, ARENA, DOOR_HALF_WIDTH, PLAYER, COMBAT, roomCenterZ } from '../shared/config.js';
-import { inRoomShape } from '../shared/content.js';
+import { LOOT, CHAIN, DOOR_HALF_WIDTH, PLAYER, COMBAT, roomCenterZ } from '../shared/config.js';
+import { inRoomShape, roomDims } from '../shared/content.js';
 
 // Elige un objeto según una tabla { tipo: peso }.
 export function pickWeighted(table, random) {
@@ -35,7 +35,7 @@ export function dropFromEnemy(game, e) {
 // Cajas y barriles repartidos por la sala, lejos del centro, de la reja y de la entrada.
 export function spawnBreakables(game) {
   game.breakables = [];
-  const hw = ARENA.width / 2 - 1.5, hd = ARENA.depth / 2 - 1.5, cz = roomCenterZ(game.room);
+  const A = roomDims(game.room), hw = A.width / 2 - 1.5, hd = A.depth / 2 - 1.5, cz = roomCenterZ(game.room);
   for (let tries = 0; game.breakables.length < LOOT.breakables.perRoom && tries < 60; tries++) {
     const x = (game.random() * 2 - 1) * hw, z = (game.random() * 2 - 1) * hd;
     if (Math.abs(x) < 4 && Math.abs(z) < 3) continue;                       // centro: zona de pelea

@@ -1,11 +1,11 @@
 // Trampas de las salas: barriles explosivos y pinchos del suelo. Ajustes en TRAPS (shared/config.js).
-import { TRAPS, ARENA, DOOR_HALF_WIDTH, ENEMIES, PLAYER, roomCenterZ } from '../shared/config.js';
-import { inRoomShape } from '../shared/content.js';
+import { TRAPS, DOOR_HALF_WIDTH, ENEMIES, PLAYER, roomCenterZ } from '../shared/config.js';
+import { inRoomShape, roomDims } from '../shared/content.js';
 
 // Coloca los barriles (como cajas que se rompen) y los pinchos de la sala.
 export function spawnTraps(game) {
   game.traps = [];
-  const hw = ARENA.width / 2 - 2, hd = ARENA.depth / 2 - 2, cz = roomCenterZ(game.room);
+  const A = roomDims(game.room), hw = A.width / 2 - 2, hd = A.depth / 2 - 2, cz = roomCenterZ(game.room);
   const free = (x, z, gap) => Math.abs(x) >= 2.5 || Math.abs(z - cz) >= 2   // no en el centro exacto
     ? !game.breakables.some((b) => Math.hypot(b.x - x, b.z - z) < gap) && !game.traps.some((t) => Math.hypot(t.x - x, t.z - z) < gap)
     : false;

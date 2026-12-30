@@ -146,18 +146,39 @@ test('el jefe surge en el centro y aparta a quien esté encima', async () => {
 });
 
 test('la sala del jefe es redonda: no se sale del círculo y se cruza a la Hoguera', async () => {
-  const { BOSS_ARENA, PLAYER } = await import('../shared/config.js');
+  const { PLAYER } = await import('../shared/config.js');
+  const { roomDims } = await import('../shared/content.js');
   const { g, p } = game();
   const k = ROOMS.findIndex((r) => r.kind === 'boss');
   g.resetRun(k);
   g.phaseTimer = 999;
   // Hacia la esquina de abajo a la derecha: se queda en el borde del círculo.
   for (let i = 0; i < 30 * 5; i++) { g.applyInput('t0', { mx: 1, my: -1 }); g.tick(1 / 30); }
-  assert.ok(Math.hypot(p.x, p.z - g.roomZ) <= BOSS_ARENA.width / 2 - PLAYER.radius + 1e-6);
+  assert.ok(Math.hypot(p.x, p.z - g.roomZ) <= roomDims(k).width / 2 - PLAYER.radius + 1e-6);
   // Con la reja abierta se sale por el norte.
   g.doorOpen = true; g.phase = 'cleared';
   g.breakables = [];   // que ninguna caja estorbe el camino recto
   p.x = 0; p.z = g.roomZ;
   for (let i = 0; i < 30 * 10 && g.room === k; i++) { g.applyInput('t0', { mx: Math.SQRT1_2, my: Math.SQRT1_2 }); g.tick(1 / 30); }
   assert.equal(g.room, k + 1);
+});
+
+test('todas las salas caben: ninguna pisa a la siguiente y queda pasillo entre las dos', async () => {
+  const { roomCenterZ } = await import('../shared/config.js');
+  const { roomDims } = await import('../shared/content.js');
+  for (let k = 0; k + 1 < ROOMS.length; k++) {
+    const pasillo = roomCenterZ(k) - roomDims(k).depth / 2 - (roomCenterZ(k + 1) + roomDims(k + 1).depth / 2);
+    assert.ok(pasillo >= 2.9, `sala ${k}: pasillo de ${pasillo}`);
+  }
+});
+
+test('en la sala grande del Portero las flechas llegan hasta el borde', async () => {
+  const { roomDims } = await import('../shared/content.js');
+  const { g, p } = game();
+  g.resetRun(3);
+  g.phaseTimer = 999; g.breakables = [];
+  const borde = roomDims(3).depth / 2;
+  g.shots = [{ id: 1, owner: p, kind: 'arrow', x: 0, z: g.roomZ - borde + 1, vx: 0, vz: 0, ttl: 1, hit: new Set(), damage: 0 }];
+  g.updateShots(1 / 30);
+  assert.equal(g.shots.length, 1);
 });

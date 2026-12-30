@@ -7,6 +7,7 @@ import { canvasTexture, LIENZO } from './lienzo.js';
 import { TAU } from './suelos.js';
 import { Guirnalda, puesto } from './pueblo.js';
 import { materialCielo } from './castillo.js';
+import { Halos } from './halos.js';
 
 export const FOSO = 2.1;   // ancho del foso
 const CELDA = 256, COLS = 4, FILAS = 3;
@@ -106,12 +107,12 @@ export class Taller {
 }
 
 // Punto del círculo a `gr` grados (0 = este, -90 = norte) y radio r, con el giro para mirar al centro.
-const punto = (gr, r) => { const a = (gr * Math.PI) / 180; return [Math.cos(a) * r, Math.sin(a) * r, 270 - gr]; };
+export const punto = (gr, r) => { const a = (gr * Math.PI) / 180; return [Math.cos(a) * r, Math.sin(a) * r, 270 - gr]; };
 const FONDO = -135;   // noroeste: justo enfrente de la cámara
 
 // ---------- Piezas que se repiten ----------
 // Pedestal con cuenco y fuego (y su luz) del color del jefe.
-function brasero(t, gr, r, h, piedra, metal = '#4a4650') {
+export function brasero(t, gr, r, h, piedra, metal = '#4a4650') {
   const [x, z, rot] = punto(gr, r), { o } = t;
   o.marco(x, z, rot).caja(1.1, 0.25, 1.1, 0, 0, 0, LISO, piedra).cil(0.42, 0.34, h, 0, 0.25, 0, SILLAR, piedra, 8).caja(0.95, 0.18, 0.95, 0, h + 0.2, 0, LISO, piedra)
     .torno([[0.2, 0], [0.5, 0.14], [0.62, 0.4], [0.54, 0.4], [0, 0.24]], 0, h + 0.38, 0, METAL, metal);
@@ -155,7 +156,7 @@ export function pino(o, x, z, h, nieve = '#dcebf5') { o.cil(0.14, 0.1, h * 0.25,
 
 // ---------- Los siete jefes ----------
 // piedra: color del borde y los puentes. orilla: rocas de fuera. grande: lo del fondo. lados: a izquierda y derecha.
-const JEFES = [
+export const JEFES = [
   { // Huesitos, el portero: su puerta con calavera, costillas de gigante y el llavero.
     piedra: '#8c7a80', orilla: '#54454c', dado: [4, 1],
     foso(t, x, z) { t.o.marco().roca(0.3 + t.rand() * 0.35, x, 0, z, '#33262a', 0.6, t.rand() * 6); },
@@ -356,15 +357,20 @@ export async function montarArena(t, n) {
   const puertas = hasNext ? [1, -1] : [1];   // 1 = sur (entrada), -1 = norte (salida)
   const enPuerta = (x, z, m) => Math.abs(x) < m && puertas.includes(Math.sign(z));
   // Borde de la arena: piedras a ras por delante y algo más altas al fondo, con una gema de luz de vez en cuando.
-  for (let i = 0; i < 48; i++) {
-    const gr = (i + 0.5) * 7.5, [x, z, r] = punto(gr, R + 0.22), alto = x + z < -4 ? 0.34 : 0.2;
+  const g = J.grueso ?? 0, nBorde = Math.round(48 * (R / 9)), nOrilla = Math.round(62 * (R / 9));   // `grueso`: borde doble y roto
+  for (let i = 0; i < nBorde; i++) {
+    const gr = (i + 0.5) * (360 / nBorde), [x, z, r] = punto(gr, R + 0.22), alto = x + z < -4 ? 0.34 : 0.2;
     if (enPuerta(x, z, 2.5)) continue;
     o.marco(x, z, r).caja(1.16, alto + 0.3, 0.46, 0, -0.3, 0, LISO, J.piedra);
     if (i % 4 === 1) l.marco(x, z, r).cristal(0.13, 0.22, 0, alto + 0.03, 0, t.L.rune);
+    if (g) {   // segunda hilada, a trozos: unas piedras hundidas, otras levantadas y alguna que falta
+      const [u, v, q] = punto(gr + 360 / nBorde / 2, R + 0.72), k = rand();
+      if (k > 0.14) o.marco(u, v, q).caja(0.95 + rand() * 0.35, 0.5 + rand() * 0.25, 0.6, 0, -0.4 + k * 0.25, 0, LISO, k > 0.6 ? J.piedra : J.orilla, [(rand() - 0.5) * 0.35, (rand() - 0.5) * 0.3, (rand() - 0.5) * 0.25]);
+    }
   }
   // Orilla de fuera: rocas irregulares que cierran el foso.
-  for (let i = 0; i < 62; i++) {
-    const [x, z] = punto((i + rand() * 0.5) * (360 / 62), R + FOSO + 0.42 + rand() * 0.25);
+  for (let i = 0; i < nOrilla; i++) {
+    const [x, z] = punto((i + rand() * 0.5) * (360 / nOrilla), R + FOSO + 0.42 + rand() * 0.25);
     if (enPuerta(x, z, 2.7)) continue;
     o.marco().roca(0.5 + rand() * 0.25, x, 0, z, J.orilla, x + z < -4 ? 0.85 : 0.5, rand() * 6);
   }
@@ -394,15 +400,16 @@ export async function montarArena(t, n) {
     if (!enPuerta(x, z, 3.1)) J.foso(t, x, z, i);
   }
   // La construcción del fondo, de cara a la cámara, y lo de los lados.
-  const [gx, gz, gr] = punto(FONDO, R + FOSO + 2.1), k = 0.74, c = Math.cos((gr * Math.PI) / 180), s = Math.sin((gr * Math.PI) / 180);
+  const [gx, gz, gr] = punto(FONDO, R + FOSO + (J.lejos ?? 2.1)), k = J.escala ?? 0.74, c = Math.cos((gr * Math.PI) / 180), s = Math.sin((gr * Math.PI) / 180);
   t.sitio = (x, z) => [gx + k * (x * c + z * s), gz + k * (z * c - x * s)];
   for (const q of [o, l, h]) q.marco(gx, gz, gr, k);   // a esta escala cabe entera en pantalla
+  t.halos = new Halos(); t.con = { ...t, h: t.halos };   // `con`: para piezas de las zonas, que usan t.h como charcos de luz
   J.grande(t);
   J.lados(t);
   // Fuegos: dos junto a la obra grande, dos a los lados y dos en la puerta (seis luces en total).
-  for (const [g, alto] of [[-162, 1.5], [-111, 1.5], [-69, 1.3], [-25, 1.1], [172, 0.7], [18, 0.5]]) brasero(t, g, R + FOSO + 1.5, alto, J.piedra);
+  for (const [g, alto] of J.fuegos ?? [[-162, 1.5], [-111, 1.5], [-69, 1.3], [-25, 1.1], [172, 0.7], [18, 0.5]]) brasero(t, g, R + FOSO + 1.5, alto, J.piedra);
   // Piedras sueltas por delante, bajas, para que el terreno no quede vacío.
-  for (let i = 0; i < 22; i++) { const [x, z] = punto(-20 + rand() * 200, 14 + rand() * 6); if (Math.abs(x) > 3.2 && z < 11) o.marco().roca(0.16 + rand() * 0.3, x, 0, z, J.orilla, 0.6, rand() * 6); }
+  for (let i = 0; i < 22; i++) { const [x, z] = punto(-20 + rand() * 200, R + 5 + rand() * 6); if (Math.abs(x) > 3.2 && z < R + 2) o.marco().roca(0.16 + rand() * 0.3, x, 0, z, J.orilla, 0.6, rand() * 6); }
   if (J.cuerdas) {
     const g = new Guirnalda(), postes = [[-186, 4], [-160, 5.4], [-110, 5.4], [-64, 4.2], [-42, 4.2], [-8, 3.6]].map(([a, y]) => { const [x, z] = punto(a, 15.6); o.marco().cil(0.1, 0.07, y, x, 0, z, LISO, J.cuerdas, 7); return [x, y, z]; });
     postes.slice(1).forEach((p, i) => g.cuerda(postes[i], p, 0.9));
@@ -410,6 +417,7 @@ export async function montarArena(t, n) {
   }
   for (const q of [o, l, h]) await q.cocer(t.turno);
   add(o.malla());
+  if (t.halos.pos.length) add(t.halos.malla());
   for (const q of [l, h]) if (q.pos.length) { const m = q.malla(); m.castShadow = m.receiveShadow = false; m.userData.noMerge = true; if (q === h) m.renderOrder = 5; add(m); }
 }
 

@@ -15,7 +15,8 @@ import { CEMENTERIO } from './cementerio.js';
 import { CASTILLO } from './castillo.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CAMERA_YAW_DEG, ROOM_SPACING, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
+import './portero.js';
+import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
 import { createPost } from './post.js';
@@ -361,8 +362,8 @@ function setFocus(current, doorOpen) {
     const now = (litRooms.get(k) ?? 0) + (want - (litRooms.get(k) ?? 0)) * 0.06;
     litRooms.set(k, now);
     const exists = k >= 0 && k < ROOMS.length;
-    const { width, depth } = exists ? roomDims(k) : { width: 0, depth: 0 };
-    U.rooms.value[i].set(0, roomCenterZ(k), width / 2, depth / 2);
+    const { width, depth, round } = exists ? roomDims(k) : { width: 0, depth: 0 };
+    U.rooms.value[i].set(0, roomCenterZ(k), width / 2, round ? vistaDe(k).luz ?? 3 : depth / 2);   // redonda: el último es el margen
     U.roomInfo.value[i].set(exists ? now : 0, ROOMS[k]?.kind === 'boss' ? 1 : 0);
   }
   for (const k of litRooms.keys()) if (Math.abs(k - current) > 1) litRooms.delete(k);
@@ -374,6 +375,12 @@ function setFocus(current, doorOpen) {
 // Tono por defecto: sombras algo azuladas y luces algo cálidas. Cada zona puede traer el suyo (`grade`);
 // `clouds`: cuánto se notan las sombras que pasan por el suelo.
 const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
+
+// Largo del pasillo entre la sala k y la siguiente.
+const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
+// Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
 // Material teñido compartido por color (se crea una vez por color y material original).
@@ -593,11 +600,11 @@ async function buildRoom(room, k) {
   }
   // Pasillo hacia la sala siguiente (al norte), con el suelo de la sala siguiente.
   if (hasNext && biomeOf(k + 1).zona) {
-    const gapN = ROOM_SPACING - halfD - roomDims(k + 1).depth / 2, X = DOOR_HALF_WIDTH;
+    const gapN = pasilloNorte(k), X = DOOR_HALF_WIDTH;
     room.group.add(suelo({ x0: -X, z0: -halfD - gapN, x1: X, z1: -halfD }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); }));
   } else if (hasNext) {
     const nextFloor = biomeOf(k + 1).floor;
-    const gapN = ROOM_SPACING - halfD - roomDims(k + 1).depth / 2;   // largo del pasillo al norte
+    const gapN = pasilloNorte(k);   // largo del pasillo al norte
     for (let z = -halfD - tile / 2; z > -halfD - gapN; z -= tile) {
       for (let x = -DOOR_HALF_WIDTH + tile / 2; x < DOOR_HALF_WIDTH; x += tile) P(nextFloor, x, z);
     }
@@ -689,7 +696,7 @@ async function buildRoom(room, k) {
     for (let n = 0; n < 16; n++) {
       const east = n % 2 === 0;
       const x = east ? halfW + 1.2 + rand() * 5 : -halfW + rand() * width;
-      const gapS = ROOM_SPACING - halfD - roomDims(Math.max(0, k - 1)).depth / 2;
+      const gapS = pasilloNorte(Math.max(0, k - 1));
       const z = east ? -halfD + rand() * depth : halfD + 1.2 + rand() * (gapS - 1.5);
       if (!east && k > 0 && Math.abs(x) < DOOR_HALF_WIDTH + 1) continue;   // pasillo de la sala anterior
       P(out[Math.floor(rand() * out.length)], x, z, { scale: (B.outsideScale ?? 1) * (1 + rand() * 0.8), rot: rand() * 360 });
@@ -726,7 +733,7 @@ async function ponSuelo(room, caja, rand, dibuja) {
 async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme, B }) {
   const add = (o) => room.group.add(o);
   // La calle de fuera llega hasta la sala siguiente, salvo si es la del jefe (allí empieza su foso).
-  const gapN = hasNext ? ROOM_SPACING - halfD - roomDims(k + 1).depth / 2 : 0;
+  const gapN = hasNext ? pasilloNorte(k) : 0;
   const norte = hasNext && ROOMS[k + 1].kind !== 'boss' && ROOMS[k].kind !== 'camp';   // la Hoguera es más estrecha: solo el pasillo
   const X = DOOR_HALF_WIDTH, oeste = -halfW - 5.5;
   await ponSuelo(room, { x0: oeste, z0: -halfD - (norte ? gapN : 0), x1: halfW, z1: halfD }, rand, (p) => {
@@ -774,8 +781,8 @@ async function buildZona(room, k, { P, jobs, rand, halfW, halfD, hasNext, theme,
 // Ojo: nada rojo en el suelo de dentro (el rojo avisa de las zonas de peligro).
 const BOSS_LOOKS = [
   { // 1. Huesitos, el portero de la mazmorra: lava clásica.
-    moat: '#ff4a0c', glow: '#ffb030', disc: '#4a3436', flame: ['#ff6a18', '#ffe070'], rune: '#ffcc55',
-    light: { bg: '#140608', sky: '#ffc8b8', sun: '#ffbfac', sunI: 1.08, hemiI: 0.6, ambient: 'embers' },
+    moat: '#ff4a0c', glow: '#ffb030', disc: '#33242a', flame: ['#ff6a18', '#ffe070'], rune: '#ffcc55',
+    light: { bg: '#140608', sky: '#ffc8b8', sun: '#ffbfac', sunI: 1.05, hemiI: 0.42, ambient: 'forja' },
   },
   { // 2. Rey Champiñón: ciénaga tóxica verde en el corazón del bosque.
     moat: '#46b81e', glow: '#c8ff50', disc: '#3a4a2a', flame: ['#7cff3a', '#e8ffa0'], rune: '#d8ff70',
@@ -820,7 +827,7 @@ async function buildBossRoom(room, k) {
   await ponSuelo(room, { x0: -R - 0.1, z0: -R - 0.1, x1: R + 0.1, z1: R + 0.1 }, rand, (p) => pintarJefe(p, R, n, L.disc));
   // Camino hasta la sala siguiente, y la reja al norte entre dos pilares.
   if (hasNext) {
-    const gapN = ROOM_SPACING - R - roomDims(k + 1).depth / 2, X = DOOR_HALF_WIDTH;
+    const gapN = pasilloNorte(k), X = DOOR_HALF_WIDTH;
     await ponSuelo(room, { x0: -X, z0: -R - gapN, x1: X, z1: -R - FOSO - 0.3, y: 0.02 }, rand, (p) => { biomeOf(k + 1).zona.calle(p, -X, p.z0, 2 * X, gapN); p.grano(); });
     const B = biomeOf(k);
     for (const x of [-1, 1]) jobs.push(place(room, B.gate, x, -R - 0.3).then((o) => o && room.gate.push(o)));

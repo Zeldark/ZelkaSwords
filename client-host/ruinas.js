@@ -27,13 +27,13 @@ export function losaLevantada(t, x, z, rot, s = 1, color = PIEDRAS[0]) {
   for (const [a, b, q] of [[0.05, 0.5, 0.09], [0.02, -0.55, 0.07], [0.75, -0.3, 0.06]]) o.roca(q, a, 0.03, b, PIEDRAS[1], 0.7, q * 40);
 }
 // Columna partida: queda el pie y los tambores han rodado por el suelo (`cae`: hacia dónde, en grados; null = no hay).
-export function columnaRota(t, x, z, h = 1.4, cae = null, r = 0.3) {
+export function columnaRota(t, x, z, h = 1.4, cae = null, r = 0.3, [P, Q, C] = [PIEDRAS[0], PIEDRAS[2], REMATE]) {
   const { o } = pon(t, x, z, t.rand() * 90);
-  o.caja(r * 2.7, 0.18, r * 2.7, 0, 0, 0, LISO, REMATE).cil(r * 1.2, r * 1.05, 0.14, 0, 0.18, 0, LISO, REMATE, 12).cil(r, r * 0.94, h - 0.32, 0, 0.32, 0, SILLAR, PIEDRAS[0], 12);
-  for (const [a, b, q] of [[-0.4, 0.1, 0.55], [0.35, 0.3, 0.42], [0.1, -0.45, 0.48], [0, 0, 0.62]]) o.roca(r * q, a * r, h - 0.02, b * r, PIEDRAS[Math.round(q * 10) % 4], 0.9, q * 20);
+  o.caja(r * 2.7, 0.18, r * 2.7, 0, 0, 0, LISO, C).cil(r * 1.2, r * 1.05, 0.14, 0, 0.18, 0, LISO, C, 12).cil(r, r * 0.94, h - 0.32, 0, 0.32, 0, SILLAR, P, 12);
+  for (const [a, b, q] of [[-0.4, 0.1, 0.55], [0.35, 0.3, 0.42], [0.1, -0.45, 0.48], [0, 0, 0.62]]) o.roca(r * q, a * r, h - 0.02, b * r, q > 0.5 ? P : Q, 0.9, q * 20);
   if (cae === null) return;
   pon(t, x, z, cae);
-  for (const [d, l, g] of [[r * 3.2, 0.55, 0.15], [r * 5.6, 0.42, -0.4]]) o.forma(new THREE.CylinderGeometry(r * 0.94, r * 0.94, l, 12), SILLAR, PIEDRAS[2], [d, r * 0.9, g * 0.7], [Math.PI / 2, 0, g]);
+  for (const [d, l, g] of [[r * 3.2, 0.55, 0.15], [r * 5.6, 0.42, -0.4]]) o.forma(new THREE.CylinderGeometry(r * 0.94, r * 0.94, l, 12), SILLAR, Q, [d, r * 0.9, g * 0.7], [Math.PI / 2, 0, g]);
 }
 // Pilar con su capitel, para dar altura detrás de los muros. Roto por arriba si `h` es baja.
 export function pilar(t, x, z, h = 2.7, entero = true) {
@@ -60,12 +60,12 @@ export function catenaria(t, a, b, cae = 0.6) {
 }
 
 // ---------- La Entrada: guardia ----------
-function espada(o, x, y, z, rot, s = 1, color = '#c4ccd8') {
+export function espada(o, x, y, z, rot, s = 1, color = '#c4ccd8') {
   const g = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(s, s, s)), M = o.M.clone();
   o.M.multiply(g); o.caja(0.1, 0.85, 0.03, 0, 0.12, 0, METAL, color).forma(new THREE.ConeGeometry(0.05, 0.14, 4), METAL, color, [0, 1.04, 0], [0, Math.PI / 4, 0], [1, 1, 0.4]).caja(0.36, 0.06, 0.07, 0, 0.08, 0, METAL, '#c89a40').cil(0.03, 0.03, 0.22, 0, -0.14, 0, TABLA, '#5a3a2c', 6).bola(0.05, 0, -0.16, 0, METAL, '#c89a40');
   o.M.copy(M);
 }
-function escudo(o, x, y, z, rot, r = 0.36, color = '#4a6a9c', franja = '#d8c890') {
+export function escudo(o, x, y, z, rot, r = 0.36, color = '#4a6a9c', franja = '#d8c890') {
   const f = new THREE.Shape(); f.moveTo(-r, r); f.lineTo(r, r); f.quadraticCurveTo(r * 1.02, -r * 0.5, 0, -r * 1.25); f.quadraticCurveTo(-r * 1.02, -r * 0.5, -r, r);
   const M = o.M.clone(); o.M.multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(...rot)), new THREE.Vector3(1, 1, 1)));
   const liso = (g) => { const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.3, 0.3); return g; };

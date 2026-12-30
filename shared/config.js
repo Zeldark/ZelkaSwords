@@ -34,7 +34,11 @@ export const ROOM_SPACING = ARENA.depth + ROOM_GAP;
 // en la sala nueva. Si ha cruzado menos gente, o en la Hoguera (están comprando), se espera `fewS`.
 export const STRAGGLER = { mostS: 20, fewS: 60 };
 export const DOOR_HALF_WIDTH = 2;                // la reja va de x = -2 a x = 2
-export const roomCenterZ = (k) => -k * ROOM_SPACING;
+// Salas con medidas propias, por número de sala. `antes` y `despues`: pasillo de más al sur y al norte, para que quepan.
+export const ROOM_SIZES = {
+  3: { width: 21.6, depth: 21.6, round: true, antes: 2.2, despues: 3 },   // La Puerta del Portero: un 20 % más de diámetro
+};
+export const roomCenterZ = (k) => Object.entries(ROOM_SIZES).reduce((z, [n, s]) => z - (k >= n ? s.antes : 0) - (k > n ? s.despues : 0), -k * ROOM_SPACING);
 // La Hoguera es un claro pequeño en medio del camino (mismo centro, pasillos más largos).
 export const CAMP_ARENA = { width: 12, depth: 8 };
 // Las salas de jefe son redondas (rodeadas de un foso de lava): círculo de este diámetro.

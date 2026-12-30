@@ -6,7 +6,7 @@ import {
   spawnBreakables, hitsBreakable, breakInArc, dropFromEnemy, updateLoot, buffDamage, buffSpeed, hasShield, addChain,
 } from './loot.js';
 import {
-  MAX_PLAYERS, MAX_PLAYERS_LIMIT, ARENA, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
+  MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S,
   ROOM_GAP, DOOR_HALF_WIDTH, STRAGGLER, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
 import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
@@ -312,7 +312,7 @@ export class Game {
   // Punto al azar por la sala para que salga un enemigo: lejos de los jugadores (no os sale encima)
   // y sin caer encima de una caja. Si no encuentra uno bueno, el menos malo.
   randomSpawnPoint() {
-    const hw = ARENA.width / 2 - 1.2, hd = ARENA.depth / 2 - 1.2;
+    const A = roomDims(this.room), hw = A.width / 2 - 1.2, hd = A.depth / 2 - 1.2;
     const players = this.alivePlayers();
     let best = null;
     for (let i = 0; i < 14; i++) {
@@ -1603,13 +1603,14 @@ export class Game {
   // Disparos de los jugadores: la flecha da al primero que toca (y atraviesa `pierce` más);
   // la bola de fuego explota al chocar (o al llegar al final) y daña en un radio.
   updateShots(dt) {
+    const A = roomDims(this.room);
     for (const b of this.shots) {
       b.x += b.vx * dt;
       b.z += b.vz * dt;
       b.ttl -= dt;
       const cls = CLASSES[b.owner.cls];
       // Los muros paran el disparo (la bola de fuego explota contra ellos).
-      if (Math.abs(b.x) > ARENA.width / 2 || Math.abs(b.z - this.roomZ) > ARENA.depth / 2) {
+      if (Math.abs(b.x) > A.width / 2 || Math.abs(b.z - this.roomZ) > A.depth / 2) {
         if (b.kind === 'arrow') { b.ttl = 0; continue; }
         b.ttl = Math.min(b.ttl, 0.0001);
       }

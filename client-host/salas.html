@@ -5,7 +5,7 @@
 <script type="importmap">{"imports":{"three":"/vendor/three/build/three.module.js","three/addons/":"/vendor/three/examples/jsm/"}}</script></head>
 <body><canvas id="c"></canvas><div id="n"></div>
 <script type="module">
-import { createScene, ensureRooms, updateTorches, ambientOf } from './scene.js';
+import { createScene, ensureRooms, updateTorches, ambientOf, vistaDe } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { ROOMS } from '/shared/content.js';
 import { roomCenterZ } from '/shared/config.js';
@@ -13,7 +13,7 @@ let k = Number(new URLSearchParams(location.search).get('sala')) || 0, abierta =
 const w = createScene(document.getElementById('c'));
 initAmbient(w.scene);
 const paso = (t, dt) => {
-  ensureRooms(w.scene, k, abierta); w.follow(0, roomCenterZ(k), dt); updateTorches(t);
+  ensureRooms(w.scene, k, abierta); const v = vistaDe(k); w.follow(-v.sube, roomCenterZ(k) - v.sube, dt, v.zoom); updateTorches(t);
   updateAmbient(Math.min(dt, 0.1), t, ambientOf(k), 0, roomCenterZ(k));
 };
 const nombre = () => { document.getElementById('n').textContent = `${k} · ${ROOMS[k].name}`; };

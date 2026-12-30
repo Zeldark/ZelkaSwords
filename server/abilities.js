@@ -7,7 +7,7 @@
 //    (esquivar te salva; bloquear mirando al enemigo reduce el daño como siempre).
 // 3. Al acabar el cast se hace lo que no es una zona: moverse, invocar, teletransportarse…
 import { ABILITIES, roomDims, inRoomShape } from '../shared/content.js';
-import { ENEMIES, ARENA, PLAYER } from '../shared/config.js';
+import { ENEMIES, PLAYER } from '../shared/config.js';
 
 const DEG = Math.PI / 180;
 
@@ -60,7 +60,7 @@ export function startAbility(game, e, target) {
     case 'bells': {
       // Las campanadas caen cerca de los jugadores, una detrás de otra.
       const players = game.alivePlayers();
-      const hw = ARENA.width / 2 - 1, hd = ARENA.depth / 2 - 1;
+      const A = roomDims(game.room), hw = A.width / 2 - 1, hd = A.depth / 2 - 1;
       for (let i = 0; i < a.count; i++) {
         const p = players[i % Math.max(1, players.length)];
         let x = (p?.x ?? 0) + (game.random() - 0.5) * 6, z = (p?.z ?? game.roomZ) + (game.random() - 0.5) * 6;
@@ -179,7 +179,7 @@ export function finishAbility(game, e) {
       break;
     case 'blink': {
       // Aparece lejos del jugador más cercano, dentro de la sala.
-      const hw = ARENA.width / 2 - 1.5, hd = ARENA.depth / 2 - 1.5;
+      const A = roomDims(game.room), hw = A.width / 2 - 1.5, hd = A.depth / 2 - 1.5;
       const players = game.alivePlayers();
       let best = null;
       for (let i = 0; i < 12; i++) {

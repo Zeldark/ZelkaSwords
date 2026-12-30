@@ -5,7 +5,7 @@ import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
-import { createScene, fxSamples, updateTorches, ensureRooms, ambientOf, flareRunes } from './scene.js';
+import { createScene, fxSamples, updateTorches, ensureRooms, ambientOf, flareRunes, vistaDe } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
 import { updateLoot } from './loot.js';
 import { updateTeam } from './team.js';
@@ -673,7 +673,11 @@ renderer.setAnimationLoop((time) => {
     // Presentación del jefe: la cámara se acerca a él unos segundos.
     if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
     // En la Hoguera (más pequeña) la cámara se acerca un poco: más recogido.
-    else follow(0, fz, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.35 : 1);
+    // Las salas de jefe grandes tienen su encuadre (vistaDe), hasta que el grupo sale por la reja.
+    else {
+      const fuera = latest.doorOpen && c && c.z < roomCenterZ(latest.room) - 5, v = vistaDe(fuera ? -1 : latest.room);
+      follow(-v.sube, fz - v.sube, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.35 : v.zoom);
+    }
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }
   updateBombs(dt);
