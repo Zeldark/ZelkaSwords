@@ -34,7 +34,7 @@ jobs:
           PATH="$PWD/bin:$PATH" xvfb-run -a node scripts/safari/tele.mjs ${{ matrix.jefes }}
       - run: |
           sudo apt-get install -y imagemagick > /dev/null
-          printf '#!/bin/sh\nshift 6; convert "$1" -resize 1100x1100 -quality 60 "$3"\n' | sudo tee /usr/local/bin/sips > /dev/null; sudo chmod +x /usr/local/bin/sips
+          printf '#!/bin/sh\nshift 8; convert "$1" -resize 1100x1100 -quality 60 "$3"\n' | sudo tee /usr/local/bin/sips > /dev/null; sudo chmod +x /usr/local/bin/sips
           sed -i 's/base64 -i/base64/' scripts/safari/capturas-al-log.sh; scripts/safari/capturas-al-log.sh
         if: always()
   tele:
