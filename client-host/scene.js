@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { suelo, materialSuelo } from './suelos.js';
+import { MAZMORRA, materialMazmorra } from './mazmorra.js';
 import { materialPueblo, materialFiesta, Guirnalda, PUEBLO } from './pueblo.js';
 import { discard, share } from './limpiar.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -177,16 +178,13 @@ const rooms = new Map(); // índice -> { group, gate: [objetos de la reja] }
 // La zona de cada sala la dice ROOMS[k].biome (shared/content.js).
 const BIOMES = {
   dungeon: {
-    floor: 'dungeon/floor_tile_large.gltf', wall: () => 'dungeon/wall.gltf', gate: 'dungeon/wall_gated.gltf',
-    corner: 'dungeon/pillar.gltf', near: 'dungeon/column.gltf', lights: 'torch',
+    zona: MAZMORRA,   // suelo pintado y decorado propios (mazmorra.js); lo monta buildZona
+    floor: 'dungeon/floor_tile_large.gltf', gate: 'dungeon/wall_gated.gltf',
+    corner: 'dungeon/pillar.gltf', cornerScale: 1, lights: 'torch',
     bg: '#141018', sky: '#aeb4ec', ground: '#33243a', hemiI: 1.15, sun: '#ffe2b8', sunI: 1.45,
     terrain: '#4a4048',   // roca de la montaña donde está excavada la mazmorra
-    outside: ['dungeon/rubble_half.gltf', 'forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'forest/Rock_2_C_Color1.gltf'],
-    outsideScale: 0.6,
-    floorAlt: ['dungeon/floor_tile_large_rocks.gltf'],
-    // Cosas pequeñas por el suelo (no estorban: el servidor no las conoce).
-    clutter: ['dungeon/coin_stack_small.gltf', 'dungeon/coin.gltf', 'halloween/bone_A.gltf', 'halloween/bone_C.gltf',
-      'dungeon/candle_melted.gltf', 'dungeon/bottle_A_brown.gltf', 'halloween/skull.gltf'],
+    // Fuera, al este: piedras y huesos bajos, para no tapar a nadie.
+    outside: ['forest/Rock_1_A_Color1.gltf', 'forest/Rock_3_E_Color1.gltf', 'halloween/bone_A.gltf', 'halloween/skull.gltf'],
     ambient: 'dust',
   },
   // Cementerio en el bosque, de noche: valla, tierra, árboles fuera y farolillos.
@@ -443,6 +441,7 @@ export const fxSamples = () => [new THREE.Mesh(FLAME_GEO, flameMatFor(['#ff6a18'
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialSuelo(noiseTexture(), noiseTexture())),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialPueblo()),
   new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), fiestaMat()),
+  new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), materialMazmorra()),
   // Lo que cada zona se invente (agua, banderas…): `muestras` en su objeto.
   ...[...new Set(Object.values(BIOMES).map((b) => b.zona))].flatMap((z) => z?.muestras?.(fxTime) ?? [])];
 let fiesta = null;
@@ -970,24 +969,6 @@ function mergeStatic(room) {
 
 // Decoración de cada tipo de sala, pegada a los muros del fondo y del oeste.
 const THEMES = {
-  // --- Zona 1: mazmorra ---
-  entrance(P, halfW, halfD) {
-    P('dungeon/barrel_large.gltf', -halfW + 0.6, -halfD + 1.2);
-    P('dungeon/barrel_small_stack.gltf', -halfW + 0.6, -halfD + 2.6);
-    P('dungeon/crates_stacked.gltf', -halfW + 2.4, -halfD + 0.6);
-    P('dungeon/keg.gltf', halfW - 1, -halfD + 0.8);
-    P('dungeon/box_stacked.gltf', halfW - 2.6, -halfD + 0.7);
-  },
-  crypt(P, halfW, halfD) {
-    P('halloween/grave_A.gltf', -halfW + 0.5, halfD - 3, { rot: 90 });
-    P('halloween/grave_B.gltf', -halfW + 0.5, halfD - 5.5, { rot: 90 });
-    P('halloween/coffin_decorated.gltf', -halfW + 0.7, -halfD + 2.5, { rot: 90 });
-    P('halloween/skull_candle.gltf', -halfW + 0.6, halfD - 4.2);
-    P('halloween/bone_A.gltf', -halfW + 1.6, halfD - 2.2, { rot: 40 });
-    P('halloween/ribcage.gltf', -halfW + 1.2, halfD - 6.8, { rot: 70 });
-    P('halloween/candle_triple.gltf', halfW - 2, -halfD + 0.6);
-    P('halloween/shrine_candles.gltf', halfW - 4.5, -halfD + 0.7);
-  },
   boss(P, halfW, halfD) {
     P('dungeon/pillar_decorated.gltf', -halfW + 1.2, -halfD + 1.2);
     P('dungeon/pillar_decorated.gltf', halfW - 1.2, -halfD + 1.2);
@@ -1071,19 +1052,6 @@ const THEMES = {
     P('holiday/carpet_round_large.gltf', -halfW + 2.2, 0, { y: 0.02 });
     P('holiday/snowman_A.gltf', -halfW + 0.8, halfD - 5, { rot: 60 });
     P('holiday/wreath.gltf', -6, wallZ + 0.3, { y: 1.0 });
-  },
-
-  // --- Mazmorra (sala nueva) ---
-  storage(P, halfW, halfD) {
-    const stuff = ['dungeon/barrel_large.gltf', 'dungeon/keg.gltf', 'dungeon/crates_stacked.gltf', 'dungeon/barrel_small_stack.gltf',
-      'dungeon/box_stacked.gltf', 'medieval/crate_A_big.gltf'];
-    let n = 0;
-    for (let x = -halfW + 0.8; x < halfW - 0.5; x += 1.5) {
-      if (Math.abs(x) < DOOR_HALF_WIDTH + 0.8) continue;
-      P(stuff[n++ % stuff.length], x, -halfD + 0.7, { rot: n * 33 });
-    }
-    for (let z = -halfD + 2.2; z < halfD - 1; z += 1.8) P(stuff[n++ % stuff.length], -halfW + 0.7, z, { rot: n * 51 });
-    P('dungeon/bottle_A_brown.gltf', -halfW + 1.6, 1, { rot: 20 });
   },
 
   // --- Bosque de las setas ---
