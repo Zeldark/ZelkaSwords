@@ -207,7 +207,8 @@ export const READ_PIXELS = [['/main.js', '  draw(timer.getElapsed());', `  draw(
   if (window.__leer) { const listo = window.__leer; window.__leer = null; const gl = renderer.getContext(), W = gl.drawingBufferWidth, H = gl.drawingBufferHeight, p = new Uint8Array(W * H * 4);
     const t0 = performance.now(); gl.readPixels(0, 0, W, H, gl.RGBA, gl.UNSIGNED_BYTE, p); const ms = performance.now() - t0, err = gl.getError();
     let t = ''; for (let i = 0; i < p.length; i += 30000) t += String.fromCharCode.apply(null, p.subarray(i, i + 30000));
-    listo({ W, H, ms, err, px: btoa(t) }); }`]];
+    listo({ W, H, ms, err, px: btoa(t) }); }
+  window.__memoria = () => ({ ...renderer.info.memory, programas: renderer.info.programs.length });`]];
 
 // Guarda en <name>.png lo que el juego acaba de dibujar y devuelve cuántos colores distintos hay.
 export async function readScene(w, name) {

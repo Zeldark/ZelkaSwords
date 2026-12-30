@@ -2,6 +2,7 @@
 // Necesita Appium en marcha (npx appium) con el driver xcuitest y un simulador arrancado (UDID).
 // Lo lanza .github/workflows/safari.yml.
 import { startGame, startSpyProxy, webdriver, observer, check, info, finish, sleep } from './comun.mjs';
+import { ROOMS } from '../../shared/content.js';
 import { getLanIp } from '../../server/network.js';
 
 const PROXY = 4000;
@@ -129,6 +130,15 @@ try {
   await sleep(1200);
   await w.shot('iphone-8-mejoras');
   await w.js(() => document.getElementById('skills-close').click());
+
+  // El jefe final se transforma: nadie se puede mover y el móvil lo avisa.
+  obs.send('test', { cmd: 'room', room: ROOMS.length - 1 });
+  await until(() => obs.snap?.enemies.some((e) => e.boss && e.state !== 'spawn'), 45000);
+  check('El jefe final cambia de forma', await until(async () => { if (obs.snap?.trance) return true; obs.send('test', { cmd: 'hurtboss' }); await sleep(300); }, 20000));
+  check('El móvil avisa: «¡No puedes moverte!»', await until(() => visible('trance-overlay'), 3000));
+  await w.shot('iphone-10-trance');
+  check('El aviso se quita al acabar', await until(async () => !(await visible('trance-overlay')), 10000));
+  obs.send('test', { cmd: 'room', room: 4 });
 
   // Salir de Safari y volver: se reconecta solo.
   await w.raw('POST', '/execute/sync', { script: 'mobile: backgroundApp', args: [{ seconds: 12 }] });

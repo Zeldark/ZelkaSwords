@@ -7,17 +7,18 @@ on:
       prueba:
         description: Qué probar
         type: choice
-        options: [todo, tele, audio, iphone]
+        options: [todo, tele, decorado, audio, iphone]
 permissions:
   contents: read
 jobs:
   tele:
-    if: contains(fromJSON('["todo", "tele"]'), inputs.prueba)
+    if: contains(fromJSON('["todo", "tele", "decorado"]'), inputs.prueba)
     runs-on: macos-15
     strategy:
       fail-fast: false
       matrix:
-        jefes: ['', '1 2 3 4', '5 6 7']   # vacío: lobby, intro, combate y pausa
+        # vacío: lobby, intro, combate y pausa. «decorado» prueba solo las zonas, el final y la memoria.
+        jefes: ${{ fromJSON(inputs.prueba == 'decorado' && '["zonas", "final", "memoria"]' || '["", "1 2 3 4", "5 6 7", "zonas", "final", "memoria"]') }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4

@@ -1,12 +1,14 @@
 // Prueba de la pantalla de la tele en el Safari de verdad de un Mac (safaridriver).
 // Uso (en un Mac): sudo safaridriver --enable && npm ci && node scripts/safari/tele.mjs
-// Con argumentos solo prueba esos jefes (p. ej. `tele.mjs 1 2 3`); sin ellos, lobby, intro, combate y pausa.
+// Con argumentos solo prueba eso: jefes (`tele.mjs 1 2 3`), `zonas` (una sala de cada zona y dos campamentos),
+// `final` (los tres actos del último jefe) o `memoria` (que no crezca al cambiar de sala). Sin ellos, lobby, intro, combate y pausa.
 // Deja capturas y resultados en safari-out/. Lo lanza .github/workflows/safari.yml.
 import { spawn } from 'node:child_process';
+import { ROOMS } from '../../shared/content.js';
 import { startGame, startSpyProxy, webdriver, fakePlayer, observer, check, info, finish, sleep, READ_PIXELS, readScene, imageControl } from './comun.mjs';
 
-const acts = process.argv.slice(2).map(Number);
-const name = acts.length ? `tele-jefes-${acts.join('')}` : 'tele';
+const args = process.argv.slice(2), acts = args.map(Number).filter(Boolean);
+const name = ['tele', ...args].join('-');
 const ESC = '\uE00C', DRIVER = 4444, PROXY = 4000;
 const game = await startGame();
 const proxy = await startSpyProxy(PROXY);
@@ -62,7 +64,7 @@ try {
   info('Audio en el lobby', await spy());
   await w.click('#start-btn');
   check('El botón A JUGAR empieza la partida', await until(() => obs.lobby?.state === 'playing', 4000));
-  if (!acts.length) {
+  if (!args.length) {
     // Intro: las cuatro tarjetas van al ritmo de la voz.
     await sleep(4000);
     await w.shot('tele-2-intro');
@@ -79,7 +81,7 @@ try {
   await sleep(2000);
   await w.key('g');
   for (let i = 0; i < 4; i++) await w.key('b');   // 2 mandos falsos + 4 bots = 6, como en la fiesta
-  if (!acts.length) {
+  if (!args.length) {
     await sleep(3000);
     await w.shot('tele-3-combate');
     await drawn('combate');
@@ -98,7 +100,47 @@ try {
     await drawn(`jefe-${act}`);
     info(`Fluidez con el jefe ${act}`, await fps(4));
   }
-  if (!acts.length) {
+  const sala = (k) => obs.send('test', { cmd: 'room', room: k });
+  if (args.includes('zonas')) {
+    for (const k of [1, 6, 12, 16, 21, 26, 4, 29]) {
+      sala(k);
+      await sleep(8000);
+      await w.shot(`tele-7-sala-${k}`);
+      await drawn(`sala-${k}`);
+      info(`Fluidez en la sala ${k} (${ROOMS[k].name})`, await fps(3));
+    }
+  }
+  if (args.includes('final')) {
+    const jefe = () => obs.snap?.enemies.find((e) => e.boss);
+    sala(ROOMS.length - 1);
+    check('Sale el jefe final', await until(jefe, 45000));
+    await sleep(7000);
+    await drawn('final-acto-1');
+    for (const form of [1, 2]) {
+      // K le quita vida hasta que cambia de forma: todos quietos y la plaza se transforma.
+      check(`El jefe final pasa a la forma ${form + 1}`, await until(async () => { if (obs.snap?.trance) return true; await w.key('k'); }, 20000));
+      await sleep(3500);
+      await w.shot(`tele-8-trance-${form + 1}`);
+      await drawn(`final-trance-${form + 1}`);
+      check('El trance se acaba solo', await until(() => !obs.snap?.trance, 8000));
+      await sleep(4000);
+      check(`Es la forma ${form + 1}`, jefe()?.form === form, jefe()?.name ?? '');
+      await w.shot(`tele-9-acto-${form + 1}`);
+      await drawn(`final-acto-${form + 1}`);
+      info(`Fluidez en el acto ${form + 1}`, await fps(4));
+    }
+  }
+  if (args.includes('memoria')) {
+    // Tres vueltas iguales por salas de todas las zonas: la tercera no debe acabar con más que la segunda.
+    const fin = [];
+    for (let v = 1; v <= 3; v++) {
+      for (const k of [1, 4, 6, 8, 12, 13, 16, 18, 21, 23, 26, 28, 29, 30]) { sala(k); await sleep(4000); }
+      fin.push(await w.js(() => window.__memoria()));
+      info(`Memoria de la gráfica tras la vuelta ${v}`, fin.at(-1));
+    }
+    check('La memoria de la gráfica no crece al cambiar de sala', ['geometries', 'textures'].every((x) => fin[2][x] < fin[1][x] * 1.08), fin);
+  }
+  if (!args.length) {
     await w.key('h');
     await sleep(5000);
     await w.shot('tele-5-hoguera');
@@ -128,6 +170,7 @@ try {
   const blocked = s.media.filter((m, i) => m.at > 0 && m.src !== 'sfx-hit.mp3' && !['ok', 'AbortError'].includes(m.result) && !(m.result === 'pendiente' && i === s.media.length - 1));
   check('Safari no bloquea ninguna voz ni música', !blocked.length, blocked.map((m) => `${m.src}: ${m.result}`));
   check('Sin errores de JavaScript', !s.errors.length, s.errors);
+  check('Compilan todos los sombreadores', s.gl.every((x) => !x.bad.length), s.gl.map((x) => ({ programas: x.programs, mal: x.bad, perdido: x.perdido })));
   check('El 3D sigue vivo (contexto WebGL no perdido)', await w.js(() => !document.getElementById('scene').getContext('webgl2')?.isContextLost()));
   p1.stop(); p2.stop();
   code = 0;
