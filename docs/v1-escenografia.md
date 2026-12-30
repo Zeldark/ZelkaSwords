@@ -15,9 +15,9 @@ En `BIOMES`, `zona: ELOBJETO` la activa. Las paredes, muros y objetos propios se
 ## Lo que hay que respetar
 
 - La sala mide 24 x 16 y se ve desde el sureste. El servidor no conoce el decorado: dentro de la sala solo cosas pegadas al muro norte y al oeste, a menos de 1,2 del muro. Las piezas grandes van fuera, al oeste.
-- Al norte, fuera, hay 4 de hueco hasta la sala siguiente: nada más alto de 2,1. Al sur y al este, nada más alto de 0,2 junto al borde.
+- Al norte, fuera, hay 4 de hueco hasta la sala siguiente: nada más alto de 2,1 (los postes finos y las cuerdas sí pueden). Al sur y al este, nada más alto de 0,2 junto al borde.
 - Suelo sin rojos vivos ni contrastes fuertes en el centro: las zonas rojas de peligro y los muñecos tienen que verse.
-- Como mucho 10 luces por sala (hay 12 para la sala actual y la siguiente).
+- Como mucho 6 luces por sala: hay 12 para la actual y la siguiente, y si faltan se encienden de golpe al entrar.
 - Las texturas propias de una sala van en `userData.texturas` para que se liberen; las de la zona se crean una vez.
 - Los lienzos se crean con `LIENZO` y `canvasTexture` (lienzo.js): si no, en Safari salen vacíos.
 

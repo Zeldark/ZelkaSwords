@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { canvasTexture, LIENZO } from './lienzo.js';
 import { Piezas } from './obra.js';
 import { TAU } from './suelos.js';
+import { ROOM_SPACING } from '/shared/config.js';
 
 // ---------- Imagen con todas las fachadas, tejados y maderas ----------
 const CELDA = 256, COLS = 5, FILAS = 4;
@@ -285,13 +286,16 @@ function montar(t) {
     tavern: [[3.8, 1, 0], [3.6, 0, 1], [6.4, 3, 0], [3.8, 2, 0], [3.4, 1, 1]],
   }[tema];
   let z = D + 1.2;
-  casas.forEach(([w, color, tejado], i) => {
-    const grande = w > 6;
+  // La hilera mide justo lo que hay entre dos salas (20): así no se monta con la de la siguiente.
+  const k = (ROOM_SPACING - casas.length * 0.35) / casas.reduce((n, [w]) => n + w, 0);
+  casas.forEach(([ancho, color, tejado], i) => {
+    const w = ancho * k;
+    const grande = ancho > 6;
     add(casa({ w, color, tejado, alero: i % 2 === 1, planta: grande ? 2.3 : 1.9 + (i % 3) * 0.12, piso: grande ? 2 : 1.6 + ((i * 2) % 3) * 0.22 })
       .malla(-W - 6.1 - (i % 2) * 0.35, z - w / 2, 90));
     z -= w + 0.35;
   });
-  for (const zz of [-5.5, 0.5, 5.5]) light(-W - 3, 1.7, zz, '#ffa24a', 7);
+  for (const zz of [-4.5, 4]) light(-W - 3, 1.7, zz, '#ffa24a', 7);
 
   // Banderines: de poste a poste por el murete, y cruzando la calle hasta las casas.
   const g = t.guirnalda, H = 2.9, xs = [-W - 0.3, -W + 4.7, -puerta - 0.5], xe = [puerta + 0.5, W - 5, W + 0.3];
@@ -325,11 +329,11 @@ const PIEZAS = {
   square(t) {
     const { P, add, halfW: W, halfD: D } = t;
     fuente(-W - 2.55, 0.2, t.agua).forEach(add);
-    ponPuesto(t, -W - 2.6, -5.4, 90, 2);
+    ponPuesto(t, -W - 2.6, -4.6, 90, 2);
     ponPuesto(t, -W - 2.6, 5.6, 90, 1);
     P('halloween/bench_decorated.gltf', -W + 0.45, 3.4, { rot: 90 });
     P('halloween/bench_decorated.gltf', -W + 0.45, -3, { rot: 90 });
-    P('holiday/christmas_tree_decorated.gltf', -W + 1, -D + 1, { scale: 1.5 });
+    P('holiday/christmas_tree_decorated.gltf', -W - 1.7, -D - 1.4, { scale: 1.6 });   // fuera: dentro taparía a los jugadores
     P('dungeon/barrel_large.gltf', W - 0.8, -D + 0.7);
     P('dungeon/barrel_small_stack.gltf', W - 2.1, -D + 0.6);
     if (t.norte) { ponPuesto(t, -7.4, -D - 1.2, 0, 0); ponPuesto(t, 6.2, -D - 1.2, 0, 3); }
