@@ -295,7 +295,7 @@ function montar(t) {
       .malla(-W - 6.1 - (i % 2) * 0.35, z - w / 2, 90));
     z -= w + 0.35;
   });
-  for (const zz of [-4.5, 4]) light(-W - 3, 1.7, zz, '#ffa24a', 7);
+  for (const zz of [-4.5, 4]) light(-W - 3, 1.7, zz, '#ffa24a', tema === 'tavern' && zz < 0 ? 11 : 7);
 
   // Banderines: de poste a poste por el murete, y cruzando la calle hasta las casas.
   const g = t.guirnalda, H = 2.9, xs = [-W - 0.3, -W + 4.7, -puerta - 0.5], xe = [puerta + 0.5, W - 5, W + 0.3];
@@ -317,10 +317,13 @@ function montar(t) {
 
 // Lo propio de cada sala: su pieza grande y su género.
 const GENERO = ['restaurant/crate_tomatoes.gltf', 'restaurant/crate_cheese.gltf', 'restaurant/crate_ham.gltf'];
-function ponPuesto(t, x, z, rot, toldo) {
-  t.add(puesto(toldo).malla(x, z, rot));
+function ponPuesto(t, x, z, rot, toldo, { w = 2.4, cerrado = false } = {}) {
+  const o = puesto(toldo, w);
+  if (cerrado) for (const y of [0.8, 1.06]) o.caja(0, y, 0.72, w - 0.1, 0.24, 0.06, MADERA);   // echado el cierre
+  t.add(o.malla(x, z, rot));
+  if (cerrado) return;
   const a = (rot * Math.PI) / 180;
-  for (const [i, s] of [-0.62, 0.62].entries()) {   // cajas sobre el mostrador
+  for (const [i, s] of (w < 2 ? [0] : [-0.62, 0.62]).entries()) {   // cajas sobre el mostrador
     const lx = s, lz = 0.35;
     t.P(GENERO[(toldo + i) % 3], x + lx * Math.cos(a) + lz * Math.sin(a), z - lx * Math.sin(a) + lz * Math.cos(a), { y: 0.8, scale: 0.72, rot });
   }
@@ -330,22 +333,16 @@ const PIEZAS = {
     const { P, add, halfW: W, halfD: D } = t;
     fuente(-W - 2.55, 0.2, t.agua).forEach(add);
     ponPuesto(t, -W - 2.6, -4.6, 90, 2);
-    ponPuesto(t, -W - 2.6, 5.6, 90, 1);
-    P('halloween/bench_decorated.gltf', -W + 0.45, 3.4, { rot: 90 });
-    P('halloween/bench_decorated.gltf', -W + 0.45, -3, { rot: 90 });
+    ponPuesto(t, -W - 2.9, 5.9, 78, 1, { w: 1.7 });
     P('holiday/christmas_tree_decorated.gltf', -W - 1.7, -D - 1.4, { scale: 1.6 });   // fuera: dentro taparía a los jugadores
-    P('dungeon/barrel_large.gltf', W - 0.8, -D + 0.7);
-    P('dungeon/barrel_small_stack.gltf', W - 2.1, -D + 0.6);
-    if (t.norte) { ponPuesto(t, -7.4, -D - 1.2, 0, 0); ponPuesto(t, 6.2, -D - 1.2, 0, 3); }
+    if (t.norte) { ponPuesto(t, -8.6, -D - 1.2, 0, 0); ponPuesto(t, 4.9, -D - 1.35, 0, 3, { cerrado: true }); ponPuesto(t, 9.6, -D - 1.15, -6, 1, { w: 1.7 }); }
+    ponPuesto(t, W + 3.6, -4.4, 60, 0); ponPuesto(t, W + 4.4, 3.6, 105, 3, { w: 1.8 });
   },
   market(t) {
     const { P, halfW: W, halfD: D } = t;
     [[-5.6, 0], [-1.9, 1], [1.8, 2], [5.5, 3]].forEach(([z, c]) => ponPuesto(t, -W - 2.5, z, 90, c));
     if (t.norte) [[-10, 3], [-6.4, 0], [5.4, 1], [9, 2]].forEach(([x, c]) => ponPuesto(t, x, -D - 1.2, 0, c));
-    P('dungeon/crates_stacked.gltf', -W + 0.8, -D + 0.9);
-    P('dungeon/barrel_small_stack.gltf', -W + 2.3, -D + 0.6);
-    P('dungeon/barrel_large.gltf', W - 0.8, -D + 0.7);
-    P('dungeon/box_stacked.gltf', W - 2.2, -D + 0.7);
+    ponPuesto(t, W + 3, -5.4, 90, 2); ponPuesto(t, W + 3.2, 0.4, 90, 0); ponPuesto(t, W + 3.4, 5.6, 82, 1, { w: 1.8 });
     P('restaurant/crate_tomatoes.gltf', -W + 0.7, 2.2, { rot: 12 });
     P('restaurant/crate_cheese.gltf', -W + 0.7, 3.4, { rot: -8 });
     P('restaurant/crate_ham.gltf', -W + 0.7, -2.6, { rot: 90 });
@@ -353,16 +350,11 @@ const PIEZAS = {
   },
   tavern(t) {
     const { P, halfW: W, halfD: D } = t;
-    for (const [z, r] of [[-3.6, 90], [0.6, 90], [4.4, 90]]) P('dungeon/table_long_tablecloth_decorated_A.gltf', -W - 2.3, z, { rot: r - 90 });
-    for (const [x, z] of [[-1.3, -4], [-1.3, -3], [-1.3, 0.2], [-1.3, 1.1], [-1.3, 4], [-1.3, 5]]) P('dungeon/stool.gltf', -W + x + 0.05, z);
     P('dungeon/keg_decorated.gltf', -W + 0.7, -D + 0.7, { rot: 45 });
     P('dungeon/keg.gltf', -W + 2, -D + 0.6);
     P('dungeon/barrel_small_stack.gltf', -W + 3.3, -D + 0.6);
-    P('dungeon/table_small_decorated_A.gltf', W - 1.8, -D + 0.8);
-    P('dungeon/stool.gltf', W - 2.7, -D + 0.8);
     P('dungeon/barrel_large.gltf', W - 0.7, -D + 0.7);
-    P('dungeon/table_small_decorated_A.gltf', -W + 0.6, 5.6);
-    P('dungeon/stool.gltf', -W + 0.6, 4.7);
+    ponPuesto(t, W + 3.4, 5.2, 80, 0);
   },
 };
 
@@ -431,6 +423,9 @@ const SUELOS = {
     p.hiladas(-W, D - 1, 2 * W, 1, ADOQUIN, { alto: 0.5 });
     p.hiladas(-W, -D + 1, 1, 2 * D - 2, ADOQUIN, { alto: 0.5, largo: 0.5 });
     p.hiladas(W - 1, -D + 1, 1, 2 * D - 2, ADOQUIN, { alto: 0.5, largo: 0.5 });
+    // Cenefa pintada para la fiesta: rombos de colores gastados y una guirnalda en la tarima.
+    for (let i = 0; i < 44; i++) { const n = i < 28, u = n ? (i % 14) : (i - 28) % 8, x = n ? -W + 2.2 + u * 1.5 : (i < 36 ? -1 : 1) * (W - 1.6), z = n ? (i < 14 ? -1 : 1) * (D - 1.6) : -D + 2.7 + u * 1.5; p.g.fillStyle = ['rgba(200,70,62,0.5)', 'rgba(236,178,62,0.5)', 'rgba(70,146,150,0.5)', 'rgba(130,88,160,0.5)'][i % 4]; p.g.fillRect(x - 0.24, z - 0.24, 0.48, 0.48); }
+    for (let i = 0; i < 16; i++) { const a = p.rand() * TAU, x = Math.cos(a) * W * (0.6 + p.rand() * 0.25), z = Math.sin(a) * D * (0.6 + p.rand() * 0.25), g0 = p.rand() * 3; p.g.strokeStyle = p.pick(['#e4574c', '#f2c14e', '#4fa3a5', '#c868a0']); p.g.lineWidth = 0.07; p.g.beginPath(); for (let u = 0; u < 1.4; u += 0.1) p.g.lineTo(x + Math.cos(g0) * u + Math.sin(u * 9) * 0.12, z + Math.sin(g0) * u + Math.cos(u * 9) * 0.12); p.g.stroke(); }
     for (let i = 0; i < 9; i++) {
       const x = (p.rand() * 2 - 1) * (W - 2), z = (p.rand() * 2 - 1) * (D - 2);
       p.mancha(x, z, 0.5 + p.rand() * 0.6, '96,24,52', 0.42);
@@ -456,7 +451,7 @@ function gastar(p, W, D, tema) {
     p.mancha(norte ? t * W : -W + p.rand() * 0.6, norte ? -D + p.rand() * 0.6 : t * D, 0.6 + p.rand() * 0.9, p.pick(['62,78,40', '30,20,30']), 0.34);
   }
   if (tema !== 'tavern') for (const [x, z, r] of [[-7.4, 4.6, 0.9], [7.6, -3.6, 0.75], [4.4, 6.2, 0.6]]) p.charco(x, z, r);
-  p.sueltos(tema === 'square' ? 230 : 110, ['#e4574c', '#f2c14e', '#4fa3a5', '#f4ead2', '#8d5fa8'], 0.12, (x, z) => Math.hypot(x / W, z / D) > 0.45);
+  p.sueltos({ square: 230, market: 110, tavern: 520 }[tema], ['#e4574c', '#f2c14e', '#4fa3a5', '#f4ead2', '#8d5fa8'], 0.12, (x, z) => Math.hypot(x / W, z / D) > 0.45);
 }
 
 // Lo que usa buildZona (scene.js). Otra zona con decorado propio exporta un objeto igual.
@@ -464,4 +459,15 @@ export const PUEBLO = {
   calle,                                      // suelo de fuera de la sala y del pasillo de entrada
   pintar(p, W, D, tema) { SUELOS[tema](p, W, D); gastar(p, W, D, tema); },   // suelo de la sala
   montar,                                     // todo lo que va de pie
+  // Al este (y al sur de la plaza) sigue la calle, que se va perdiendo en el prado.
+  fuera(p) {
+    const w = p.x1 - p.x0, d = p.z1 - p.z0, este = d > w;
+    calle(p, p.x0, p.z0, w, d);
+    for (let i = 0; i < (w * d) / 1.3; i++) {
+      const x = p.x0 + p.rand() * w, z = p.z0 + p.rand() * d, lejos = este ? (x - p.x0) / w : (z - p.z0) / d;
+      if (p.rand() < (lejos - 0.4) * 2) p.mancha(x, z, 0.6 + p.rand() * 1.1, p.pick(['78,104,58', '92,118,66', '64,88,50']), 0.7);
+    }
+    p.sueltos(60, ['#e4574c', '#f2c14e', '#4fa3a5', '#f4ead2'], 0.12, () => true);
+    p.deshilachar(p.x1, p.z0, p.z1, 2);
+  },
 };

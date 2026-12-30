@@ -261,7 +261,7 @@ const BIOMES = {
     bg: '#1c1a34', sky: '#c9c4f0', ground: '#4a3440', hemiI: 1.05, sun: '#ffd2a0', sunI: 1.55,
     terrain: '#5f7a48',
     grade: { shade: [0.86, 0.88, 1.16], light: [1.1, 1.03, 0.9], clouds: 0.08 },
-    // Fuera, al este y al sur.
+    outsideN: 3,   // fuera, al este: algún arbusto; lo demás lo pone adornos.js
     outside: ['dungeon/barrel_small.gltf', 'forest/Bush_1_A_Color1.gltf', 'forest/Grass_1_A_Color1.gltf', 'forest/Grass_2_B_Color1.gltf'],
     floorTint: '#ecdcc0', floorBoost: 1.15,
     ambient: 'fireflies',

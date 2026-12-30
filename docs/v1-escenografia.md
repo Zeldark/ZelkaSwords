@@ -47,19 +47,23 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 
 - **Cementerio** (30-12-2026): tumbas irregulares, suelo con microdetalle, muros caídos (`DERRUMBES` en cementerio.js),
   vegetación seca, objetos funerarios, niebla tenue dentro y una pieza principal por sala (Parca, espantapájaros, entrada del mausoleo).
-  Pendiente del visto bueno de Miguel; después, las demás zonas y al final los jefes.
+  Con el visto bueno de Miguel.
 - **Bosque** (30-12-2026): piezas en `maleza.js` (matas, helechos, troncos, raíces, tocones, árboles, restos del campamento),
   árboles que asoman por el borde (`ARBOLES_OESTE` y `ARBOLES_ESTE` en adornos.js), sombras de copas, hojas, musgo y tierra pintados,
-  y camino de borde irregular. Dentro de la sala solo hay vegetación baja, que se pisa. Pendiente del visto bueno de Miguel.
+  y camino de borde irregular. Dentro de la sala solo hay vegetación baja, que se pisa. Con el visto bueno de Miguel.
 - **Nieve** (30-12-2026): piezas en `escarcha.js` (montones, cosas nevadas, muñecos, puestos, esquís, señales, barreras),
   colocadas en `adornos.js`. En `nieve.js`, el suelo con pisadas, surcos que se cruzan o se pierden, placas de hielo y nieve
   acumulada. `NIEVE.fuera` pinta también el terreno del este y del sur (otras zonas pueden definirlo igual).
 - **Mazmorras** (30-12-2026): piezas en `ruinas.js` (cascotes, columnas, guardianes, armeros, sepulcros, estanterías, vagonetas,
   grúa), colocadas en `adornos.js`. En `mazmorra.js`, paños de muro rotos, mojados y remendados (`PANOS` y `HUECOS`), un tono de
-  piedra por sala (`TONOS`), losas que faltan y remiendos. Dentro de la sala, solo grupos bajos que se pisan. Pendiente del visto bueno de Miguel.
+  piedra por sala (`TONOS`), losas que faltan y remiendos. Dentro de la sala, solo grupos bajos que se pisan. Con el visto bueno de Miguel.
 - **Castillo** (30-12-2026): piezas exclusivas en `palacio.js` (columnas, estatuas, cortinajes, balcones, retratos, mesas servidas,
   horno, chimenea, Gran Reloj, músicos), colocadas en `adornos.js`. Las tres salas van a más: cocinas, banquete y baile. En `castillo.js`,
-  suelos con la esfera del reloj y `fuera(p, tema)` con la galería del este. Pendiente del visto bueno de Miguel.
+  suelos con la esfera del reloj y `fuera(p, tema)` con la galería del este. Con el visto bueno de Miguel.
 - **Sin tirones al cambiar de sala** (30-12-2026): la sala siguiente se monta a trocitos mientras se juega (`turnos.js`), y con la reja abierta
   se adelanta ya la de después. Los talleres de `adornar` y `montarArena` apuntan las piezas (`aplazar`) y las hacen luego (`cocer`).
   Al medir, dibujar a 60 por segundo y sin otro juego abierto: si no, los parones salen inflados.
+- **Pueblo** (30-12-2026): piezas en `aldea.js` (vecinos, faroles, bancos, macetas, tendederos, carteles, carros, mesas de género,
+  escenario, mesas largas, restos de fiesta), colocadas en `adornos.js`. Va de plaza a mercado y a plaza de celebración. En `pueblo.js`,
+  puestos de varios tamaños y cerrados (`ponPuesto`) y `fuera`, que alarga la calle al este y al sur. Lo del centro de la plaza es bajito
+  porque encima se pelea. Pendiente del visto bueno de Miguel.

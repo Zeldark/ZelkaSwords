@@ -12,6 +12,7 @@ import { helecho, hierbaAlta, mata, florecillas, setitas, musgosa, tocon, tronco
 import * as F from './escarcha.js';
 import * as R from './ruinas.js';
 import * as K from './palacio.js';
+import * as V from './aldea.js';
 import { DERRUMBES, banco as niebla } from './cementerio.js';
 
 let halo = null;
@@ -399,7 +400,14 @@ function castillo(t) {
   for (const s of [-1, 1]) for (const x of t.tema === 'kitchen' ? [6.2, 11] : [6.2, 9.8, 12]) K.columna(t, s * x, -D - 1, 2.75, 0.22, cinta);
 }
 
-const ZONAS = { cementerio, bosque, nieve, mazmorra, castillo };
+// El pueblo: faroles en el fondo y ropa tendida delante de las casas.
+function pueblo(t) {
+  const { W, D } = t;
+  for (const z of [-7.6, 7.7]) V.farola(t, -W - 0.95, z); V.farola(t, W + 2.3, -7.4); V.farola(t, W + 2.3, 7.4);
+  V.tendedero(t, [-W - 3.7, 2.5, 6.9], [-W - 3.7, 2.6, 10], 5); V.lena(t, -W - 3.9, 8.6, 90);
+  for (const [z, c] of [[-1.9, '#e0607a'], [1.9, '#f0a040']]) V.maceta(t, -W - 3.9, z, c);
+}
+const ZONAS = { cementerio, bosque, nieve, mazmorra, castillo, pueblo };
 const SALAS = {
   cemetery: ['cementerio', (t) => {
     const { W, D } = t;
@@ -578,6 +586,55 @@ const SALAS = {
     // Al este, otra vía con su tren.
     R.vagoneta(t, W + 4, 0.2, 90, 'piedra'); R.vagoneta(t, W + 4, -2, 90, 'sacos'); R.pale(t, W + 2.6, 4, 20); R.tablonesRotos(t, W + 2.2, -3.6, 40, 5); R.puntales(t, W + 6.4, -0.6, 90, 4, 2.4);
     { const { o: q } = pon(t, W + 4, 0); for (let z = -7.4; z < 7; z += 0.8) q.caja(1.7, 0.07, 0.3, 0, -0.02, z, TABLA, '#75564a'); for (const s of [-0.47, 0.47]) q.caja(0.1, 0.12, 14.6, s, 0.03, -0.3, METAL, '#8f89a6'); }
+  }],
+  // La plaza principal: bancos, flores, vecinos de charla y puestos cada uno a su aire.
+  square: ['pueblo', (t) => {
+    const { W, D } = t;
+    V.estrellaPlaza(t);
+    for (const [z, r] of [[-2.6, 90], [2.9, 90]]) V.bancoPlaza(t, -W + 0.45, z, r); V.bancoPlaza(t, -5.6, -D + 0.5, 0); V.bancoPlaza(t, 7.2, -D + 0.5, 0);
+    for (const [x, z, c] of [[-W + 0.5, -4.1, '#f0a040'], [-W + 0.5, 4.4, '#c878d0'], [-3.2, -D + 0.5, '#e0607a'], [3.2, -D + 0.5, '#e0607a'], [8.6, -D + 0.5, '#ffe080'], [W + 1, -0.8, '#e0607a'], [W + 1, 1, '#f0a040']]) V.maceta(t, x, z, c);
+    V.vecino(t, -W - 1.3, -2.3, 75, { ropa: '#4a7a5c', gorro: 'fiesta', color: '#e8b840', hace: 'saluda' }); V.vecino(t, -W - 1.4, 3.5, 150, { ropa: '#a8586a', gorro: 'panuelo', color: '#e8d8b0', hace: 'cesta', falda: true }); V.vecino(t, -W - 1.1, 4.5, -20, { ropa: '#5a6a9c', color: '#d8784a' });
+    // Género por el suelo junto a los puestos.
+    K.cajaComida(t, -W - 1.2, -5.7, 80, ['#e0503c', '#f0a030'], 2); K.sacosComida(t, -W - 1.2, -7, 60); K.cajaComida(t, -W - 1.2, 6.6, 110, ['#8ab84c'], 1); V.escoba(t, -W - 3.9, 4.2, 90); V.cubo(t, -W - 1, 1.8);
+    K.cajaComida(t, -10.8, -D + 0.6, 10, ['#8ab84c', '#e8d050'], 2); K.barriles(t, W - 1, -D + 0.75, 0); K.cajaComida(t, 5.6, -D + 0.55, -6, ['#e0503c'], 1);
+    if (t.norte) { V.cartel(t, -6.6, -D - 1, 0, 'pan', '#8a4a3a'); K.sacosComida(t, -10.9, -D - 1.2, 0); V.escoba(t, 6.4, -D - 1.5, 0); V.vecino(t, 7.7, -D - 1.2, 20, { ropa: '#8a6a4a', gorro: '', hace: 'escoba', color: '#4a8a96' }); }
+    V.letrero(t, -W - 3.7, 3.2, 0.2, 90, 4, '¡VIVAN LAS FIESTAS!', '#2f5a64');
+    // Al este, la plaza sigue.
+    V.bancoPlaza(t, W + 1.4, 2.8, 90); V.carroFruta(t, W + 3, -0.4, 70); V.cartel(t, W + 5, 0.4, 60, 'jarra', '#4a6a4a'); V.vecino(t, W + 2.6, 5.6, 230, { ropa: '#7a5a9c', gorro: 'fiesta', color: '#4aa0b0', hace: 'jarra' }); K.cajaComida(t, W + 1.8, -5.6, 70, ['#f0a030', '#8ab84c'], 2); K.barriles(t, W + 5.6, -6.6, 0); V.pizarra(t, W + 1.7, -2.8, 70); V.farola(t, W + 5.6, 6.4);
+  }],
+  // Atravesando el mercado: tiendas a los dos lados de la calle clara.
+  market: ['pueblo', (t) => {
+    const { W, D } = t;
+    // Junto a la puerta, dos carteles que marcan la calle; y mesas de género contra el muro.
+    V.cartel(t, 3.4, -D + 0.45, 0, 'pan', '#8a4a3a'); V.cartel(t, -3.5, -D + 0.45, 180, 'queso', '#3f6a8a');
+    V.mesaGenero(t, -6, -D + 0.65, 0, 2, 2.1, '#3f7fa0'); V.mesaGenero(t, 6.3, -D + 0.65, 0, 0, 2.1, '#c8504a'); V.mesaGenero(t, 9.1, -D + 0.65, 0, 3, 1.7, '#d8983a');
+    K.barriles(t, -8.2, -D + 0.7, 0); K.cajaComida(t, -9.6, -D + 0.6, 8, ['#8ab84c', '#e0503c'], 3); K.sacosComida(t, -11, -D + 0.75, 30, '#e8c890'); K.sacosComida(t, 10.9, -D + 0.7, -20);
+    // Muro oeste: cajas, gallinas y un carro parado.
+    K.cajaComida(t, -W + 0.6, -5, 90, ['#f0a030', '#8a4a9c'], 2); V.gallinero(t, -W + 0.65, -0.4, 90); K.sacosComida(t, -W + 0.7, 1, 80); V.cubo(t, -W + 0.6, 4.6, '#c8a060'); K.barriles(t, -W + 0.8, -1.8, 90, 2);
+    V.vecino(t, -W - 1, -3.6, 110, { ropa: '#c89048', gorro: 'panuelo', color: '#c8504a', hace: 'cesta', falda: true }); V.vecino(t, -W - 1.1, 0, 60, { ropa: '#5a7a4c', color: '#e0b040', hace: 'saluda' }); V.vecino(t, -W - 0.9, 4.5, 130, { ropa: '#6a5a8c', gorro: '', hace: 'charla', color: '#d8d0b0' });
+    for (const [z, q, c] of [[-7.2, 'pez', '#3f7a86'], [-3.7, 'queso', '#8a6a3a'], [4, 'jarra', '#6a3a4c']]) V.cartel(t, -W - 1.6, z, 90, q, c);
+    V.farolillos(t, [-W - 4.1, 3.3, -6], [-W - 4.1, 3.3, 0], 0.4); V.farolillos(t, [-W - 4.1, 3.3, 0], [-W - 4.1, 3.3, 6], 0.4);
+    // Algo se ha caído en la calle (se pisa).
+    K.caidos(t, -4.4, -3.6, 30, 1); K.caidos(t, 5.4, 2.6, 200, 1); K.caidos(t, -6.4, 5, 0, 2);
+    if (t.norte) { V.carroFruta(t, -3.9, -D - 1.9, 0, '#4e8a55'); V.vecino(t, 7.2, -D - 1.1, 10, { ropa: '#a85a4c', color: '#4a8a96', hace: 'saluda' }); K.barriles(t, 11, -D - 1.6, 0); K.cajaComida(t, 3.4, -D - 1.6, 0, ['#e8d050', '#e0503c'], 4); }
+    // Al este, la otra acera del mercado.
+    V.mesaGenero(t, W + 1.5, -2.7, 90, 1, 1.8, '#4e8a55'); V.mesaGenero(t, W + 1.5, 3, 90, 3, 1.6, '#d8983a'); V.carroFruta(t, W + 6.2, -2.4, 80, '#3f7fa0'); K.cajaComida(t, W + 1.4, -6.8, 90, ['#8ab84c', '#e0503c'], 2); K.cajaComida(t, W + 1.4, -4.2, 80, ['#f0a030'], 1); K.sacosComida(t, W + 1.6, 1.3, 40); K.barriles(t, W + 5.4, 3, 30); V.gallinero(t, W + 1.1, 4.7, 80);
+    V.vecino(t, W + 2.7, -2.9, 250, { ropa: '#4a6a9c', gorro: 'lana', color: '#e0b040', hace: 'saluda' }); V.vecino(t, W + 4.8, -0.8, 200, { ropa: '#a8586a', gorro: 'panuelo', color: '#f0e0c0', hace: 'cesta', falda: true }); V.cartel(t, W + 4.8, -3.6, 70, 'pez', '#3f7a86'); V.farola(t, W + 5.6, 1.4);
+  }],
+  // Todo listo para la Nochevieja: escenario con orquesta, mesas largas y restos de los ensayos.
+  tavern: ['pueblo', (t) => {
+    const { W, D } = t, X = -W - 2.5;
+    V.escenario(t, X, -0.4, 90, 7.2, 3); V.letrero(t, -W - 3.6, 3.75, -0.2, 90, 5, '¡FELIZ AÑO NUEVO!');
+    [[-2.6, 2, '#8a3a4c'], [-1.5, 0, '#3a5a7c'], [0.7, 1, '#4a6a3c'], [1.8, 0, '#7a4a8c']].forEach(([z, i, c]) => K.musico(t, X + 0.1, z, 90, i, 0.5, c)); V.tambor(t, X - 0.4, -0.5, 0.5); V.tambor(t, X + 0.5, -0.2, 0.5, '#3f8f96');
+    V.mesaLarga(t, -W - 1.9, 5.6, 90, 3.6, [-1, 1], '#3f8f96'); V.vecino(t, -W - 0.75, 3.7, 160, { ropa: '#c8783c', gorro: 'fiesta', color: '#d8508a', hace: 'jarra' }); V.vecino(t, -W - 3.2, 3.8, 60, { ropa: '#4a7a9c', gorro: 'fiesta', color: '#6ab060', hace: 'saluda', falda: true });
+    // Mesas largas recogidas contra el muro norte, con farolillos encima.
+    for (const s of [-1, 1]) { V.mesaLarga(t, s * 7.2 + 0.2, -D + 0.85, 0, 4.2, [-1], s > 0 ? '#c8504a' : '#d8983a'); V.farolillos(t, [s * 2.6, 2.3, -D - 0.25], [s * 7.1, 2.35, -D - 0.25], 0.3); V.farolillos(t, [s * 7.1, 2.35, -D - 0.25], [s * 12, 2.3, -D - 0.25], 0.3); V.globos(t, s * 3.5, -D + 0.5, 1.4); }
+    V.regalos(t, 10.3, -D + 0.6, 5); V.regalos(t, -W + 0.6, 6.3, 4); V.cajaAdornos(t, -W + 0.6, 3.9, 90); V.cajaAdornos(t, 4.4, -D + 0.45, 0); K.barriles(t, -W + 0.75, -6.1, 90, 2);
+    V.restos(t, -7.5, -3.8, 20, 0); V.restos(t, 7.8, 2.8, 160, 1); V.restos(t, -4.8, 5.4, 70, 2); V.restos(t, 5.6, -4.4, 200, 2); V.restos(t, 9.6, 5.6, 10, 0);
+    // Al este, más mesas, la comida y el árbol a medio adornar.
+    V.mesaLarga(t, W + 1.9, -3.6, 90, 4.6, [-1, 1], '#7d559c'); V.vecino(t, W + 3.2, -4.8, 250, { ropa: '#8a5a3c', gorro: 'fiesta', color: '#f0c040', hace: 'jarra' }); V.vecino(t, W + 3.2, -2.4, 280, { ropa: '#4a7a5c', gorro: 'fiesta', color: '#e0504a', hace: 'jarra', falda: true });
+    abeto(t, W + 5.4, 0.6, 3.2); V.cajaAdornos(t, W + 3.7, 0.9, 60); V.regalos(t, W + 4.3, 1.9, 5, 1.1); V.globos(t, W + 1.3, 1.2, 1.1); K.cajaComida(t, W + 1.8, 3.5, 80, ['#f0a030', '#e0503c'], 2); K.barriles(t, W + 5.8, 4.3, 40);
+    for (const z of [-6.6, -0.8]) V.farola(t, W + 5.8, z, 2.3); V.farolillos(t, [W + 5.8, 2.6, -6.6], [W + 5.8, 2.6, -0.8], 0.5);
   }],
   // Zona de servicio: mucho trabajo y poco lujo.
   kitchen: ['castillo', (t) => {
