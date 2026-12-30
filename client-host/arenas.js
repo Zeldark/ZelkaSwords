@@ -375,6 +375,7 @@ export async function montarArena(t, n) {
   }
   // Orilla de fuera: rocas irregulares que cierran el foso.
   for (let i = 0; i < nOrilla; i++) {
+    if (J.hueco?.((i / nOrilla) * 360)) continue;
     const [x, z] = punto((i + rand() * 0.5) * (360 / nOrilla), R + FOSO + 0.42 + rand() * 0.25 + (J.ondas?.((i / nOrilla) * 360) ?? 0));
     if (enPuerta(x, z, 2.7)) continue;
     o.marco().roca(0.5 + rand() * 0.25, x, 0, z, J.orilla, x + z < -4 ? 0.85 : 0.5, rand() * 6);
@@ -402,7 +403,7 @@ export async function montarArena(t, n) {
   };
   for (let i = 0; i < 20; i++) {
     const [x, z] = punto((i + 0.2 + rand() * 0.6) * 18, R + 0.95 + rand() * (FOSO - 1.35));
-    if (!enPuerta(x, z, 3.1)) J.foso(t, x, z, i);
+    if (!enPuerta(x, z, 3.1) && !J.hueco?.((i + 0.5) * 18)) J.foso(t, x, z, i);
   }
   // La construcción del fondo, de cara a la cámara, y lo de los lados.
   const [gx, gz, gr] = punto(FONDO, R + FOSO + (J.lejos ?? 2.1)), k = J.escala ?? 0.74, c = Math.cos((gr * Math.PI) / 180), s = Math.sin((gr * Math.PI) / 180);

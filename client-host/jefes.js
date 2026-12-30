@@ -51,6 +51,8 @@ export function orla(a) {
   const puerta = Math.min(1, Math.max(0, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.26) / 0.24));
   return puerta * Math.min(1.3, Math.max(0.1, 0.62 + 0.42 * Math.sin(a * 3 + 1) + 0.28 * Math.sin(a * 5 + 2.2) + 0.16 * Math.sin(a * 9)));
 }
+// La del Yeti: nieve y hielo sobresaliendo a trozos, más quebrada.
+export const orlaNieve = (a) => (orla(a) > 0.01 ? Math.min(1, (Math.acos(Math.min(1, Math.abs(Math.sin(a)))) - 0.26) / 0.24) : 0) * Math.min(1.15, Math.max(0.05, 0.5 + 0.35 * Math.sin(a * 2 + 0.6) + 0.28 * Math.sin(a * 5) + 0.16 * Math.sin(a * 11)));
 // Raíces que entran en esa arena: [ángulo en grados, tamaño]. Las usan el suelo y el decorado.
 export const RAICES = [[-163, 1.2], [-148, 0.8], [-118, 1], [-60, 1], [-40, 1.25], [-22, 0.8], [6, 1], [30, 0.8], [60, 0.7], [120, 0.7], [142, 1], [172, 1.1]];
 // Una raíz pintada: entra desde el radio r0 serpenteando y se va afinando.
@@ -130,12 +132,33 @@ const DIBUJOS = [
     for (let i = 0; i < 17; i++) { const a = ((i + p.rand() * 0.7) / 17) * TAU, [x, z] = POLAR(a, R - 0.15); grieta(p, x, z, a + Math.PI + (p.rand() - 0.5), 0.9 + p.rand() * 1.3, '#e2b8ff', 'rgba(150,80,255,0.35)'); }
     repartir(p, 130, 1.6, R, (x, z) => { g.fillStyle = p.pick(['rgba(255,240,190,0.7)', 'rgba(200,215,255,0.7)', 'rgba(220,190,255,0.7)']); g.beginPath(); g.arc(x, z, 0.02 + p.rand() * 0.03, 0, TAU); g.fill(); });
   },
-  (p, R) => {   // Yeti: hielo con vetas, grietas y nieve en la orilla
-    const { g } = p;
-    repartir(p, 90, 0, R, (x, z) => p.mancha(x, z, 1 + p.rand() * 1.8, p.pick(['150,196,222', '96,150,190', '206,232,244', '120,172,206']), 0.32));
-    for (let i = 0; i < 26; i++) { g.strokeStyle = 'rgba(235,248,255,0.28)'; g.lineWidth = 0.05 + p.rand() * 0.12; const a = p.rand() * TAU, b = a + 1.6 + p.rand() * 1.6; g.beginPath(); g.moveTo(...POLAR(a, R)); g.quadraticCurveTo(p.rand() * 6 - 3, p.rand() * 6 - 3, ...POLAR(b, R)); g.stroke(); }
-    repartir(p, 13, 0.5, R * 0.9, (x, z, a) => grieta(p, x, z, a, 2 + p.rand() * 2.4, '#e4f5ff', 'rgba(60,120,170,0.35)'));
-    for (let i = 0; i < 90; i++) { const [x, z] = POLAR((i / 90) * TAU, R - p.rand() * 0.7); p.mancha(x, z, 0.8 + p.rand() * 0.7, '232,243,250', 0.75); }
+  (p, R) => {   // Yeti: hielo aporreado, con sus huellas y la nieve entrando por la orilla
+    const { g } = p, borde = R + 1.3;
+    repartir(p, 110, 0, borde, (x, z) => p.mancha(x, z, 1 + p.rand() * 1.8, p.pick(['150,196,222', '80,132,176', '196,226,240', '104,156,194']), 0.34));
+    for (let i = 0; i < 20; i++) { g.strokeStyle = 'rgba(235,248,255,0.22)'; g.lineWidth = 0.05 + p.rand() * 0.12; const a = p.rand() * TAU, b = a + 1.6 + p.rand() * 1.6; g.beginPath(); g.moveTo(...POLAR(a, borde)); g.quadraticCurveTo(p.rand() * 6 - 3, p.rand() * 6 - 3, ...POLAR(b, borde)); g.stroke(); }
+    // Placas de hielo rotas, con distinto tono.
+    repartir(p, 22, 2.6, R - 1, (x, z, a) => { const n = 5 + Math.floor(p.rand() * 2), r = 0.8 + p.rand() * 0.8, o = p.rand() * 6; p.piedra((c, m) => { for (let i = 0; i < n; i++) { const q = o + (i / n) * TAU, k = (r - m) * (0.75 + 0.25 * Math.sin(i * 2.3 + o)); c.lineTo(x + Math.cos(q) * k, z + Math.sin(q) * k); } c.closePath(); }, p.pick(['#8fb6cc', '#a2c6d8', '#86aec8'])); });
+    repartir(p, 9, 1, R * 0.9, (x, z, a) => grieta(p, x, z, a, 2 + p.rand() * 2.6, '#e4f5ff', 'rgba(50,104,150,0.4)'));
+    // Puñetazos: hielo hundido, con las grietas saliendo del golpe.
+    for (const [gr, r, k] of [[-20, 5.6, 1.15], [152, 6.2, 1], [66, 6.6, 0.8], [-100, 6.8, 0.75]]) {
+      const [x, z] = POLAR((gr * TAU) / 360, r); p.mancha(x, z, 2.1 * k, '30,74,116', 0.6);
+      for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + p.rand() * 0.3; grieta(p, x + Math.cos(a) * 0.55 * k, z + Math.sin(a) * 0.55 * k, a, (1 + p.rand() * 1.1) * k, '#eefaff', 'rgba(36,86,130,0.5)'); }
+      for (let i = 0; i < 7; i++) { const a0 = (i / 7) * TAU; p.arco(x, z, 0.42 * k, 0.95 * k, a0 + 0.06, a0 + 0.8, p.pick(['#7ba6c2', '#90b8ce'])); }
+      p.piedra((c, m) => c.arc(x, z, 0.4 * k - m, 0, TAU), '#4f80a4');
+    }
+    // Zarpazos.
+    for (const [gr, r, d] of [[-62, 7, 0.4], [118, 4.6, 1.9]]) { const [x, z] = POLAR((gr * TAU) / 360, r); for (let i = -1; i <= 1; i++) { const u = x - Math.sin(d) * i * 0.3, v = z + Math.cos(d) * i * 0.3; for (const [c, w, e] of [[g, 0.16, 'rgba(36,80,122,0.75)'], [g, 0.05, '#eaf8ff'], [p.h, 0.12, '#181818']]) { c.strokeStyle = e; c.lineWidth = w; c.lineCap = 'round'; c.beginPath(); c.moveTo(u - Math.cos(d), v - Math.sin(d)); c.quadraticCurveTo(u - Math.sin(d) * 0.15, v + Math.cos(d) * 0.15, u + Math.cos(d), v + Math.sin(d)); c.stroke(); } } }
+    // Nieve que entra desde la orilla, con el contorno a su aire.
+    for (let i = 0; i < 200; i++) { const a = (i / 200) * TAU, hondo = 0.7 + 0.55 * Math.sin(a * 4 + 0.7) + 0.4 * Math.sin(a * 7 + 2); const [x, z] = POLAR(a, borde - 0.6 - p.rand() * Math.max(0.3, hondo) * 1.5); p.mancha(x, z, 0.9 + p.rand() * 0.8, '232,243,250', 0.7); }
+    repartir(p, 14, 3.5, R - 1.5, (x, z) => { p.mancha(x, z, 0.9 + p.rand(), '232,243,250', 0.5); p.mancha(x + 0.7, z + 0.2, 0.7, '232,243,250', 0.5); });
+    // El rastro del Yeti: sale de la cueva (arriba), cruza la arena y se va por la derecha; otro vuelve por la izquierda.
+    const paso = (x, z, d, s) => {   // pisada que mira hacia el ángulo d
+      const en = (a, b) => [x + (Math.cos(d) * a - Math.sin(d) * b) * s, z + (Math.sin(d) * a + Math.cos(d) * b) * s];
+      const ovalo = (a, b, u, v) => { const [q, w] = en(a, b); for (const [c, k, e] of [[g, 1.2, 'rgba(240,250,255,0.55)'], [g, 1, 'rgba(48,96,140,0.72)'], [p.h, 1, '#202020']]) { c.fillStyle = e; c.beginPath(); c.ellipse(q, w, u * s * k, v * s * k, d, 0, TAU); c.fill(); } };
+      ovalo(0, 0, 0.58, 0.4); for (let i = 0; i < 4; i++) ovalo(0.8 - Math.abs(i - 1.5) * 0.1, -0.4 + i * 0.27, 0.17, 0.12);
+    };
+    const rastro = (pts, s) => { let lado = 1; for (let i = 0; i + 1 < pts.length; i++) { const [x0, z0] = pts[i], [x1, z1] = pts[i + 1], d = Math.atan2(z1 - z0, x1 - x0), n = Math.max(1, Math.round(Math.hypot(x1 - x0, z1 - z0) / 1.75)); for (let j = 0; j < n; j++, lado *= -1) paso(x0 + ((x1 - x0) * j) / n - Math.sin(d) * lado * 0.62, z0 + ((z1 - z0) * j) / n + Math.cos(d) * lado * 0.62, d, 0.95); } };
+    rastro([POLAR(-TAU * 3 / 8, 9.4), [-1.4, -1.8], [2.8, -0.6], POLAR(0.12, 10.2)]); rastro([POLAR(TAU * 0.46, 9.8), [-5.2, -1.4], POLAR(-TAU * 0.41, 9)]);
   },
   (p, R) => {   // Belcebú: pista de baile de colores en gajos
     const C = ['#a85a80', '#4f86a8', '#b39a55', '#5f9a5c', '#7d62a8'];
@@ -171,7 +194,7 @@ const DIBUJOS = [
 
 // Pinta el círculo de radio R del jefe número `n` (el mismo orden que BOSS_LOOKS en scene.js).
 export function pintarJefe(p, R, n, fondo) {
-  const fuera = n === 1 ? orla : () => 0;
+  const fuera = { 1: orla, 3: orlaNieve }[n] ?? (() => 0);
   for (const c of [p.g, p.h]) { c.save(); c.beginPath(); for (let i = 0; i < 240; i++) { const a = (i / 240) * TAU; c.lineTo(...POLAR(a, R + 0.05 + fuera(a))); } c.closePath(); c.clip(); }
   p.fondo(-R - 2, -R - 2, 2 * R + 4, 2 * R + 4, fondo);
   DIBUJOS[n](p, R);

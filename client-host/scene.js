@@ -18,6 +18,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import './portero.js';
 import './champinon.js';
 import './archimaga.js';
+import './yeti.js';
 import { CAMERA_YAW_DEG, DOOR_HALF_WIDTH, roomCenterZ } from '/shared/config.js';
 import { ROOMS, roomDims } from '/shared/content.js';
 import { loadProp } from './models.js';
@@ -381,7 +382,7 @@ const GRADE = { shade: [0.92, 0.94, 1.12], light: [1.06, 1.02, 0.96] };
 // Largo del pasillo entre la sala k y la siguiente.
 const pasilloNorte = (k) => roomCenterZ(k) - roomDims(k).depth / 2 - roomCenterZ(k + 1) - roomDims(k + 1).depth / 2;
 // Encuadre propio de una sala: `zoom` (menos de 1 aleja) y `sube` (cuánto mira hacia el fondo, para que quepa lo alto).
-const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
+const VISTAS = { 3: { zoom: 0.84, sube: 3.6, luz: 6 }, 8: { zoom: 0.83, sube: 4.3, luz: 6 }, 13: { zoom: 0.83, sube: 4.3, luz: 6 }, 18: { zoom: 0.83, sube: 4.3, luz: 6 } };   // `luz`: hasta dónde llega la claridad más allá del foso
 export const vistaDe = (k) => VISTAS[k] ?? { zoom: 1, sube: 0 };
 
 // Pone una pieza dentro de la sala. x, z relativos al centro de la sala; rot en grados.
@@ -796,7 +797,7 @@ const BOSS_LOOKS = [
   },
   { // 4. El Yeti Cuñado: cueva de hielo con agua helada.
     moat: '#2aa8ff', glow: '#d0f4ff', disc: '#8ea8b8', flame: ['#40c8ff', '#e8fcff'], rune: '#a8f0ff',
-    light: { bg: '#081420', sky: '#ecf2f4', sun: '#e7eef4', sunI: 1.20, hemiI: 0.8, ambient: 'snow' },
+    light: { bg: '#081420', terrain: '#a9bdd4', sky: '#e4eefa', sun: '#f0f4ff', sunI: 1.25, hemiI: 0.72, ambient: 'ventisca' },
   },
   { // 5. Belcebú del Cotillón: el escenario de la verbena, con pista de baile y foso de fuego rosa.
     moat: '#ff2a9a', glow: '#ffb0e0', disc: '#2a2030', flame: ['#ff40c0', '#fff0a0'], rune: '#ffe066',
@@ -823,7 +824,7 @@ async function buildBossRoom(room, k) {
   const P = (file, x, z, opts) => jobs.push(place(room, file, x, z, opts));
   const add = (o) => { o.userData.noMerge ??= false; room.group.add(o); return o; };
 
-  const vuelo = n === 1 ? 1.5 : 0.1;   // la arena del Champiñón sobresale del círculo (orla, en jefes.js)
+  const vuelo = n === 1 || n === 3 ? 1.5 : 0.1;   // las arenas del Champiñón y del Yeti sobresalen del círculo (orla, en jefes.js)
   // Foso alrededor: brilla y fluye (moatMaterial).
   const foso = add(new THREE.Mesh(new THREE.RingGeometry(R - 0.3, R + FOSO + 0.7, 72), moatMaterial(L.moat, L.glow, R, R + FOSO + 0.9)));
   foso.rotation.x = -Math.PI / 2; foso.position.y = -0.04; foso.userData.noMerge = true;
@@ -852,9 +853,10 @@ async function buildBossRoom(room, k) {
     m.userData.noMerge = true;
     add(m);
   };
-  for (const [r0, r1] of n === 1 ? [[5.05, 5.17]] : [[5.6, 5.85], [4.2, 4.34]]) {
+  for (const [r0, r1] of n === 1 ? [[5.05, 5.17]] : n === 3 ? [[5.7, 5.8]] : [[5.6, 5.85], [4.2, 4.34]]) {
     const geo = new THREE.RingGeometry(r0, r1, 72), q = geo.attributes.position;
     if (n === 1) for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getY(i), q.getX(i)), k = 1 + 0.08 * Math.sin(-a * 3 + 1) + 0.025 * Math.sin(a * 7); q.setXY(i, q.getX(i) * k, q.getY(i) * k); }   // corro de brujas, no círculo
+    if (n === 3) for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getY(i), q.getX(i)), k = 1 + 0.035 * Math.sin(a * 9) + 0.03 * Math.sin(a * 16 + 1); q.setXY(i, q.getX(i) * k, q.getY(i) * k); }   // grieta que brilla
     rune(geo, 0, 0);
   }
   if (n === 2) {   // la Archimaga: doce luces, una por campanada, y su línea astral

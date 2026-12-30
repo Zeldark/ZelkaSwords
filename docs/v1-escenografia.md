@@ -81,4 +81,11 @@ montar la zona. La tabla `SALAS` dice qué lleva cada sala y `ZONAS` lo común a
 - Cada jefe puede cambiar el borde (`borde`) y la orilla de fuera (`ondas`) en su objeto de `JEFES`.
 - **3, la Archimaga** (30-12-2026): `archimaga.js`. Torre del reloj con arcos, engranajes y balcones; doce campanas contadas (una rota). Lo que se mueve
   (manecillas, engranajes, campanas, péndulos, libros) va con `suelto`. En el suelo, doce fases de la luna; polvo de estrellas (`astral` en
-  ambient.js). Pendiente del visto bueno de Miguel.
+  ambient.js). Con el visto bueno de Miguel.
+- **4, el Yeti** (30-12-2026): `yeti.js`. Boca de cueva con colmillos de hielo y una lengua que prolonga la arena (solo aspecto; `hueco` quita las
+  rocas de delante), huellas y golpes en el suelo, expedición destruida, árboles arrancados y ventisca. Fuera la sombrilla y la barbacoa.
+  Pendiente del visto bueno de Miguel.
+
+### Después de los jefes
+
+- Miguel quiere darles una vuelta a las Hogueras cuando acaben los jefes (pedido el 30-12-2026).
