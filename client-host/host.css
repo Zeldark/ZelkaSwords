@@ -149,7 +149,8 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 .mate.down em, .mate.off em { display: block; grid-column: 2 / 4; grid-row: 1; font: 400 0.95vw var(--display); color: #ff9c8c; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis; }
 .mate.off { opacity: 0.55; }
-body.cinema #team, body.cinema #hud, body.cinema #corner-join { opacity: 0; }
+body.cinema #team, body.cinema #hud, body.cinema #corner-join, body.cinema #boss-bar { opacity: 0; }
+body.cinema #toasts { top: 13vh; }   /* los avisos, por debajo de la franja negra */
 #team, #hud, #corner-join { transition: opacity 0.3s; }
 
 /* Banner central */
