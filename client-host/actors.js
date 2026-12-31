@@ -501,6 +501,7 @@ const mudando = new Map();   // jefazo que se está transformando: id -> { start
 export function handleActorEvent(scene, ev, now) {
   if (ev.k === 'locate') { const av = players.get(ev.id); if (av) av.pingUntil = now + PING_MS; return; }
   if (ev.k === 'bossEvolve') { mudando.set(ev.id, { start: now, ms: ev.s * 1000 }); trance = now + ev.s * 1000; }
+  if (ev.k === 'finale') trance = now + ev.intro * 1000;
   if (ev.k === 'tranceEnd') trance = 0;
   if (ev.k === 'bossIntro') rising.set(ev.id, { start: now, ms: ev.s * 1000 * 0.6 });
   const p = players.get(ev.id), e = enemies.get(ev.id);

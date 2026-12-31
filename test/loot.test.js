@@ -132,8 +132,19 @@ test('al caer el jefazo final caen sus esbirros y ya no se puede perder', async 
   jefe.boss = true; jefe.bossDef = null; jefe.state = 'chase'; jefe.hp = 1;
   g.damageEnemy(jefe, 50, a);
   assert.ok(g.enemies.every((e) => e.hp <= 0));
-  for (let i = 0; i < 60 && g.phase !== 'finale'; i++) g.tick(1 / 30);
+  for (const p of g.players.values()) p.down = true;   // aunque caigan justo a la vez que él
+  let ticks = 0;
+  for (; ticks < 120 && g.phase !== 'finale'; ticks++) g.tick(1 / 30);
   assert.equal(g.phase, 'finale');
+  assert.ok(ticks > 30, 'antes se ve entero el golpe final');
+  // «TODOS CONTRA TODOS»: nadie se mueve hasta que acaba el cartel, y el reloj de la pelea no corre.
+  const z = a.z, t0 = g.finaleTimer;
+  g.applyInput('a', { mx: 1, my: 1 });
+  for (let i = 0; i < 60; i++) g.tick(1 / 30);
+  assert.equal(a.z, z);
+  assert.equal(g.finaleTimer, t0);
+  for (let i = 0; i < 90; i++) g.tick(1 / 30);
+  assert.notEqual(a.z, z);
 });
 
 test('con un solo jugador no hay pelea: victoria directa', async () => {

@@ -242,7 +242,8 @@ $('ff').addEventListener('change', (e) => {
 function backToLobby() {
   stopVoice();
   introRun++; introTimers.forEach(clearTimeout); slidesDone = null;
-  for (const id of ['intro', 'narrator', 'summary', 'paused', 'boss-bar']) $(id)?.classList.add('hidden');
+  lejosHasta = 0;
+  for (const id of ['intro', 'narrator', 'summary', 'paused', 'boss-bar', 'todos']) $(id)?.classList.add('hidden');
   playMusic('lobby');
 }
 
@@ -453,8 +454,15 @@ function onEvent(ev, snap) {
     case 'finale':
       playMusic('boss');
       playSfx('bossRoar');
-      shake(0.4);
-      banner('🍇 ¡Queda una uva!', 'Todos contra todos: el último en pie se la come', 3500);
+      shake(0.6);
+      // La cámara se aleja, todo parpadea en rojo y sale el cartel; luego el zoom vuelve a su sitio.
+      bossCam = null;
+      lejosHasta = performance.now() + ev.intro * 1000 * 0.72;
+      $('banner').classList.add('hidden');
+      $('todos').style.setProperty('--s', `${ev.intro}s`);
+      $('todos').classList.remove('hidden');
+      clearTimeout(todosTimer);
+      todosTimer = setTimeout(() => $('todos').classList.add('hidden'), ev.intro * 1000);
       narrate(VOICE_GENERIC.lastGrape);
       break;
     case 'grapeWin':
@@ -472,6 +480,7 @@ function destello() { const d = $('destello'); d.classList.remove('va'); void d.
 let evolveTimers = [];
 function finTrance() { evolveTimers.forEach(clearTimeout); evolveTimers = []; document.body.classList.remove('cinema'); $('boss-card').classList.add('hidden'); }
 
+let lejosHasta = 0, todosTimer = 0;   // presentación de la última uva: cámara alejada y cartel
 let bossCam = null;   // { x, z, until }: presentación del jefe y golpe final
 let lastBossName = null;   // para el cartel del golpe final
 
@@ -706,6 +715,7 @@ renderer.setAnimationLoop((time) => {
     if (grupo.length) fz = medioGrupo(grupo, fz, roomCenterZ(latest.room + 1));
     // Presentación del jefe: la cámara se acerca a él unos segundos.
     if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
+    else if (now < lejosHasta) follow(0, roomCenterZ(latest.room), dt, 0.46);
     // En la Hoguera (más pequeña) la cámara se acerca un poco: más recogido.
     // Las salas de jefe grandes tienen su encuadre (vistaDe), hasta que el grupo sale por la reja.
     else {

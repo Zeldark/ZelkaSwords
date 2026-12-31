@@ -284,7 +284,8 @@ export const SLOWMO = { durationS: 2.2, factor: 0.25 };
 // ---------- Pelea por la última uva ----------
 // Tras el último jefe, si hay 2 o más jugadores: todos contra todos. Gana el último en pie
 // o, si se acaba el tiempo, el que más vida (en %) conserve.
-export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 2.5, minPlayers: 2 };
+export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 1, minPlayers: 2,
+  introS: 4 }   // presentación («TODOS CONTRA TODOS»): nadie se mueve hasta que acaba;
 
 // ---------- Volumen ----------
 // De 0 a 1. Cada canción lleva el suyo porque no están grabadas igual de fuertes.

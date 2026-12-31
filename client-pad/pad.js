@@ -130,7 +130,7 @@ function updateProgress(st) {
   $('btn-skills').classList.toggle('hidden', st.points <= 0);
   $('btn-skills').classList.toggle('pulse', st.points > 0);
   // El jefazo se transforma: nadie se puede mover. Dos campanadas en la mano, al empezar y al soltarse.
-  if (!!st.trance !== lastTrance) { lastTrance = !!st.trance; $('trance-overlay').classList.toggle('hidden', !lastTrance); vibrate(lastTrance ? [400, 120, 400] : 250); }
+  if (!!st.trance !== lastTrance) { lastTrance = !!st.trance; if (lastTrance) $('trance-text').textContent = st.trance === 'uva' ? '¡Todos contra todos! Mira la tele' : 'El jefe se transforma: mira la tele'; $('trance-overlay').classList.toggle('hidden', !lastTrance); vibrate(lastTrance ? [400, 120, 400] : 250); }
   if (lastPoints !== null && st.points > lastPoints) vibrate([40, 30, 40]);   // punto nuevo
   lastPoints = st.points;
   if (lastLevel !== null && st.level > lastLevel) vibrate([60, 40, 60, 40, 120]);

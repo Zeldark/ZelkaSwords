@@ -103,6 +103,7 @@ export class Game {
     this.later = [];                 // golpes retrasados de las especiales (meteoros, vueltas, ráfagas)
     spawnBreakables(this);           // cajas y barriles
     spawnTraps(this);                // barriles explosivos y pinchos
+    this.won = false;                // el jefazo final ya ha caído: no se puede perder
     this.trance = 0;                 // segundos que quedan de transformación del jefazo (todo parado)
     this.slowmo = 0;                 // segundos de cámara lenta que quedan (al caer un jefe)
     this.pickRoomEvent();
@@ -776,6 +777,7 @@ export class Game {
 
   // Al caer el jefazo final caen con él sus esbirros: ya habéis ganado y no se puede perder después.
   fallWithBoss() {
+    this.won = true;
     this.spawnQueue = []; this.zones = []; this.projectiles = []; this.later = [];
     for (const o of this.enemies) {
       if (o.hp <= 0) continue;
@@ -815,7 +817,7 @@ export class Game {
     if (this.phase === 'finale') { this.updateFinale(dt); return; }
     // Todos caídos (y al menos uno conectado): fin de la partida.
     const active = this.activePlayers();
-    if (active.length && active.every((p) => p.down)) {
+    if (!this.won && active.length && active.every((p) => p.down)) {
       this.grantWaveXp(false);   // lo de las muertes no se pierde
       this.state = 'gameover';
       this.event('gameover', {});
@@ -1398,6 +1400,7 @@ export class Game {
         this.grantWaveXp();
         this.event('roomCleared', { room: this.room });
       } else {
+        if (this.slowmo > 0) return;   // primero se ve entero el golpe final al jefazo
         this.grantWaveXp();
         if (this.activePlayers().length >= FINALE.minPlayers) this.startFinale();
         else { this.state = 'victory'; this.event('victory', {}); }
@@ -1419,7 +1422,8 @@ export class Game {
       Object.assign(p, { down: false, hp: p.maxHp, reviveProgress: 0, invuln: FINALE.startInvulnS, buffs: {},
         x: Math.sin(a) * 3.5, z: this.roomZ + Math.cos(a) * 3.5, r: a + Math.PI });
     });
-    this.event('finale', { s: FINALE.durationS });
+    this.trance = FINALE.introS;   // todos quietos mientras sale el cartel; al acabar se sueltan a la vez
+    this.event('finale', { s: FINALE.durationS, intro: FINALE.introS });
   }
 
   updateFinale(dt) {
@@ -1800,7 +1804,7 @@ export class Game {
       points: p.prog.skillPoints, skills: p.prog.skills, unlocks: p.prog.unlocks,
       canSpend: this.canSpendNow(),
       special: sp?.name, specialLevel: sp?.level, specialCd: Math.ceil(p.specialCd), shadow: p.shadow > 0,
-      trance: this.trance > 0 || undefined,
+      trance: this.trance > 0 ? (this.phase === 'finale' ? 'uva' : true) : undefined,
       charged: CHARGED[p.cls]?.name,
       wallet: p.wallet ?? 0, shop: this.shopOpen(),
       potions: p.potions ?? 0, phoenix: !!p.phoenix,   // lo comprado en la tienda
