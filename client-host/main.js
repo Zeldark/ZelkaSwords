@@ -561,14 +561,12 @@ async function slideImage(file) {
 const slidesOn = () => !$('intro').classList.contains('hidden');
 
 // firstSay: lo que dice la voz en el primer cartel, si no es el texto tal cual.
-// cine: imágenes apaisadas de cine (47:20), como las del epílogo.
-function playSlides({ title, lines, images = [], emoji = [], firstSay = null, cine = false, onDone = null }) {
+function playSlides({ title, lines, images = [], emoji = [], firstSay = null, onDone = null }) {
   introTimers.forEach(clearTimeout);
   const run = ++introRun;
   slidesDone = onDone;
   $('narrator').classList.add('hidden');
   $('intro-title').textContent = title;
-  $('intro').classList.toggle('cine', cine);
   $('intro').classList.remove('hidden');
   stopVoice();
   const card = async (i) => {
@@ -615,7 +613,7 @@ function showIntro() {
 // Al ganar: el epílogo y después el resumen con las puntuaciones.
 function showEnding(msg) {
   if (!STORY.ending?.length) return showSummary(msg);
-  playSlides({ title: '¡Lo habéis conseguido!', lines: STORY.ending, images: STORY.endingImages, emoji: STORY.endingEmoji, cine: true,
+  playSlides({ title: '¡Lo habéis conseguido!', lines: STORY.ending, images: STORY.endingImages, emoji: STORY.endingEmoji,
     onDone: () => showSummary(msg, true) });
 }
 
