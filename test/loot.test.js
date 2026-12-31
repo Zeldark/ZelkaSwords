@@ -118,6 +118,24 @@ test('tras el último jefe, la pelea por la última uva: gana el último en pie'
   assert.ok(FINALE.durationS > 0);
 });
 
+test('al caer el jefazo final caen sus esbirros y ya no se puede perder', async () => {
+  const { ROOMS } = await import('../shared/content.js');
+  const g = new Game({ random: seeded() });
+  const a = g.addPlayer('a', { name: 'Ana', cls: 'knight' });
+  g.addPlayer('b', { name: 'Bea', cls: 'knight' });
+  g.start(); g.introDone();
+  g.resetRun(ROOMS.length - 1);
+  g.waveIdx = ROOMS[g.room].waves.length - 1; g.phase = 'fighting'; g.spawnQueue = []; g.enemies = [];
+  g.spawnEnemy('skeleton_minion'); g.spawnEnemy('skeleton_minion');
+  g.spawnEnemy('boss_final');
+  const jefe = g.enemies.at(-1);
+  jefe.boss = true; jefe.bossDef = null; jefe.state = 'chase'; jefe.hp = 1;
+  g.damageEnemy(jefe, 50, a);
+  assert.ok(g.enemies.every((e) => e.hp <= 0));
+  for (let i = 0; i < 60 && g.phase !== 'finale'; i++) g.tick(1 / 30);
+  assert.equal(g.phase, 'finale');
+});
+
 test('con un solo jugador no hay pelea: victoria directa', async () => {
   const { ROOMS } = await import('../shared/content.js');
   const g = new Game({ random: seeded() });

@@ -755,6 +755,7 @@ export class Game {
       // Jefe derrotado: cámara lenta un momento (no en la pelea final).
       if (e.boss && this.phase !== 'finale') this.slowmo = SLOWMO.durationS;
       dropFromEnemy(this, e);
+      if (e.boss && this.room === ROOMS.length - 1) this.fallWithBoss();
       // Limo grande: se parte en limos pequeños (no en la pelea final).
       const split = ENEMIES[e.type].split;
       if (split && this.phase !== 'finale') {
@@ -763,6 +764,16 @@ export class Game {
           this.spawnEnemy(split.into, { x: e.x + Math.sin(ang) * 0.7, z: e.z + Math.cos(ang) * 0.7 });
         }
       }
+    }
+  }
+
+  // Al caer el jefazo final caen con él sus esbirros: ya habéis ganado y no se puede perder después.
+  fallWithBoss() {
+    this.spawnQueue = []; this.zones = []; this.projectiles = []; this.later = [];
+    for (const o of this.enemies) {
+      if (o.hp <= 0) continue;
+      o.hp = 0; o.cast = null;
+      this.event('death', { id: o.id, x: o.x, z: o.z, boss: false });
     }
   }
 
