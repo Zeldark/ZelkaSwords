@@ -3,12 +3,12 @@
 import * as THREE from 'three';
 import { canvasTexture, LIENZO, redraw } from './lienzo.js';
 import { PLAYER_COLORS, CLASSES, BIG_ENEMY, PLAYER, ENEMIES } from '/shared/config.js';
-import { ROOMS, EMOTES } from '/shared/content.js';
+import { ROOMS, EMOTES, ABILITIES } from '/shared/content.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
-import { velocidadGolpe, embestida } from './golpe.js';
+import { velocidadGolpe, embestida, finAnimacion, gestoEspecial } from './golpe.js';
 
 // Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
 const iconLoader = new THREE.TextureLoader();
@@ -127,8 +127,11 @@ function makeActor(scene, key, extras, look = {}) {
 // Reproduce una animación de una vez y bloquea las de movimiento mientras dura.
 function playOnce(actor, action, now, hold = false, speed = 1) {
   const d = actor.model?.userData.play(action, { once: true, speed, fade: speed > 1 ? 0.05 : 0.15 }) ?? 0;
-  actor.lockUntil = hold ? Infinity : now + d * 0.85;
+  actor.lockUntil = hold ? Infinity : finAnimacion(now, d);
+  actor.gesto = !hold && /^(emote|spawn|taunt|cast)/.test(action);
 }
+// ¿Puede volver a andar o a estar quieto? Las burlas y demás gestos se cortan si echa a andar, para que no patine.
+const libre = (a, now) => now >= a.lockUntil || (a.gesto && a.speed > 1 && a.lockUntil !== Infinity);
 
 // Golpe de un enemigo: el arma cae cuando el servidor hace el daño, con una embestida y un tajo rojo.
 function golpear(av, eb, now) {
@@ -397,9 +400,9 @@ export function updateActors(scene, a, b, t, dt, now) {
     updateFinder(av, now);
     updateRoll(av, now);
     updateBubble(av, pb.shield, dt);
-    if (pb.act === 'block' && now >= av.lockUntil) av.model?.userData.play('block');
+    if (pb.act === 'block' && !pb.down) av.model?.userData.play('block');
     // Al correr, los pies van al ritmo de lo que se mueve (más lento defendiendo o atacando: no patina).
-    else if (now >= av.lockUntil && !pb.down) {
+    else if (libre(av, now) && !pb.down) {
       av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle', { speed: av.speed > 0.8 ? Math.min(1.3, Math.max(0.6, av.speed / PLAYER.speed)) : 1 });
     }
     // Desconectado: se oculta el modelo (los materiales se comparten entre clones, así que no
@@ -440,7 +443,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     golpear(av, eb, now);
     av.lastState = eb.state;
     statusFx(av, eb.fx, dt);
-    if (now >= av.lockUntil && eb.state !== 'spawn') av.model?.userData.play(av.speed > 0.5 ? 'run' : 'idle');
+    if (libre(av, now) && eb.state !== 'spawn') av.model?.userData.play(av.speed > 0.5 ? 'run' : 'idle');
   }
   for (const [id, av] of enemies) {
     if (!b.enemies.has(id)) {
@@ -517,7 +520,7 @@ export function handleActorEvent(scene, ev, now) {
       if (p && !ev.dot) { punch(p, 0.7); shake(0.12); }
       if (p) {
         floatText(scene, `-${ev.amount}`, ev.dot ? '#ff9a3c' : '#ff6b6b', p.root.position.x, 2.4, p.root.position.z, ev.dot ? 0.5 : 0.7);
-        if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now);
+        if (!ev.dot && now >= p.lockUntil) playOnce(p, 'hit', now, false, 1.6);
       }
       break;
     // Burla desde el móvil: emoji grande encima y una animación.
@@ -583,7 +586,9 @@ export function handleActorEvent(scene, ev, now) {
     case 'bossAttack':
       if (e) {
         if (!ev.boss) floatText(scene, ev.name, '#ff8a8a', e.root.position.x, 3.0, e.root.position.z, 0.8);
-        playOnce(e, ev.ability === 'blink' || ev.ability === 'summon' || ev.ability === 'revive' ? 'cast' : 'attack', now);
+        // El gesto acaba en golpe justo cuando se cumple el aviso del suelo.
+        const a = ABILITIES[ev.ability], gesto = gestoEspecial(ev.ability, a), u = e.model?.userData;
+        playOnce(e, gesto, now, false, velocidadGolpe(u?.dura?.(gesto) ?? 0, u?.impacto ?? 0.5, a?.telegraphS ?? 0));
       }
       break;
     case 'shieldBlock':
@@ -599,7 +604,7 @@ export function handleActorEvent(scene, ev, now) {
       if (e) {
         // El daño de la quemadura sale en naranja y pequeño, sin animación de golpe.
         floatText(scene, `${ev.amount}`, ev.dot ? '#ff9a3c' : '#ffe066', e.root.position.x, e.boss ? 3.6 : 2.5, e.root.position.z, ev.dot ? 0.6 : 0.9);
-        if (!ev.dot && !e.boss && now >= e.lockUntil) playOnce(e, 'hit', now);
+        if (!ev.dot && !e.boss && now >= e.lockUntil) playOnce(e, 'hit', now, false, 1.6);
       }
       break;
   }

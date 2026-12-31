@@ -8,6 +8,14 @@ export const impacto = (animSet) => IMPACTO[animSet] ?? 0.56;
 // Velocidad a la que hay que reproducirla para que el impacto coincida con el final del aviso.
 export const velocidadGolpe = (dura, parte, aviso) => (dura > 0 && aviso > 0 ? Math.min(2.4, Math.max(0.45, (dura * parte) / aviso)) : 1);
 
+// Hasta cuándo (ms) manda una animación de una vez sobre las de andar y estar quieto. `ahora` va en milisegundos
+// y `dura` en segundos: si se mezclan, el golpe se corta nada más empezar.
+export const finAnimacion = (ahora, dura) => ahora + dura * 0.85 * 1000;
+
+// Ataques especiales que son un porrazo con el cuerpo; el resto (campanadas, rayos, ondas…) son un conjuro.
+const PORRAZOS = ['slam', 'stomp', 'quake', 'charge', 'spin'];
+export const gestoEspecial = (id, a) => (PORRAZOS.includes(a?.as ?? id) ? 'attack' : 'cast');
+
 // Cuánto se adelanta el cuerpo (en metros): se echa atrás mientras avisa, salta al golpear y vuelve a su sitio.
 export function embestida(t, aviso) {
   if (t < 0) return 0;
