@@ -58,8 +58,8 @@ export const BOSSES = [
     name: 'Belcebú del Cotillón',
     title: 'Organizador de fiestas del inframundo',
     model: 'boss_demon',
-    hp: 8400,
-    attackEvery: 3.6,
+    hp: 7600,
+    attackEvery: 4.4,
     attacks: ['hellrain', 'infernoray', 'checker'],
     phase2Attacks: ['blink', 'imps'],
     phaseLine: '¡Que alguien suba la calefacción!',
@@ -125,9 +125,9 @@ export const ABILITIES = {
   avalanche:  { name: 'Avalancha',         as: 'quake',  telegraphS: 1.6, damage: 28, radius: 15 },
   blizzard:   { name: 'Ventisca',          as: 'spin',   telegraphS: 1.0, damage: 12, radius: 2.6, durationS: 3.5, tickS: 0.5, speed: 3.8 },
   // Belcebú del Cotillón
-  hellrain:   { name: 'Lluvia de petardos', as: 'bells', telegraphS: 1.0, damage: 20, radius: 1.6, count: 14, stepS: 0.14 },
-  infernoray: { name: 'Rayo de matasuegras', as: 'ray',  telegraphS: 0.9, damage: 24, length: 13, width: 1.4, spreadDeg: 30 },
-  imps:       { name: 'Diablillos de fiesta', as: 'summon', telegraphS: 1.2, count: 3, enemy: 'skeleton_ghost' },
+  hellrain:   { name: 'Lluvia de petardos', as: 'bells', telegraphS: 1.0, damage: 15, radius: 1.6, count: 10, stepS: 0.14 },
+  infernoray: { name: 'Rayo de matasuegras', as: 'ray',  telegraphS: 0.9, damage: 20, length: 13, width: 1.4, spreadDeg: 30 },
+  imps:       { name: 'Diablillos de fiesta', as: 'summon', telegraphS: 1.2, count: 2, enemy: 'skeleton_ghost' },
   // Esqueleto élite
   // Formas propias de cada jefe (una por jefe; el jefazo las mezcla en sus formas)
   cross:   { name: 'Cola de discoteca',  telegraphS: 1.0, damage: 26, length: 10, width: 1.7, secondS: 0.7 },      // cruz +, luego ×

@@ -161,7 +161,7 @@ export const ENEMIES = {
                       ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },
   boss_mushroom:    { hp: 800, speed: 2.4, damage: 22, range: 2.4, windup: 0.9, cooldown: 1.7, radius: 1.0, xp: 90 },
   boss_yeti:        { hp: 1000, speed: 2.8, damage: 26, range: 2.5, windup: 0.9, cooldown: 1.6, radius: 1.1, xp: 110 },
-  boss_demon:       { hp: 1000, speed: 2.6, damage: 18, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.0, xp: 120,
+  boss_demon:       { hp: 1000, speed: 2.6, damage: 13, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.0, xp: 120,
                       ranged: true, keepDistance: 5, projectileSpeed: 9, elements: ['fire'] },
   boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.2, xp: 150 },
   // Formas 2 y 3 del jefazo (ver `forms` en content.js): más rápido y pega más en cada una.
