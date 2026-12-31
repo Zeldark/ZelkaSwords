@@ -293,7 +293,7 @@ function onEvent(ev, snap) {
       if (ev.boss) {
         const boss = BOSSES.find((b) => b.wave === ev.wave);
         playSfx('bossRoar');
-        playMusic('boss');   // si no hay music-boss.mp3, sigue la de batalla
+        playMusic(ev.wave === BOSSES.at(-1).wave ? 'final' : 'boss');   // el jefazo final tiene su propio tema
         toast(pick(LINES.boss));   // el nombre sale en grande en la presentación (bossIntro)
         // El jefe corta al narrador si aún hablaba: su frase tiene que salir durante la presentación.
         if (boss && STORY.bossIntro[boss.name]) { stopVoice(); narrate(STORY.bossIntro[boss.name], boss.name); }
@@ -397,7 +397,7 @@ function onEvent(ev, snap) {
       bossEntranceFx(ev);
       flareRunes(ev.s);
       shake(0.6);
-      // Última forma: se hace el silencio y, al romperse la plaza, entra su propio tema.
+      // Última forma: se hace el silencio y, al romperse la plaza, entra su música.
       const ultima = ev.form >= (BOSSES.at(-1).forms?.length ?? 0);
       if (ultima) stopMusic();
       evolveTimers = [
