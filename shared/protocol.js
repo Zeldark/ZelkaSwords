@@ -20,7 +20,7 @@ export const MSG = {
   // --- Pantalla del PC -> servidor ---
   PAUSE_ACTION: 'pause_action', // { action: 'restart' | 'lobby' }  menú de pausa de la tele: repetir la sala o volver al menú
   PAUSE: 'pause',        // {}  el anfitrión pulsa P: pausa o reanuda la partida
-  START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala)
+  START: 'start',        // {}  el anfitrión pulsa Enter (en el lobby empieza; tras perder, repite la sala; tras ganar, vuelve al lobby)
   INTRO_DONE: 'intro_done', // {}  la tele terminó (o saltó con Escape) la intro o la frase de la sala: llega la primera oleada
   SET_OPTION: 'set_option', // { key: 'friendlyFire' | 'extraSeat' | 'testMode', value: boolean } o { key: 'difficulty', value: 'normal' | 'dificil' | 'locura' }
   TEST: 'test',          // { cmd: 'god' | 'skip' | 'room' | 'act' | 'goto' | 'bot' | 'nobots' | 'points' | 'event', room? }  solo con el modo prueba activo

@@ -136,6 +136,20 @@ test('hay jefe en las salas de jefe y la última sala gana la partida', () => {
   assert.equal(g.state, 'victory');
 });
 
+test('tras ganar, Enter vuelve al lobby con los mismos héroes; otro Enter empieza de cero', () => {
+  const { g, ps: [p] } = setup();
+  g.room = ROOMS.length - 1;
+  g.state = 'victory';
+  p.prog.level = 6;
+  g.pressStart();
+  assert.equal(g.state, 'lobby');
+  assert.ok(g.players.has(p.token) || [...g.players.values()].includes(p));
+  assert.equal(p.prog.level, 6);
+  g.pressStart();
+  assert.equal(g.state, 'playing');
+  assert.equal(g.room, 0);
+});
+
 test('el escudo se gasta al mantenerlo, se rompe y luego se recarga', () => {
   const { g, ps: [p] } = setup();
   const S = COMBAT.shield;

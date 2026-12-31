@@ -21,7 +21,7 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 
 | Tecla en el PC | Qué hace |
 |---|---|
-| **Enter** | Empezar (en el lobby) o reintentar la sala (tras perder) |
+| **Enter** | Empezar (en el lobby) reintentar la sala (tras perder) o volver a la pantalla de unirse (tras ganar) |
 | **P** | Pausa (para las uvas 🍇) |
 | **M** | Silencio |
 | **F** | Pantalla completa |

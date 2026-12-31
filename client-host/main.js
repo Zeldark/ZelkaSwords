@@ -165,7 +165,7 @@ function onFirstGesture(e) {
 window.addEventListener('pointerdown', onFirstGesture);
 window.addEventListener('keydown', onFirstGesture);
 
-// Enter: empezar en el lobby, o reintentar tras perder/ganar.
+// Enter: empezar en el lobby, reintentar tras perder o volver al lobby tras ganar.
 // Esc: salta la intro o el epílogo; si no, pausa (con menú). P: pausa. M: silencio. F: pantalla completa.
 // En pausa: R repite la sala y Q vuelve al menú.
 const isPaused = () => !$('paused').classList.contains('hidden');
@@ -618,6 +618,7 @@ function showIntro() {
 
 // Al ganar: el epílogo y después el resumen con las puntuaciones.
 function showEnding(msg) {
+  playMusic('victory');   // en bucle durante el epílogo y el resumen, hasta volver al lobby
   if (!STORY.ending?.length) return showSummary(msg);
   playSlides({ title: '¡Lo habéis conseguido!', lines: STORY.ending, images: STORY.endingImages, emoji: STORY.endingEmoji, cine: true,
     onDone: () => showSummary(msg, true) });
@@ -668,7 +669,7 @@ function showSummary(msg, afterEnding = false) {
     return card;
   });
   $('summary-cards').replaceChildren(...cards);
-  $('summary-hint').textContent = win ? 'Pulsa Enter para volver a empezar' : 'Pulsa Enter (o Reintentar en el móvil) para repetir la sala';
+  $('summary-hint').textContent = win ? 'Pulsa Enter para volver a la pantalla de unirse' : 'Pulsa Enter (o Reintentar en el móvil) para repetir la sala';
   $('summary').classList.remove('hidden');
   if (!afterEnding) speak($('summary-sub').textContent, { interrupt: true, say: ending });
 }

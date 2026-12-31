@@ -560,11 +560,18 @@ export class Game {
     this.phaseTimer = Math.min(this.phaseTimer, WAVE.afterTalkS);
   }
 
+  // Enter en el PC: empieza desde el lobby, vuelve a él tras ganar y repite la sala tras perder.
+  pressStart() {
+    if (this.state === 'lobby') this.start();
+    else if (this.state === 'victory') this.toLobby();
+    else this.retry();
+  }
+
   // Tras perder: se repite la sala actual con todos a tope de vida.
   retry() {
-    if (this.state !== 'gameover' && this.state !== 'victory') return;
+    if (this.state !== 'gameover') return;
     this.paused = false;
-    const room = this.state === 'victory' ? 0 : this.room;
+    const room = this.room;
     this.state = 'playing';
     this.resetRun(room);
     for (const p of this.players.values()) this.healAndPlace(p);

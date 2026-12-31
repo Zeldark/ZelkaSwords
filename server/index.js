@@ -143,8 +143,7 @@ wss.on('connection', (ws) => {
     if (ws.role === 'host') {
       if (msg.t === MSG.INTRO_DONE) game.introDone();
       if (msg.t === MSG.START) {
-        if (game.state === 'lobby') game.start();
-        else game.retry();
+        game.pressStart();
         broadcastLobby();
         broadcastPadState(true);
       }
