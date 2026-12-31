@@ -47,6 +47,7 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 | `sfx-enemyDeath.mp3` | `0.ogg` | congusbongus | [Bones rattle](https://opengameart.org/content/bones-rattle) | CC0 |
 | `sfx-levelUp.mp3`, `sfx-revive.mp3`, `sfx-join.mp3` | `Level Up.mp3`, `Ability Learn.mp3`, `Menu Confirm.mp3` | Joth | [7 Assorted Sound Effects](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | CC0 |
 | `music-lobby.mp3` | `wintery loop.wav` | Emma_MA | [Wintery loop](https://opengameart.org/content/wintery-loop) | CC0 |
+| `music-camp.mp3` | (compuesto para el juego) | Tema propio | — | Original |
 | `music-battle.mp3` | `determined_pursuit_loop.wav` | Emma_MA | [Determined Pursuit (Epic Orchestra Loop)](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop) | CC0 |
 | `music-boss.mp3` | `boss_battle_#2_metal_loop.wav` | nene | [Boss Battle #2 (Symphonic Metal)](https://opengameart.org/content/boss-battle-2-symphonic-metal) | CC0 |
 

@@ -315,7 +315,7 @@ function onEvent(ev, snap) {
     }
     case 'buy': playSfx('levelUp', 0.35); toast(`🛒 ${ev.name} compra ${ev.label}`); break;
     case 'camp':
-      playMusic('lobby');
+      playMusic('camp');
       setTimeout(() => banner('🔥 La Hoguera', 'Comprad 🪙 y mejorad ★ en el móvil. Cruzad la reja cuando estéis listos', 5000), 2600);
       break;
     case 'potion': playSfx('levelUp', 0.3); toast(`🧪 ${snap?.players.get(ev.id)?.name ?? 'Alguien'} se bebe su poción`); break;
@@ -328,8 +328,8 @@ function onEvent(ev, snap) {
       banner(ROOMS[ev.room].name, ROOMS[ev.room].label);
       // La plaza final: las puertas se cierran a la espalda y los faroles se apagan uno a uno.
       if (ev.room === ROOMS.length - 1) { reiniciaFinal(); setTimeout(() => { entraFinal(); playSfx('clang', 0.9); shake(0.5); }, 700); }
-      // En la Hoguera suena la música navideña tranquila del menú; en el resto, la de batalla.
-      playMusic(ROOMS[ev.room].kind === 'camp' ? 'lobby' : 'battle');
+      // La Hoguera tiene su propio tema, lento y melancólico; en el resto, la de batalla.
+      playMusic(ROOMS[ev.room].kind === 'camp' ? 'camp' : 'battle');
       // Evento sorpresa: se anuncia después del nombre de la sala.
       if (ev.roomEvent) {
         const re = ROOM_EVENTS.list[ev.roomEvent];

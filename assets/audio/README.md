@@ -1,11 +1,12 @@
 # Audio
 
 Todo es opcional: si falta un archivo, el juego usa el efecto sintetizado (o va sin música).
-Los que hay ahora son todos **CC0** de OpenGameArt; autores en [CREDITS.md](../../CREDITS.md).
+Los que hay ahora son **CC0** de OpenGameArt (menos el tema de la Hoguera, que es propio); autores en [CREDITS.md](../../CREDITS.md).
 
 | Archivo | Qué es | Dónde buscarlo |
 | --- | --- | --- |
-| `music-lobby.mp3` | Música navideña del menú y de la Hoguera (tranquila, en bucle): piano, carillón y cascabeles | OpenGameArt: `wintery loop` (CC0) |
+| `music-lobby.mp3` | Música navideña del menú (tranquila, en bucle): piano, carillón y cascabeles | OpenGameArt: `wintery loop` (CC0) |
+| `music-camp.mp3` | Música de la Hoguera (en bucle): arpa, chelo y cuerdas, lenta y melancólica | Tema propio, compuesto para el juego |
 | `music-battle.mp3` | Música de la partida (en bucle) | Pixabay Music: `medieval battle loop`, `epic fantasy loop` |
 | `music-boss.mp3` | Música de los jefes (en bucle; al limpiar la sala vuelve la de batalla) | `boss battle` |
 | `sfx-<nombre>.mp3` | Sustituye un efecto sintetizado | Kenney (audio), freesound.org, Pixabay |
