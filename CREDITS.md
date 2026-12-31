@@ -47,6 +47,7 @@ Los efectos que no tienen archivo (`start`, `playerDown`) siguen sintetizados en
 | `sfx-enemyDeath.mp3` | `0.ogg` | congusbongus | [Bones rattle](https://opengameart.org/content/bones-rattle) | CC0 |
 | `sfx-levelUp.mp3`, `sfx-revive.mp3`, `sfx-join.mp3` | `Level Up.mp3`, `Ability Learn.mp3`, `Menu Confirm.mp3` | Joth | [7 Assorted Sound Effects](https://opengameart.org/content/7-assorted-sound-effects-menu-level-up) | CC0 |
 | `music-lobby.mp3` | `wintery loop.wav` | Emma_MA | [Wintery loop](https://opengameart.org/content/wintery-loop) | CC0 |
+| `music-last.mp3` | `dova_mary_only_knows.mp3` (recortada para que se repita) | SOUND AIRYLUVS by ISAo (https://airyluvs.com/) | [Final Boss Appearance (Dark Fantasy)](https://opengameart.org/content/final-boss-appearance-dark-fantasy) | OGA-BY 3.0 |
 | `music-final.mp3` | (compuesto para el juego) | Tema propio | — | Original |
 | `music-victory.mp3` | (compuesto para el juego) | Tema propio | — | Original |
 | `music-camp.mp3` | (compuesto para el juego) | Tema propio | — | Original |

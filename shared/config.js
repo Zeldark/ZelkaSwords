@@ -290,7 +290,7 @@ export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 1, minPl
 // ---------- Volumen ----------
 // De 0 a 1. Cada canción lleva el suyo porque no están grabadas igual de fuertes.
 export const AUDIO = {
-  music: { lobby: 0.8, camp: 0.95, battle: 0.7, boss: 0.9, final: 0.72, victory: 0.75 },
+  music: { lobby: 0.8, camp: 0.95, battle: 0.7, boss: 0.9, final: 0.72, last: 0.6, victory: 0.75 },
   duck: 0.2,                 // a qué parte de su volumen baja la música mientras alguien habla
   // Los golpes de la pelea suenan más flojos que el resto de efectos, y el mismo no se repite antes de `gapMs`
   // (con seis pegando a la vez se amontonaban y solo se oían espadazos).

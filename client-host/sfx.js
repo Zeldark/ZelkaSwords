@@ -2,7 +2,7 @@
 // Si más adelante metes sonidos de Kenney o freesound en assets/audio/sfx-<nombre>.mp3
 // (por ejemplo sfx-hit.mp3), se usan esos en lugar del sintetizado.
 // Y la música: assets/audio/music-lobby.mp3 (menú), music-camp.mp3 (Hoguera), music-battle.mp3,
-// music-boss.mp3 (jefes) y music-final.mp3 (última forma del jefazo final) y music-victory.mp3 (al ganar). Ver CREDITS.md. Volúmenes en AUDIO (config.js).
+// music-boss.mp3 (jefes) y music-final.mp3 (jefazo final), music-last.mp3 (su última forma) y music-victory.mp3 (al ganar). Ver CREDITS.md. Volúmenes en AUDIO (config.js).
 import { voiceLines } from '/shared/voice.js';
 import { AUDIO } from '/shared/config.js';
 

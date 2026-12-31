@@ -9,7 +9,8 @@ Los que hay ahora son **CC0** de OpenGameArt (menos los temas de la Hoguera, del
 | `music-camp.mp3` | Música de la Hoguera (en bucle): arpa, chelo y cuerdas, lenta y melancólica | Tema propio, compuesto para el juego |
 | `music-battle.mp3` | Música de la partida (en bucle) | Pixabay Music: `medieval battle loop`, `epic fantasy loop` |
 | `music-boss.mp3` | Música de los jefes (en bucle; al limpiar la sala vuelve la de batalla) | `boss battle` |
-| `music-final.mp3` | Última forma del jefazo final (en bucle): coro, metales, cuerdas, timbales y campanas | Tema propio, compuesto para el juego |
+| `music-last.mp3` | Última forma del jefazo final (en bucle) | OpenGameArt: `Final Boss Appearance (Dark Fantasy)` de ISAo (OGA-BY 3.0) |
+| `music-final.mp3` | Las dos primeras formas del jefazo final (en bucle): coro, metales, cuerdas, timbales y campanas | Tema propio, compuesto para el juego |
 | `music-victory.mp3` | Al ganar: epílogo y resumen final (en bucle) | Tema propio, compuesto para el juego |
 | `sfx-<nombre>.mp3` | Sustituye un efecto sintetizado | Kenney (audio), freesound.org, Pixabay |
 

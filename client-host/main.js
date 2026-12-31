@@ -402,7 +402,7 @@ function onEvent(ev, snap) {
       const ultima = ev.form >= (BOSSES.at(-1).forms?.length ?? 0);
       if (ultima) stopMusic();
       evolveTimers = [
-        setTimeout(() => { shake(0.8); playSfx('earth', 0.9); playSfx('bossRoar'); if (ultima) playMusic('final'); }, ev.s * 1000 * 0.4),
+        setTimeout(() => { shake(0.8); playSfx('earth', 0.9); playSfx('bossRoar'); if (ultima) playMusic('last'); }, ev.s * 1000 * 0.4),
         setTimeout(() => {
           destello(); shake(0.9); playSfx('bossRoar');
           $('boss-card-name').textContent = ev.name; $('boss-card-title').textContent = ev.line ?? '';
