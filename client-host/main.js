@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
 import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
-import { unlockAudio, playSfx, playMusic, toggleMute, speak, stopVoice } from './sfx.js';
+import { unlockAudio, playSfx, playMusic, stopMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
 import { createScene, fxSamples, updateTorches, ensureRooms, ambientOf, flareRunes, vistaDe } from './scene.js';
 import { initAmbient, updateAmbient } from './ambient.js';
@@ -386,7 +386,7 @@ function onEvent(ev, snap) {
     case 'bossAttack':
       if (ev.boss && !ev.quiet) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
       break;
-    case 'bossEvolve':
+    case 'bossEvolve': {
       // El jefazo se transforma y todos se quedan clavados (trance): campanada, la cámara se acerca,
       // luego se aleja para ver romperse la plaza, y al final sale su nombre nuevo.
       bossCam = { x: ev.x, z: ev.z, until: performance.now() + ev.s * 1000 * 0.42 };
@@ -397,8 +397,11 @@ function onEvent(ev, snap) {
       bossEntranceFx(ev);
       flareRunes(ev.s);
       shake(0.6);
+      // Última forma: se hace el silencio y, al romperse la plaza, entra su propio tema.
+      const ultima = ev.form >= (BOSSES.at(-1).forms?.length ?? 0);
+      if (ultima) stopMusic();
       evolveTimers = [
-        setTimeout(() => { shake(0.8); playSfx('earth', 0.9); playSfx('bossRoar'); }, ev.s * 1000 * 0.4),
+        setTimeout(() => { shake(0.8); playSfx('earth', 0.9); playSfx('bossRoar'); if (ultima) playMusic('final'); }, ev.s * 1000 * 0.4),
         setTimeout(() => {
           destello(); shake(0.9); playSfx('bossRoar');
           $('boss-card-name').textContent = ev.name; $('boss-card-title').textContent = ev.line ?? '';
@@ -407,6 +410,7 @@ function onEvent(ev, snap) {
         }, ev.s * 1000 * 0.6),
       ];
       break;
+    }
     case 'tranceEnd': finTrance(); playSfx('bell', 1); destello(); shake(0.5); break;
     case 'bossPhase':
       playSfx('bossRoar');

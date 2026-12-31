@@ -285,3 +285,13 @@ export const SLOWMO = { durationS: 2.2, factor: 0.25 };
 // Tras el último jefe, si hay 2 o más jugadores: todos contra todos. Gana el último en pie
 // o, si se acaba el tiempo, el que más vida (en %) conserve.
 export const FINALE = { durationS: 40, damageFactor: 0.6, startInvulnS: 2.5, minPlayers: 2 };
+
+// ---------- Volumen ----------
+// De 0 a 1. Cada canción lleva el suyo porque no están grabadas igual de fuertes.
+export const AUDIO = {
+  music: { lobby: 0.8, camp: 0.95, battle: 0.7, boss: 0.9, final: 0.72 },
+  duck: 0.2,                 // a qué parte de su volumen baja la música mientras alguien habla
+  // Los golpes de la pelea suenan más flojos que el resto de efectos, y el mismo no se repite antes de `gapMs`
+  // (con seis pegando a la vez se amontonaban y solo se oían espadazos).
+  combat: { swing: 0.35, hit: 0.4, block: 0.45, dodge: 0.45, enemyDeath: 0.55 }, gapMs: 90,
+};

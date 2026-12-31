@@ -1,8 +1,10 @@
 // Efectos de sonido sintetizados con Web Audio: no hacen falta archivos ni licencias.
 // Si más adelante metes sonidos de Kenney o freesound en assets/audio/sfx-<nombre>.mp3
 // (por ejemplo sfx-hit.mp3), se usan esos en lugar del sintetizado.
-// Y la música: assets/audio/music-lobby.mp3 (menú), music-camp.mp3 (Hoguera), music-battle.mp3 y music-boss.mp3 (ver CREDITS.md).
+// Y la música: assets/audio/music-lobby.mp3 (menú), music-camp.mp3 (Hoguera), music-battle.mp3,
+// music-boss.mp3 (jefes) y music-final.mp3 (última forma del jefazo final). Ver CREDITS.md. Volúmenes en AUDIO (config.js).
 import { voiceLines } from '/shared/voice.js';
+import { AUDIO } from '/shared/config.js';
 
 let ctx = null;
 const files = new Map(); // nombre -> AudioBuffer | null
@@ -31,8 +33,16 @@ async function tryLoad(name) {
   } catch { /* sin archivo: se usa el sintetizado */ }
 }
 
+const lastAt = {};   // cuándo sonó por última vez cada golpe
 export function playSfx(name, volume = 0.5) {
   if (!ctx) return;
+  const golpe = AUDIO.combat[name];
+  if (golpe) {
+    const now = performance.now();
+    if (now - (lastAt[name] ?? -1e9) < AUDIO.gapMs) return;
+    lastAt[name] = now;
+    volume *= golpe;
+  }
   if (speaking) volume *= 0.45;   // mientras habla el narrador, los golpes suenan más bajo
   const buf = files.get(name);
   if (buf) {
@@ -106,13 +116,15 @@ const SYNTH = {
 };
 
 // ---------- Música (opcional) ----------
-const MUSIC = ['lobby', 'camp', 'battle', 'boss'];
+const MUSIC = Object.keys(AUDIO.music);
+let ducked = false;
+const musicVol = (name) => AUDIO.music[name] * (ducked ? AUDIO.duck : 1);
 const music = {};
 function musicEl(name) {
   if (!music[name]) {
     const el = music[name] = new Audio();
     el.loop = true;
-    el.volume = 0.35;
+    el.volume = musicVol(name);
     el.load();   // sin canción todavía: solo guarda el permiso (ver unlockAudio)
   }
   return music[name];
@@ -125,6 +137,8 @@ export async function playMusic(which) {
   if (!el.src) el.src = `/assets/audio/music-${which}.mp3`;
   el.play().catch(() => {});
 }
+// Silencio dramático: para la música hasta la próxima playMusic.
+export function stopMusic() { for (const el of Object.values(music)) el.pause(); }
 
 // Silencio (tecla M): para efectos y música. Devuelve si queda silenciado.
 let muted = false;
@@ -163,7 +177,8 @@ if (window.speechSynthesis) {
 let speaking = 0;
 // Baja la música mientras habla alguien, para que se entienda.
 function duck(on) {
-  for (const el of Object.values(music)) el.volume = on ? 0.06 : 0.35;
+  ducked = on;
+  for (const [name, el] of Object.entries(music)) el.volume = musicVol(name);
 }
 
 // ---------- Voz grabada ----------
