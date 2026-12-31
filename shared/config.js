@@ -155,18 +155,18 @@ export const ENEMIES = {
                       evade: 0.45, flying: true },
   // Jefes: cuerpo y golpe normal. Sus ataques especiales y su vida están en BOSSES (shared/content.js).
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
-  boss_dragon:      { hp: 900, speed: 3.0, damage: 20, range: 2.6, windup: 0.8, cooldown: 1.6, radius: 1.1, xp: 90 },
-  boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
-  boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 1.0, xp: 100,
+  boss_dragon:      { hp: 900, speed: 3.0, damage: 20, range: 2.6, windup: 0.8, cooldown: 1.6, radius: 1.43, xp: 90 },
+  boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.3, xp: 80 },
+  boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 1.3, xp: 100,
                       ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },
-  boss_mushroom:    { hp: 800, speed: 2.4, damage: 22, range: 2.4, windup: 0.9, cooldown: 1.7, radius: 1.0, xp: 90 },
-  boss_yeti:        { hp: 1000, speed: 2.8, damage: 26, range: 2.5, windup: 0.9, cooldown: 1.6, radius: 1.1, xp: 110 },
-  boss_demon:       { hp: 1000, speed: 2.6, damage: 13, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.0, xp: 120,
+  boss_mushroom:    { hp: 800, speed: 2.4, damage: 22, range: 2.4, windup: 0.9, cooldown: 1.7, radius: 1.3, xp: 90 },
+  boss_yeti:        { hp: 1000, speed: 2.8, damage: 26, range: 2.5, windup: 0.9, cooldown: 1.6, radius: 1.43, xp: 110 },
+  boss_demon:       { hp: 1000, speed: 2.6, damage: 13, range: 9,   windup: 0.8, cooldown: 1.5, radius: 1.3, xp: 120,
                       ranged: true, keepDistance: 5, projectileSpeed: 9, elements: ['fire'] },
-  boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.2, xp: 150 },
+  boss_final:       { hp: 1400, speed: 2.5, damage: 30, range: 2.6, windup: 0.9, cooldown: 1.6, radius: 1.56, xp: 150 },
   // Formas 2 y 3 del jefazo (ver `forms` en content.js): más rápido y pega más en cada una.
-  boss_final_king:  { hp: 1400, speed: 2.8, damage: 34, range: 2.6, windup: 0.8, cooldown: 1.4, radius: 1.2, xp: 150 },
-  boss_final_demon: { hp: 1400, speed: 3.2, damage: 38, range: 2.8, windup: 0.7, cooldown: 1.2, radius: 1.3, xp: 150 },
+  boss_final_king:  { hp: 1400, speed: 2.8, damage: 34, range: 2.6, windup: 0.8, cooldown: 1.4, radius: 1.56, xp: 150 },
+  boss_final_demon: { hp: 1400, speed: 3.2, damage: 38, range: 2.8, windup: 0.7, cooldown: 1.2, radius: 1.69, xp: 150 },
 };
 
 export const WAVE = {

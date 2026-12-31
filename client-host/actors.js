@@ -115,7 +115,7 @@ function makeActor(scene, key, extras, look = {}) {
     const blob = new THREE.Mesh(blobGeo, blobMat);
     blob.rotation.x = -Math.PI / 2;
     blob.position.y = 0.04;
-    blob.scale.setScalar(Math.max(0.5, Math.min(2.5, Math.max(size.x, size.z) * 0.45)));
+    blob.scale.setScalar(Math.max(0.5, Math.min(3.6, Math.max(size.x, size.z) * 0.45)));
     blob.renderOrder = 1;
     root.add(blob);
     model.userData.play(actor.initialAnim ?? 'idle', { once: !!actor.initialAnim });
@@ -148,7 +148,7 @@ function golpear(av, eb, now) {
     else if (!def.ranged) swingArc(av.root.position.x, av.root.position.z, eb.r, null, !!eb.boss || !!eb.big, '#ff5a3c');
   }
   if (av.model) {   // hacia donde mira
-    const d = av.golpe == null || def.ranged ? 0 : embestida(t, aviso);
+    const d = av.golpe == null || def.ranged ? 0 : embestida(t, aviso) * (eb.boss ? 1.6 : 1);
     av.model.position.x = d * Math.sin(av.model.rotation.y); av.model.position.z = d * Math.cos(av.model.rotation.y);
   }
   if (t > aviso + 0.5) av.golpe = null;
@@ -295,7 +295,7 @@ function ensureEnemy(scene, e, room) {
   a.bar.position.y = e.boss ? 3.4 : 2.3;
   // Aviso de golpe: círculo rojo bajo los pies durante el "windup".
   a.warn = new THREE.Mesh(
-    new THREE.CircleGeometry(e.boss ? 2.2 : 1.1, 32),
+    new THREE.CircleGeometry(e.boss ? 3 : 1.1, 32),
     new THREE.MeshBasicMaterial({ color: '#ff2a2a', transparent: true, opacity: 0.35, depthWrite: false }),
   );
   a.warn.rotation.x = -Math.PI / 2;
@@ -422,7 +422,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     const rise = rising.get(id);
     if (rise) {
       const k = Math.min(1, (now - rise.start) / rise.ms);
-      av.root.position.y = -3.2 * (1 - k) ** 2;
+      av.root.position.y = -4.8 * (1 - k) ** 2;
       av.root.position.x += Math.sin(now / 25) * 0.06 * (1 - k);
       av.bar.visible = false;
       if (k >= 1) rising.delete(id);
@@ -577,10 +577,10 @@ export function handleActorEvent(scene, ev, now) {
       if (e) playOnce(e, 'taunt', now);
       break;
     case 'weak':
-      if (e) floatText(scene, '¡Débil!', '#ffd166', e.root.position.x, 3.8, e.root.position.z, 0.9);
+      if (e) floatText(scene, '¡Débil!', '#ffd166', e.root.position.x, 5, e.root.position.z, 0.9);
       break;
     case 'resist':
-      if (e) floatText(scene, 'Resiste', '#a0a8b8', e.root.position.x, 3.8, e.root.position.z, 0.7);
+      if (e) floatText(scene, 'Resiste', '#a0a8b8', e.root.position.x, 5, e.root.position.z, 0.7);
       break;
     case 'blink': if (e) { e.blinkAt = now; punch(e, 1); } break;
     case 'bossAttack':
@@ -603,7 +603,7 @@ export function handleActorEvent(scene, ev, now) {
       }
       if (e) {
         // El daño de la quemadura sale en naranja y pequeño, sin animación de golpe.
-        floatText(scene, `${ev.amount}`, ev.dot ? '#ff9a3c' : '#ffe066', e.root.position.x, e.boss ? 3.6 : 2.5, e.root.position.z, ev.dot ? 0.6 : 0.9);
+        floatText(scene, `${ev.amount}`, ev.dot ? '#ff9a3c' : '#ffe066', e.root.position.x, e.boss ? 4.8 : 2.5, e.root.position.z, ev.dot ? 0.6 : 0.9);
         if (!ev.dot && !e.boss && now >= e.lockUntil) playOnce(e, 'hit', now, false, 1.6);
       }
       break;

@@ -160,6 +160,7 @@ export function swingArc(x, z, r, combo, wide = false, tono = null) {   // tono:
   m.rotation.x = -Math.PI / 2;
   m.rotation.z = r - Math.PI / 2;   // el anillo empieza en +x; lo giramos hacia donde mira
   m.position.set(x, 1.0, z);
+  if (tono && wide) m.scale.setScalar(1.45);   // los jefes, que son enormes
   shape(m, { life: 0.22, grow: 0.3 });
   if (combo) burst(x + Math.sin(r), 1, z + Math.cos(r), { count: 10, color: `#${color.getHexString()}`, speed: 2, up: 1 });
 }
