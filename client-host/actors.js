@@ -602,11 +602,7 @@ export function handleActorEvent(scene, ev, now) {
 }
 
 // Posición media de los jugadores vivos (para la cámara).
-export function playersCentroid() {
-  let x = 0, z = 0, n = 0;
-  for (const av of players.values()) {
-    if (av.wasDown) continue;
-    x += av.root.position.x; z += av.root.position.z; n++;
-  }
-  return n ? { x: x / n, z: z / n } : null;
+// Dónde está cada jugador en pie y conectado (`snap`: último estado del servidor), para encuadrarlos a todos.
+export function playersOnStage(snap) {
+  return [...players].filter(([id, av]) => !av.wasDown && snap.players.get(id)?.connected !== false).map(([, av]) => av.root.position);
 }

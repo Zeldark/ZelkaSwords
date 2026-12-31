@@ -12,7 +12,8 @@ import { updateTeam } from './team.js';
 import { QUALITY_MODES, QUALITY_LABEL } from './quality.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
-import { updateActors, handleActorEvent, playersCentroid } from './actors.js';
+import { updateActors, handleActorEvent, playersOnStage } from './actors.js';
+import { medioGrupo, zoomGrupo } from './encuadre.js';
 import { applyShake, shake, slowmo } from './juice.js';
 import { ponActo, entraFinal, reiniciaFinal } from './final.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
@@ -294,7 +295,8 @@ function onEvent(ev, snap) {
         playSfx('bossRoar');
         playMusic('boss');   // si no hay music-boss.mp3, sigue la de batalla
         toast(pick(LINES.boss));   // el nombre sale en grande en la presentación (bossIntro)
-        if (boss && STORY.bossIntro[boss.name]) narrate(STORY.bossIntro[boss.name], boss.name);
+        // El jefe corta al narrador si aún hablaba: su frase tiene que salir durante la presentación.
+        if (boss && STORY.bossIntro[boss.name]) { stopVoice(); narrate(STORY.bossIntro[boss.name], boss.name); }
       } else {
         banner(ev.of ? `Oleada ${ev.n} de ${ev.of}` : `Oleada ${ev.wave}`, pick(LINES.waveStart).replace('{n}', ev.n ?? ev.wave));
       }
@@ -691,17 +693,18 @@ renderer.setAnimationLoop((time) => {
     else reiniciaFinal();
     if (evolveTimers.length && !latest.trance) finTrance();   // también si la partida se corta a medias
     ensureRooms(scene, latest.room, latest.doorOpen, ROOM_EVENTS.list[latest.roomEvent]?.dim ?? 1);
-    // Cámara: centro de la sala; con la reja abierta, sigue al grupo hacia la siguiente.
-    const c = playersCentroid();
+    // Cámara: centro de la sala; con la reja abierta, entre el primero y el último, para que no se quede nadie fuera.
+    const grupo = latest.doorOpen ? playersOnStage(latest) : [];
     let fz = roomCenterZ(latest.room);
-    if (latest.doorOpen && c) fz = Math.min(fz, Math.max(roomCenterZ(latest.room + 1), c.z));
+    if (grupo.length) fz = medioGrupo(grupo, fz, roomCenterZ(latest.room + 1));
     // Presentación del jefe: la cámara se acerca a él unos segundos.
     if (bossCam && now < bossCam.until) follow(bossCam.x, bossCam.z, dt, 1.7);
     // En la Hoguera (más pequeña) la cámara se acerca un poco: más recogido.
     // Las salas de jefe grandes tienen su encuadre (vistaDe), hasta que el grupo sale por la reja.
     else {
-      const fuera = latest.doorOpen && c && c.z < roomCenterZ(latest.room) - 5, v = vistaDe(fuera ? -1 : latest.room);
-      follow(-v.sube, fz - v.sube, dt, ROOMS[latest.room]?.kind === 'camp' && !(latest.doorOpen && c && c.z < fz - 5) ? 1.2 : v.zoom);
+      const fuera = grupo.length > 0 && fz < roomCenterZ(latest.room) - 5, v = vistaDe(fuera ? -1 : latest.room);
+      const zoom = ROOMS[latest.room]?.kind === 'camp' && !fuera ? 1.2 : v.zoom;
+      follow(-v.sube, fz - v.sube, dt, zoomGrupo(grupo, -v.sube, fz - v.sube, innerWidth / innerHeight, zoom));
     }
     updateAmbient(dt, timer.getElapsed(), ambientOf(latest.room), 0, fz);
   }

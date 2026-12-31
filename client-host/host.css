@@ -236,6 +236,12 @@ body.cinema #team, body.cinema #hud, body.cinema #corner-join { opacity: 0; }
 #narrator-text { font-size: 1.7rem; line-height: 1.3; }
 @keyframes narratorIn { from { transform: translate(-50%, 30px); opacity: 0; } to { transform: translateX(-50%); opacity: 1; } }
 
+/* Durante la escena de cine la frase va como un subtítulo, dentro de la franja negra de abajo. */
+body.cinema #narrator:not(.hidden) { display: flex; align-items: center; justify-content: center; gap: 0.9rem; bottom: 0; height: 11vh; box-sizing: border-box;
+  width: 94vw; max-width: none; padding: 0; background: none; border: 0; box-shadow: none; z-index: 22; animation: none; }
+body.cinema #narrator-who { margin: 0; flex: none; }
+body.cinema #narrator-text { font-size: min(1.7rem, 3.6vh, 2vw); }
+
 /* Presentación de jefe */
 #cinema-top, #cinema-bottom { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 20; transition: height 0.45s ease; pointer-events: none; }
 #cinema-top { top: 0; } #cinema-bottom { bottom: 0; }
