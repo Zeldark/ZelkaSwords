@@ -30,11 +30,11 @@ export function inZone(z, px, pz, pad = PLAYER.radius) {
   return along >= -pad && along <= z.len + pad && Math.abs(side) <= z.w / 2 + pad;
 }
 
-// Elige y empieza un ataque. Devuelve false si no tiene ninguno.
-export function startAbility(game, e, target) {
+// Elige y empieza un ataque (o el que se le pida en `fijo`, que no se anuncia). Devuelve false si no tiene ninguno.
+export function startAbility(game, e, target, fijo = null) {
   const list = abilityList(e);
   if (!list.length) return false;
-  const id = list[Math.floor(game.random() * list.length)];
+  const id = fijo ?? list[Math.floor(game.random() * list.length)];
   const a = ABILITIES[id];
   e.cast = { id, left: a.telegraphS, target: target.id, ang: Math.atan2(target.x - e.x, target.z - e.z) };
   e.r = e.cast.ang;
@@ -144,7 +144,7 @@ export function startAbility(game, e, target) {
     }
     // summon, blink, revive, spin, fan: sin zona al principio (el PC muestra el nombre del ataque).
   }
-  game.event('bossAttack', { id: e.id, name: a.name, ability: id, boss: e.boss });
+  game.event('bossAttack', { id: e.id, name: a.name, ability: id, boss: e.boss, quiet: fijo ? true : undefined });
   return true;
 }
 
@@ -186,11 +186,13 @@ export function finishAbility(game, e) {
         const x = (game.random() * 2 - 1) * hw, z = game.roomZ + (game.random() * 2 - 1) * hd;
         if (!inRoomShape(game.room, x, z - game.roomZ, 1.5)) continue;
         const d = Math.min(...players.map((p) => Math.hypot(p.x - x, p.z - z)), 99);
-        if (d >= a.minDist && d <= a.maxDist + 4) { best = { x, z }; break; }
+        const [cerca, lejos] = e.bossDef?.teleportDist ?? [a.minDist, a.maxDist + 4];
+        if (d >= cerca && d <= lejos) { best = { x, z }; break; }
         if (!best || d > best.d) best = { x, z, d };
       }
       const from = { x: e.x, z: e.z };
       e.x = best.x; e.z = best.z;
+      if (e.bossDef?.teleportRestS) { e.state = 'recover'; e.timer = e.bossDef.teleportRestS; }   // se queda quieta un momento: la ocasión de pegarle
       game.event('blink', { id: e.id, x1: +from.x.toFixed(2), z1: +from.z.toFixed(2), x2: +e.x.toFixed(2), z2: +e.z.toFixed(2) });
       break;
     }

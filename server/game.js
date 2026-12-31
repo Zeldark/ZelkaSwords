@@ -1460,6 +1460,7 @@ export class Game {
       this.updateStatus(e, dt);
       if (e.hp <= 0) continue;
       e.cooldown = Math.max(0, e.cooldown - dt);
+      if (e.bossDef?.teleportEvery) e.teleportCd = (e.teleportCd ?? e.bossDef.teleportEvery) - dt;   // corre también mientras ataca
       // Fantasma: ciclo sólido → etéreo (no recibe daño ni ataca mientras está etéreo).
       if (def.ghost) {
         e.ghostT += dt;
@@ -1525,6 +1526,13 @@ export class Game {
       if (e.cast) {
         e.cast.left -= dt;
         if (e.cast.left <= 0) finishAbility(this, e);
+        continue;
+      }
+      // La Archimaga: desaparece y aparece por la sala, aparte de sus ataques.
+      if (e.teleportCd <= 0 && e.blind <= 0) {
+        e.teleportCd = e.bossDef.teleportEvery * (e.enraged ? 0.65 : 1);
+        e.abilityCd = Math.max(e.abilityCd, 1.4);   // al aparecer deja un respiro antes de atacar
+        startAbility(this, e, target, 'blink');
         continue;
       }
       if (e.abilityCd > 0 || e.bossDef || def.abilities) {

@@ -157,7 +157,7 @@ export const ENEMIES = {
   skeleton_boss:    { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
   boss_dragon:      { hp: 900, speed: 3.0, damage: 20, range: 2.6, windup: 0.8, cooldown: 1.6, radius: 1.1, xp: 90 },
   boss_porter:      { hp: 600, speed: 2.3, damage: 25, range: 2.3, windup: 1.0, cooldown: 1.8, radius: 1.0, xp: 80 },
-  boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 0.8, xp: 100,
+  boss_archmage:    { hp: 900, speed: 2.4, damage: 14, range: 9,   windup: 0.8, cooldown: 1.6, radius: 1.0, xp: 100,
                       ranged: true, keepDistance: 6, projectileSpeed: 8, elements: ['fire', 'ice'] },
   boss_mushroom:    { hp: 800, speed: 2.4, damage: 22, range: 2.4, windup: 0.9, cooldown: 1.7, radius: 1.0, xp: 90 },
   boss_yeti:        { hp: 1000, speed: 2.8, damage: 26, range: 2.5, windup: 0.9, cooldown: 1.6, radius: 1.1, xp: 110 },

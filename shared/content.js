@@ -37,7 +37,9 @@ export const BOSSES = [
     hp: 5600,
     attackEvery: 4,
     attacks: ['bells', 'ray', 'clock'],
-    phase2Attacks: ['blink'],
+    // Además de sus ataques, cada tantos segundos se teletransporta (más a menudo con media vida), a una distancia
+    // [mín, máx] del jugador más cercano, y al aparecer se queda quieta un momento.
+    teleportEvery: 6, teleportDist: [3.5, 7], teleportRestS: 1.2,
     phaseLine: '¡Aún quedan campanadas, mortales!',
   },
   {

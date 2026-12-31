@@ -92,7 +92,7 @@
       "file": "skeletons/Skeleton_Mage.glb",
       "right": "skeletons/Skeleton_Staff.gltf",
       "animSet": "skeleton",
-      "scale": 1.5
+      "scale": 2.1
     },
     "boss_final": {
       "file": "skeletons/Skeleton_Warrior.glb",

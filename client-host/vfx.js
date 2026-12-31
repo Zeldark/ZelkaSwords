@@ -456,6 +456,7 @@ export function updateBombs(dt) {
 export function blinkFx(ev) {
   burst(ev.x1, 1, ev.z1, { count: 30, color: '#9d4edd', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
   burst(ev.x2, 1, ev.z2, { count: 30, color: '#c77dff', speed: 3, up: 1.5, life: 0.6, size: 0.8 });
+  for (const [x, z] of [[ev.x1, ev.z1], [ev.x2, ev.z2]]) flatRing(x, z, 0.6, '#c77dff', { grow: 4 });
   flash(ev.x2, 1.5, ev.z2, '#c77dff', 25);
 }
 

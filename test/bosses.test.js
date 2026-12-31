@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { ENEMIES, BOSS_EVOLVE_S } from '../shared/config.js';
-import { BOSSES, ABILITIES, ROOMS, WAVES } from '../shared/content.js';
+import { BOSSES, ABILITIES, ROOMS, WAVES, inRoomShape } from '../shared/content.js';
 import { startAbility, inZone } from '../server/abilities.js';
 
 function seeded() { let s = 3; return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -111,15 +111,29 @@ test('Resaca eterna levanta esqueletos caídos', () => {
 
 test('Ahora me ves teletransporta a la Archimaga', () => {
   const { g, p, b } = bossFight(BOSSES.findIndex((x) => x.name.includes('Archimaga')));
-  b.enraged = true; b.abilityCd = 99;
-  const r = seeded();
-  let first = true;
-  g.random = () => (first ? ((first = false), 0.99) : r());   // primero elige blink
-  startAbility(g, b, p);
+  b.abilityCd = 99;
+  g.random = seeded();
+  startAbility(g, b, p, 'blink');
   assert.equal(b.cast.id, 'blink');
   const x0 = b.x, z0 = b.z;
   ticks(g, ABILITIES.blink.telegraphS + 0.1);
   assert.ok(Math.hypot(b.x - x0, b.z - z0) > 1, 'se ha movido');
+});
+
+test('la Archimaga se teletransporta sola desde el principio, y más a menudo con media vida', () => {
+  const saltos = (enfadada) => {
+    const { g, p, b } = bossFight(BOSSES.findIndex((x) => x.name.includes('Archimaga')));
+    g.random = seeded();
+    b.enraged = enfadada;
+    let n = 0;
+    const ev = g.event.bind(g);
+    g.event = (k, d) => { if (k === 'blink') { n++; assert.ok(inRoomShape(g.room, d.x2, d.z2 - g.roomZ, 1), 'aparece dentro de la sala'); } return ev(k, d); };
+    for (let i = 0; i < 40; i++) { p.hp = p.maxHp; ticks(g, 1); }
+    return n;
+  };
+  const tranquila = saltos(false), rabiosa = saltos(true);
+  assert.ok(tranquila >= 3, `solo ${tranquila} saltos en 40 s`);
+  assert.ok(rabiosa > tranquila, `${rabiosa} frente a ${tranquila}`);
 });
 
 test('el Remolino persigue y hace daño varias veces', () => {

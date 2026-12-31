@@ -384,7 +384,7 @@ function onEvent(ev, snap) {
     case 'shieldBreak': playSfx('block', 1); playSfx('hit', 0.6); break;
     case 'shieldBlock': playSfx('block', 0.5); break;
     case 'bossAttack':
-      if (ev.boss) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
+      if (ev.boss && !ev.quiet) { toast(`⚠ ${ev.name}`); playSfx('bossRoar', 0.35); }
       break;
     case 'bossEvolve':
       // El jefazo se transforma y todos se quedan clavados (trance): campanada, la cámara se acerca,

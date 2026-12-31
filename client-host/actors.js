@@ -347,7 +347,10 @@ function makeProjectile(pb) {
 
 // Coloca un actor entre dos estados (a, b) y elige correr/quieto según cuánto se mueve.
 function moveActor(a, sa, sb, t, dt) {
-  const nx = lerp(sa.x, sb.x, t), nz = lerp(sa.z, sb.z, t);
+  // Teletransporte: desaparece de un sitio y aparece en el otro, sin deslizarse por el suelo.
+  const salta = a.blinkAt && performance.now() - a.blinkAt < 600 && Math.hypot(sb.x - sa.x, sb.z - sa.z) > 1.5;
+  const nx = salta ? sb.x : lerp(sa.x, sb.x, t), nz = salta ? sb.z : lerp(sa.z, sb.z, t);
+  if (salta) { a.root.position.set(nx, 0, nz); a.speed = 0; }
   const moved = Math.hypot(nx - a.root.position.x, nz - a.root.position.z);
   a.speed = a.speed * 0.8 + (moved / Math.max(dt, 1e-3)) * 0.2;
   a.root.position.set(nx, 0, nz);
@@ -576,6 +579,7 @@ export function handleActorEvent(scene, ev, now) {
     case 'resist':
       if (e) floatText(scene, 'Resiste', '#a0a8b8', e.root.position.x, 3.8, e.root.position.z, 0.7);
       break;
+    case 'blink': if (e) { e.blinkAt = now; punch(e, 1); } break;
     case 'bossAttack':
       if (e) {
         if (!ev.boss) floatText(scene, ev.name, '#ff8a8a', e.root.position.x, 3.0, e.root.position.z, 0.8);
