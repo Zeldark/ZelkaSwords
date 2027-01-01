@@ -220,20 +220,83 @@ export function comboFx(ev, targetsNear) {
   }
 }
 
+// ---------- Piezas de la Carga (caballero) y de la Sombra (pícaro) ----------
+// Geometrías compartidas: salen muchas seguidas y así no se crean y destruyen a cada golpe.
+const glowMat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending });
+const waveGeo = share(new THREE.RingGeometry(0.8, 1, 56).rotateX(-Math.PI / 2));
+// Onda que acaba justo en el radio que golpea (shape crece en proporción: e^(grow·vida)).
+function wave(x, z, r, color, life) {
+  const m = new THREE.Mesh(waveGeo, glowMat(color, 1));
+  const r0 = r * 0.15;
+  m.scale.setScalar(r0);
+  m.position.set(x, 0.1, z);
+  shape(m, { life, grow: Math.log(r / r0) / life });
+}
+// Rombo alargado de 1 x 1, tumbado y apuntando a +z: la raya de un tajo.
+const slashGeo = share(new THREE.ShapeGeometry(new THREE.Shape([[0, -0.5], [0.5, 0.1], [0, 0.5], [-0.5, 0.1]].map(([x, y]) => new THREE.Vector2(x, y)))).rotateX(Math.PI / 2));
+function slash(x1, z1, x2, z2, color, width, life, y = 1.1) {
+  const len = Math.hypot(x2 - x1, z2 - z1);
+  if (len < 0.3) return;
+  const m = new THREE.Mesh(slashGeo, glowMat(color, 0.95));
+  m.scale.set(width, 1, len * 1.25);
+  m.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
+  m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
+  m.renderOrder = 7;
+  shape(m, { life });
+}
+// Aspa sobre el enemigo cortado.
+function crossCut(x, z, r) {
+  const a = Math.random() * Math.PI;
+  for (const k of [a, a + 1.3]) slash(x - Math.sin(k) * r, z - Math.cos(k) * r, x + Math.sin(k) * r, z + Math.cos(k) * r, '#f0d9ff', 0.28, 0.25, 1.4);
+}
+// Grietas del suelo (radio 1): rayos en zigzag que se afinan hacia fuera.
+const crackGeo = share((() => {
+  const pos = [];
+  for (let i = 0; i < 11; i++) {
+    let a = (i / 11) * Math.PI * 2 + Math.sin(i * 7) * 0.2, x = 0, z = 0, w = 0.05;
+    const n = 4, len = 0.75 + 0.25 * Math.abs(Math.sin(i * 3));
+    for (let j = 0; j < n; j++) {
+      a += Math.sin(i * 5 + j * 9) * 0.45;
+      const x2 = x + Math.sin(a) * len / n, z2 = z + Math.cos(a) * len / n, w2 = 0.05 * (1 - (j + 1) / n);
+      const px = Math.cos(a), pz = -Math.sin(a);
+      const A = [x - px * w, 0, z - pz * w], B = [x + px * w, 0, z + pz * w], C = [x2 + px * w2, 0, z2 + pz * w2], D = [x2 - px * w2, 0, z2 - pz * w2];
+      pos.push(...A, ...B, ...C, ...A, ...C, ...D);
+      x = x2; z = z2; w = w2;
+    }
+  }
+  return new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+})());
+function cracks(x, z, r) {
+  const giro = Math.random() * 6;
+  const put = (mat, y, k, life) => {
+    const m = new THREE.Mesh(crackGeo, mat);
+    m.position.set(x, y, z); m.scale.setScalar(r * k); m.rotation.y = giro;
+    shape(m, { life });
+  };
+  put(new THREE.MeshBasicMaterial({ color: '#1a100a', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false }), 0.05, 1.05, 1.6);
+  put(glowMat('#ffae3b', 1), 0.07, 1, 0.7);
+}
+// Estela del caballero mientras embiste (se llama cada fotograma): cuña de luz delante y polvo detrás.
+const ramGeo = share(new THREE.RingGeometry(0.95, 1.35, 20, 1, -Math.PI / 3, (Math.PI * 2) / 3).rotateX(-Math.PI / 2).rotateY(-Math.PI / 2));
+export function chargeTrail(x, z, r) {
+  if (!scene) return;
+  const m = new THREE.Mesh(ramGeo, glowMat('#ffe066', 0.6));
+  m.position.set(x + Math.sin(r) * 0.3, 0.7, z + Math.cos(r) * 0.3);
+  m.rotation.y = r;
+  shape(m, { life: 0.16 });
+  burst(x - Math.sin(r) * 0.5, 0.2, z - Math.cos(r) * 0.5, { count: 3, color: '#c8955a', speed: 1.5, up: 1.8, life: 0.5, size: 0.8, gravity: -4, additive: false });
+}
+
 // Habilidad especial de cada clase (evento 'special' del servidor).
 export function specialFx(ev) {
   if (!scene) return;
   switch (ev.kind) {
-    case 'charge': {
-      // Estela de polvo por donde ha pasado el caballero.
-      const steps = 8;
-      for (let i = 0; i <= steps; i++) {
-        const x = ev.x + ((ev.x2 ?? ev.x) - ev.x) * (i / steps), z = ev.z + ((ev.z2 ?? ev.z) - ev.z) * (i / steps);
-        burst(x, 0.3, z, { count: 5, color: '#c8955a', speed: 1.5, up: 1.5, life: 0.5, size: 0.6, gravity: -4, additive: false });
-      }
-      flatRing(ev.x2 ?? ev.x, ev.z2 ?? ev.z, 0.4, '#ffe066', { grow: 3, life: 0.4 });
+    case 'charge':
+      // Arranque: nube de polvo a la espalda y fogonazo. La estela la pone chargeTrail mientras corre.
+      burst(ev.x, 0.3, ev.z, { count: 26, color: '#c8955a', speed: 4, up: 2, life: 0.6, size: 0.9, gravity: -4, additive: false });
+      flatRing(ev.x, ev.z, 0.4, '#ffe066', { grow: 5, life: 0.3, width: 0.3 });
+      flash(ev.x, 1.2, ev.z, '#ffd23f', 25, 0.25);
       break;
-    }
     case 'whirlwind':
       flatRing(ev.x, ev.z, 0.6, '#ffffff', { grow: ev.radius * 1.5, life: 0.35, width: 0.5 });
       flatRing(ev.x, ev.z, 0.4, '#ff6b6b', { grow: ev.radius * 1.2, life: 0.45, width: 0.3 });
@@ -252,11 +315,30 @@ export function specialFx(ev) {
       break;
     }
     case 'shockwave':
-      // Onda al final de la Carga del Campeón (nivel 5).
-      flatRing(ev.x, ev.z, 0.5, '#ffe066', { grow: ev.radius * 1.7, life: 0.45, width: 0.6 });
-      flatRing(ev.x, ev.z, 0.3, '#ffffff', { grow: ev.radius * 1.3, life: 0.35, width: 0.3 });
-      burst(ev.x, 0.4, ev.z, { count: 40, color: '#c8955a', speed: 7, up: 2, life: 0.6, size: 0.7, gravity: -6, additive: false });
-      flash(ev.x, 1.2, ev.z, '#ffd23f', 35, 0.3);
+      // Frenazo de la Carga: el suelo se agrieta, saltan piedras y sale una onda del tamaño del golpe.
+      cracks(ev.x, ev.z, ev.radius);
+      wave(ev.x, ev.z, ev.radius, '#ffe066', 0.4);
+      wave(ev.x, ev.z, ev.radius * 0.7, '#ffffff', 0.28);
+      sphere(ev.x, 0.5, ev.z, 0.7, '#ffcf6a', { life: 0.25, grow: 6, opacity: 0.7 });
+      burst(ev.x, 0.4, ev.z, { count: 45, color: '#c8955a', speed: ev.radius * 2, up: 2, life: 0.7, size: 0.9, gravity: -6, additive: false });
+      burst(ev.x, 0.4, ev.z, { count: 30, color: '#6b5a48', speed: 5, up: 8, life: 0.9, size: 0.45, gravity: -18, additive: false });
+      burst(ev.x, 0.8, ev.z, { count: 30, color: '#ffe066', speed: 9, up: 3, life: 0.4, size: 0.4 });
+      flash(ev.x, 1.2, ev.z, '#ffd23f', 50, 0.35);
+      break;
+    case 'cut':
+      // Tajo de la Sombra: raya de luz que atraviesa al enemigo y humo donde estaba el pícaro.
+      slash(ev.x1, ev.z1, ev.x, ev.z, '#b06bff', 0.55, 0.35);
+      slash(ev.x1, ev.z1, ev.x, ev.z, '#ffffff', 0.18, 0.22);
+      crossCut(ev.tx, ev.tz, ev.boss ? 2 : 1.3);
+      burst(ev.x1, 0.9, ev.z1, { count: 8, color: '#3a1d5c', speed: 1.5, up: 1, life: 0.6, size: 1.1, gravity: 0, additive: false });
+      burst(ev.tx, 1.1, ev.tz, { count: 12, color: '#d9a8ff', speed: 7, up: 2, life: 0.3, size: 0.4 });
+      flash(ev.tx, 1.4, ev.tz, '#b06bff', 22, 0.18);
+      break;
+    case 'cutEnd':
+      // Reaparece en su sitio y se envuelve en sombra.
+      slash(ev.x1, ev.z1, ev.x, ev.z, '#7b3fc4', 0.3, 0.3);
+      flatRing(ev.x, ev.z, 0.4, '#b06bff', { grow: 6, life: 0.4, width: 0.35 });
+      burst(ev.x, 1, ev.z, { count: 30, color: '#3a1d5c', speed: 3, up: 1, life: 0.8, size: 1.2, gravity: 0, additive: false });
       break;
     case 'shadowBurst':
       // Danza de sombras (nivel 5): el golpe desde la sombra alcanza a todos alrededor.

@@ -130,6 +130,7 @@ let lastStatus = null;
 let lastLevel = null;
 let lastTrance = false;
 let lastPoints = null;
+let lastCd = Infinity;   // espera de la especial en el último aviso (si sube, se acaba de usar)
 function updateProgress(st) {
   if (st.level == null) return;
   lastStatus = st;
@@ -146,6 +147,9 @@ function updateProgress(st) {
   lastLevel = st.level;
   $('special-name').textContent = st.special ?? 'Especial';
   document.querySelector('.act.attack').dataset.charged = `⚡ ${st.charged ?? 'Ataque cargado'}: suelta`;
+  // Las especiales que embisten se notan también en la mano.
+  if (st.specialCd > lastCd && ['knight', 'rogue'].includes(myCls)) vibrate(myCls === 'knight' ? [40, 180, 180] : [25, 60, 25, 60, 25, 60, 60]);
+  lastCd = st.specialCd ?? 0;
   $('special-cd').textContent = st.specialCd > 0 ? st.specialCd : '';
   // Aguante del escudo: anillo alrededor del botón Bloquear; gris si está roto.
   const blockBtn = document.querySelector('.act.block');
@@ -253,7 +257,7 @@ const STAT_LOOK = {
 function specialDesc(cls, lv) {
   if (lv >= SPECIAL_MAX) return `Al máximo: ${specialStats(cls, SPECIAL_MAX).name}`;
   if (lv + 1 >= SPECIAL_MAX) return `Nivel 5: ${SPECIALS[cls].top.name}`;
-  return cls === 'rogue' ? 'Más tiempo en la sombra y golpe más fuerte' : 'Más daño y más alcance';
+  return cls === 'rogue' ? 'Un tajo más, más daño y más tiempo en la sombra' : 'Más daño y más alcance';
 }
 const SHOP_EMOJI = { heal: '🧪', maxhp: '🫀', sharpen: '🗡️', phoenix: '🪶' };
 const cardArt = {};   // nombre -> 'ok' | 'none' (para no pedir la imagen cada vez)

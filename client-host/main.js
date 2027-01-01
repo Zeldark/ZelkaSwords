@@ -14,7 +14,7 @@ import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
 import { updateActors, handleActorEvent, playersOnStage } from './actors.js';
 import { medioGrupo, zoomGrupo } from './encuadre.js';
-import { applyShake, shake, slowmo } from './juice.js';
+import { applyShake, shake, slowmo, hitstop } from './juice.js';
 import { ponActo, entraFinal, reiniciaFinal } from './final.js';
 import { initVfx, burst, updateVfx, comboFx, specialFx, updateZones, zoneHitFx, blinkFx, fireballFx, chargedFx, bombFx, updateBombs, bossEntranceFx } from './vfx.js';
 
@@ -434,11 +434,12 @@ function onEvent(ev, snap) {
     }
     case 'special':
       specialFx(ev);
-      shake(ev.small ? 0.08 : 0.25);
+      shake(ev.small || ev.kind === 'cutEnd' ? 0.08 : ev.kind === 'shockwave' ? 0.6 : ev.kind === 'cut' ? 0.14 : 0.25);
+      if (ev.kind === 'shockwave') hitstop(130);
       // Al lanzar la versión de nivel 5, su nombre aparece en la tele.
       if (ev.level >= 5 && ev.name) toast(`✨ ${ev.name}`);
-      playSfx({ charge: 'dodge', whirlwind: 'swing', meteor: 'fire', shadow: 'dodge', rain: 'dodge', shockwave: 'earth', shadowBurst: 'hit' }[ev.kind] ?? 'hit', ev.small ? 0.35 : 0.7);
-      if ((ev.kind === 'meteor' && !ev.small) || ev.kind === 'charge') playSfx('earth', 0.5);
+      playSfx({ charge: 'rush', whirlwind: 'swing', meteor: 'fire', shadow: 'vanish', rain: 'dodge', shockwave: 'slam', shadowBurst: 'slash', cut: 'slash', cutEnd: 'vanish' }[ev.kind] ?? 'hit', ev.small ? 0.35 : 0.7);
+      if (ev.kind === 'meteor' && !ev.small) playSfx('earth', 0.5);
       break;
     case 'dodge': playSfx('dodge', 0.4); break;
     case 'death':
