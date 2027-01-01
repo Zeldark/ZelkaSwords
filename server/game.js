@@ -686,7 +686,11 @@ export class Game {
     if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
     if (this.options.god && !p.bot) return false;   // modo prueba: invencible
     if (hasShield(p)) { this.event('shielded', { id: p.id }); return false; }   // potenciador de escudo
-    if (!from?.token) amount *= this.difficulty().dmg;   // golpes de esqueletos (no el fuego amigo)
+    const foe = !from?.token;              // golpe de un enemigo (no de otro jugador)
+    const cls = CLASSES[p.cls];
+    // Los que pelean de cerca llevan armadura: reciben todos los golpes que a distancia ni llegan.
+    // Contra otros jugadores (fuego amigo y la pelea por la uva) no cuenta.
+    if (foe) amount *= this.difficulty().dmg * (1 - (cls.armor ?? 0));
     let blocked = false;
     // Escudo burbuja: para el golpe venga de donde venga, pero cada golpe gasta aguante.
     if (p.act === 'block') {
@@ -695,7 +699,7 @@ export class Game {
       blocked = true;
       p.stats.blocks++;
       this.event('block', { id: p.id });
-      this.drainShield(p, stopped * COMBAT.shield.hitCost);
+      this.drainShield(p, stopped * COMBAT.shield.hitCost * (foe ? cls.shieldCost ?? 1 : 1));
     }
     p.hp = Math.max(0, p.hp - Math.round(amount));
     this.event('hurt', { id: p.id, amount: Math.round(amount) });
