@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
-import { MAX_PLAYERS, MAX_PLAYERS_LIMIT, TICK_RATE } from '../shared/config.js';
+import { CLASSES, MAX_PLAYERS, MAX_PLAYERS_LIMIT, TICK_RATE } from '../shared/config.js';
 
 test('la plaza extra admite hasta MAX_PLAYERS_LIMIT y nada más', () => {
   const g = new Game();
@@ -78,5 +78,5 @@ test('la dificultad del lobby multiplica cuántos salen, su vida y su daño', as
   normal.damagePlayer(p1, 10, { x: 0, z: 0 });
   locura.damagePlayer(p2, 10, { x: 0, z: 0 });
   assert.ok(p2.maxHp - p2.hp > p1.maxHp - p1.hp);
-  assert.equal(p2.maxHp - p2.hp, Math.round(10 * DIFFICULTIES.locura.dmg));
+  assert.equal(p2.maxHp - p2.hp, Math.round(10 * DIFFICULTIES.locura.dmg * (1 - CLASSES.knight.armor)));
 });

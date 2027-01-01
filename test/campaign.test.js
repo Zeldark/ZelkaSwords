@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Game } from '../server/game.js';
 import { botInput } from '../server/testmode.js';
-import { WAVE, SHOP, POTION } from '../shared/config.js';
+import { CLASSES, WAVE, SHOP, POTION } from '../shared/config.js';
 import { ROOMS, WAVES, ACTS, BOSSES, actScale, actStart } from '../shared/content.js';
 
 function seeded(s = 11) { return () => ((s = (s * 16807) % 2147483647) / 2147483647); }
@@ -92,7 +92,7 @@ test('la poción de bolsillo se bebe sola y la pluma de fénix evita caer una ve
   assert.ok(g.buy('t0', 'phoenix'));
   g.resetRun(actStart(1));
   p.invuln = 0;
-  g.damagePlayer(p, (p.maxHp * 0.8) / g.difficulty().dmg);
+  g.damagePlayer(p, (p.maxHp * 0.8) / (g.difficulty().dmg * (1 - CLASSES[p.cls].armor)));
   assert.equal(p.potions, 1);
   assert.ok(p.hp > p.maxHp * POTION.below);
   p.potions = 0; p.invuln = 0;
