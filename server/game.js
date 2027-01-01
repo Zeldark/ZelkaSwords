@@ -532,6 +532,14 @@ export class Game {
     p.input = emptyInput();
   }
 
+  // El mando lleva un momento callado (wifi atascada): el héroe suelta todo y se queda quieto.
+  releaseInput(token) {
+    const p = this.players.get(token);
+    if (!p) return;
+    p.holdT = 0;   // que no suelte solo un ataque cargado
+    p.input = emptyInput();
+  }
+
   // Solo se aceptan valores de input, nunca posiciones.
   applyInput(token, msg) {
     const p = this.players.get(token);

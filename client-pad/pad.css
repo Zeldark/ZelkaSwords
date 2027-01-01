@@ -119,6 +119,10 @@ button.down, .act.down { transform: translateY(4px) scale(0.95); box-shadow: 0 2
   text-align: center; padding: 2rem; font-size: 1.1rem; background: radial-gradient(circle, rgba(140,0,0,0.45), rgba(60,0,0,0.85)); pointer-events: none; }
 #trance-overlay { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; justify-content: center;
   text-align: center; padding: 2rem; font-size: 1.1rem; background: radial-gradient(circle, rgba(110,50,200,0.55), rgba(30,8,70,0.9)); pointer-events: none; }
+#lost-overlay { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: 0.5rem; align-items: center; justify-content: center;
+  text-align: center; padding: 2rem; font-size: 1.1rem; background: rgba(10,8,14,0.8); pointer-events: none; }
+#lost-overlay b { font-size: 2rem; color: #ffd166; }
+#weak { font-size: 0.85rem; font-weight: 800; color: #ffb347; white-space: nowrap; }
 #trance-overlay b { font-size: 2rem; color: #ffe08a; }
 #down-overlay b { font-size: 2rem; }
 body.hurt #pad { animation: hurt 0.25s; }

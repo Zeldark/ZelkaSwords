@@ -1,11 +1,12 @@
 // Mando del móvil: pantallas de entrada, joystick virtual y botones.
 // Solo envía inputs al servidor; nunca posiciones.
-import { SHOP, CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, ELEMENTS } from '/shared/config.js';
+import { SHOP, CLASSES, PLAYER_COLORS, PAD_INPUT_RATE, PAD_HEARTBEAT_MS, PAD_MOVE_MS, PAD_LINK, ELEMENTS } from '/shared/config.js';
 import { MSG, encode, decode } from '/shared/protocol.js';
 import { STATS, CHARGED, SPECIALS, SPECIAL_MAX, specialStats } from '/shared/skills.js';
 import { EMOTES } from '/shared/content.js';
 import { COMBOS, getCombo } from '/shared/combos.js';
 import { keepAwake } from './wakelock.js';
+import { createConnection } from './conexion.js';
 
 const $ = (id) => document.getElementById(id);
 const TOKEN_KEY = 'zelkaswords.token';
@@ -22,36 +23,44 @@ document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 
 // ---------- Conexión con reconexión automática ----------
-let ws = null;
 let joined = false;
-let wantJoin = null;     // último JOIN enviado, para repetirlo al reconectar
-let retry = 0;
+let wantJoin = null;     // ya ha jugado: al reconectar vuelve a entrar solo
 
-function connect() {
-  // Ya hay una conexión en marcha (p. ej. reconectó al volver a la pestaña): no abrir otra.
-  if (ws && (ws.readyState === WebSocket.CONNECTING || ws.readyState === WebSocket.OPEN)) return;
-  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
-  ws = new WebSocket(`${proto}://${location.host}/ws`);
-  ws.onopen = () => {
-    retry = 0;
-    ws.send(encode(MSG.HELLO, { role: 'pad', token: localStorage.getItem(TOKEN_KEY) }));
-  };
-  ws.onmessage = (e) => handle(decode(e.data));
-  ws.onclose = () => {
+const link = createConnection({
+  url: `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
+  cfg: PAD_LINK, encode, decode,
+  onOpen: () => link.send(MSG.HELLO, { role: 'pad', token: localStorage.getItem(TOKEN_KEY), ...link.info }),
+  onMessage: handle,
+  onDown: () => {
     joined = false;
-    $('pad-status').textContent = 'Reconectando…';
     if (!wantJoin) show('connecting');
-    setTimeout(connect, Math.min(500 * 2 ** retry++, 4000));
-  };
+  },
+});
+const send = link.send;
+setInterval(() => { link.check(); showSignal(); }, 100);
+
+// Al volver a la pestaña, desbloquear el móvil o recuperar la wifi: reconecta ya.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') link.wake(); });
+window.addEventListener('pageshow', (e) => { if (e.persisted) link.wake(); });
+window.addEventListener('online', () => link.wake());
+
+// Aviso grande si el corte dura más de un suspiro, y 📶 en la cabecera si la wifi va lenta.
+let downSince = 0;
+function showSignal() {
+  const now = performance.now();
+  if (joined || !wantJoin) downSince = 0;
+  else downSince ||= now;
+  $('lost-overlay').classList.toggle('hidden', !downSince || now - downSince < 600);
+  $('weak').classList.toggle('hidden', !(joined && link.rtt > PAD_LINK.slowMs));
 }
 
-// Al volver a la pestaña o desbloquear el móvil: si se cortó la conexión, reconecta ya.
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && ws && ws.readyState === WebSocket.CLOSED) { retry = 0; connect(); }
-});
-
-function send(type, data) {
-  if (ws?.readyState === WebSocket.OPEN) ws.send(encode(type, data));
+// El gesto de «atrás» (deslizar desde el borde, justo donde está el joystick) cerraba el mando.
+let backGuard = false;
+function guardBack() {
+  if (backGuard) return;
+  backGuard = true;
+  history.pushState({ mando: true }, '');
+  window.addEventListener('popstate', () => history.pushState({ mando: true }, ''));
 }
 
 function handle(msg) {
@@ -305,6 +314,7 @@ function enterGameMode() {
     ?.then?.(() => screen.orientation?.lock?.('landscape'))
     .catch(() => {});
   keepAwake();
+  guardBack();
 }
 
 // ---------- Joystick virtual (flotante: aparece donde pones el dedo) ----------
@@ -327,6 +337,8 @@ zone.addEventListener('pointerdown', (e) => {
   moveStick(e);
 });
 zone.addEventListener('pointermove', (e) => { if (e.pointerId === stickPointer) moveStick(e); });
+// En iPhone, deslizar desde el borde izquierdo vuelve a la página anterior: aquí es mover el joystick.
+zone.addEventListener('touchstart', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 const endStick = (e) => {
   if (e.pointerId !== stickPointer) return;
   stickPointer = null;
@@ -431,17 +443,22 @@ document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
 
 // ---------- Envío de inputs ----------
-let seq = 0, lastSent = '', lastSentAt = 0;
+let seq = 0, lastSent = '', lastButtons = '', lastSentAt = 0;
 setInterval(() => {
   if (!joined) return;
   const key = JSON.stringify(input);
   const now = performance.now();
   if (key === lastSent && now - lastSentAt < PAD_HEARTBEAT_MS) return;
-  lastSent = key; lastSentAt = now;
-  send(MSG.INPUT, { seq: ++seq, ...input });
+  // Un botón, o soltar el joystick, sale al momento; moverlo, como mucho cada PAD_MOVE_MS.
+  const buttons = `${input.attack}${input.dodge}${input.block}${input.special}${!input.mx && !input.my}`;
+  if (buttons === lastButtons && now - lastSentAt < PAD_MOVE_MS) return;
+  // Con la wifi atascada no se encola: se prueba en el siguiente turno, y los toques no se pierden.
+  if (!send(MSG.INPUT, { seq: seq + 1, ...input }, { fresh: true })) return;
+  seq++;
+  lastSent = key; lastButtons = buttons; lastSentAt = now;
   unsent.clear();
   for (const k of releaseAfterSend) input[k] = false;
   releaseAfterSend.clear();
 }, 1000 / PAD_INPUT_RATE);
 
-connect();
+link.open();

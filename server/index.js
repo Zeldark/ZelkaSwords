@@ -9,13 +9,14 @@ import { WebSocketServer } from 'ws';
 import QRCode from 'qrcode';
 
 import {
-  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, PAD_STATE_MS, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
+  DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, PAD_STATE_MS, PAD_SILENCE, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
 import { DIFFICULTIES, STARTS } from '../shared/content.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
 import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
+import { logPad } from './registro.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 process.chdir(ROOT); // data/ siempre relativo a la raíz del proyecto
@@ -100,6 +101,7 @@ function broadcastPadState(force = false) {
     if (ws.role !== 'pad' || !ws.joined) continue;
     const status = game.padStatus(ws.token);
     if (!status) continue;
+    if (ws.bufferedAmount > PAD_SILENCE.maxQueued) continue;   // wifi atascada: luego irá el estado más nuevo
     const key = JSON.stringify(status);
     if (!force && key === ws.lastStatus) continue;
     ws.lastStatus = key;
@@ -107,16 +109,24 @@ function broadcastPadState(force = false) {
   }
 }
 
-wss.on('connection', (ws) => {
+wss.on('connection', (ws, req) => {
   ws.role = null;
+  ws.lastSeen = performance.now();
+  ws.agent = req.headers['user-agent'];
   ws.isAlive = true;
   ws.on('pong', () => { ws.isAlive = true; });
 
   ws.on('message', (raw) => {
+    ws.lastSeen = performance.now();
+    ws.isAlive = true;
+    ws.still = false;
     const msg = decode(raw);
     if (!msg) return;
 
-    if (msg.t === MSG.PING) return send(ws, MSG.PONG, { c: msg.c });
+    if (msg.t === MSG.PING) {
+      if (Number.isFinite(msg.rtt)) { ws.rtt = msg.rtt; ws.rttMax = Math.max(ws.rttMax ?? 0, msg.rtt); }
+      return send(ws, MSG.PONG, { c: msg.c });
+    }
 
     // Primer mensaje: identifica si es la pantalla del PC o un móvil.
     if (!ws.role) {
@@ -127,6 +137,8 @@ wss.on('connection', (ws) => {
         broadcastLobby();
       } else {
         ws.role = 'pad';
+        ws.drops = Number(msg.drops) || 0;
+        ws.why = String(msg.why ?? '').slice(0, 40);
         // Si el móvil ya tenía token lo reutilizamos; si no, se le da uno nuevo.
         ws.token = typeof msg.token === 'string' && /^[a-f0-9]{32}$/.test(msg.token) ? msg.token : newToken();
         const profile = getProfile(ws.token);
@@ -211,11 +223,14 @@ wss.on('connection', (ws) => {
           other.joined = false;
           send(other, MSG.REJECTED, { reason: 'Tu personaje se ha abierto en otra pestaña.' });
           other.close();
+          logPad('sustituida', other, game.players.get(ws.token)?.name);
         }
       }
       const p = game.addPlayer(ws.token, { name, cls, progress, reset });
       if (!p) return send(ws, MSG.REJECTED, { reason: `La partida está llena (${game.options.maxPlayers} jugadores).` });
       ws.joined = true;
+      ws.joinedAt = performance.now();
+      logPad('entra', ws, p.name);
       send(ws, MSG.JOINED, { id: p.id, colorIndex: p.colorIndex, name: p.name, cls: p.cls });
       ws.lastStatus = null;
       broadcastPadState();
@@ -238,9 +253,10 @@ wss.on('connection', (ws) => {
     }
   });
 
-  ws.on('close', () => {
+  ws.on('close', (code) => {
     if (ws.role === 'host') hosts.delete(ws);
     if (ws.role === 'pad' && ws.joined) {
+      logPad(ws.silent ? 'sin señal' : 'se va', ws, game.players.get(ws.token)?.name, code);
       game.setDisconnected(ws.token);
       broadcastLobby();
     }
@@ -255,6 +271,17 @@ setInterval(() => {
     ws.ping();
   }
 }, 5000);
+
+// Mandos callados: el móvil manda algo al menos cada PAD_HEARTBEAT_MS mientras juega.
+setInterval(() => {
+  const now = performance.now();
+  for (const ws of wss.clients) {
+    if (ws.role !== 'pad' || !ws.joined) continue;
+    const quiet = now - ws.lastSeen;
+    if (quiet > PAD_SILENCE.goneMs) { ws.silent = true; ws.terminate(); }
+    else if (quiet > PAD_SILENCE.stillMs && !ws.still) { ws.still = true; game.releaseInput(ws.token); }
+  }
+}, 250);
 
 // ---------- Bucles de simulación y snapshots ----------
 let lastTick = performance.now();
