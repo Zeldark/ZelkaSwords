@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { velocidadGolpe, embestida, impacto, finAnimacion, gestoEspecial } from '../client-host/golpe.js';
+import { velocidadGolpe, embestida, impacto, finAnimacion, gestoEspecial, puedeAnimar } from '../client-host/golpe.js';
 import { ENEMIES } from '../shared/config.js';
-import { ABILITIES } from '../shared/content.js';
+import { ABILITIES, EMOTES } from '../shared/content.js';
 
 test('el arma cae cuando el servidor hace el daño, en todos los enemigos que avisan', () => {
   const dura = 1.07, parte = impacto('skeleton');
@@ -29,4 +29,13 @@ test('cada ataque especial tiene su gesto', () => {
   for (const [id, a] of Object.entries(ABILITIES)) assert.ok(['attack', 'cast'].includes(gestoEspecial(id, a)), id);
   assert.equal(gestoEspecial('snowcharge', ABILITIES.snowcharge), 'attack');
   assert.equal(gestoEspecial('bells', ABILITIES.bells), 'cast');
+});
+
+test('un caído se queda en el suelo: ni burlas ni golpes retrasados lo ponen de pie', () => {
+  const gestos = ['attack', 'dodge', 'hit', 'spawn', ...Object.keys(EMOTES.list).map((e) => `emote_${e}`)];
+  for (const g of gestos) {
+    assert.equal(puedeAnimar(true, g), false, g);
+    assert.equal(puedeAnimar(false, g), true, g);
+  }
+  assert.equal(puedeAnimar(true, 'death'), true);
 });

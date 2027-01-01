@@ -12,6 +12,9 @@ export const velocidadGolpe = (dura, parte, aviso) => (dura > 0 && aviso > 0 ? M
 // y `dura` en segundos: si se mezclan, el golpe se corta nada más empezar.
 export const finAnimacion = (ahora, dura) => ahora + dura * 0.85 * 1000;
 
+// Quien ha caído se queda en el suelo: la única animación que admite es la de morir.
+export const puedeAnimar = (caido, accion) => !caido || accion === 'death';
+
 // Ataques especiales que son un porrazo con el cuerpo; el resto (campanadas, rayos, ondas…) son un conjuro.
 const PORRAZOS = ['slam', 'stomp', 'quake', 'charge', 'spin'];
 export const gestoEspecial = (id, a) => (PORRAZOS.includes(a?.as ?? id) ? 'attack' : 'cast');

@@ -8,7 +8,7 @@ import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
 import { statusFx, swingArc, burst } from './vfx.js';
-import { velocidadGolpe, embestida, finAnimacion, gestoEspecial } from './golpe.js';
+import { velocidadGolpe, embestida, finAnimacion, gestoEspecial, puedeAnimar } from './golpe.js';
 
 // Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
 const iconLoader = new THREE.TextureLoader();
@@ -118,14 +118,18 @@ function makeActor(scene, key, extras, look = {}) {
     blob.scale.setScalar(Math.max(0.5, Math.min(3.6, Math.max(size.x, size.z) * 0.45)));
     blob.renderOrder = 1;
     root.add(blob);
-    model.userData.play(actor.initialAnim ?? 'idle', { once: !!actor.initialAnim });
+    // Si cayó mientras cargaba el modelo, aparece ya tumbado.
+    const inicial = actor.caido ? 'death' : actor.initialAnim;
+    model.userData.play(inicial ?? 'idle', { once: !!inicial });
   });
   scene.add(root);
   return actor;
 }
 
 // Reproduce una animación de una vez y bloquea las de movimiento mientras dura.
+// Un caído no hace gestos: una burla desde el móvil o un golpe retrasado de su especial lo pondrían de pie.
 function playOnce(actor, action, now, hold = false, speed = 1) {
+  if (!puedeAnimar(actor.caido, action)) return;
   const d = actor.model?.userData.play(action, { once: true, speed, fade: speed > 1 ? 0.05 : 0.15 }) ?? 0;
   actor.lockUntil = hold ? Infinity : finAnimacion(now, d);
   actor.gesto = !hold && /^(emote|spawn|taunt|cast)/.test(action);
@@ -380,6 +384,7 @@ export function updateActors(scene, a, b, t, dt, now) {
     if (pb.down) av.reviveRing.scale.setScalar(0.4 + pb.revive * 0.6);
     // Parpadeo mientras es invulnerable (al revivir o al empezar).
     av.root.visible = !pb.invuln || Math.floor(now / 100) % 2 === 0 || pb.down;
+    av.caido = pb.down;
     if (pb.down && !av.wasDown) playOnce(av, 'death', now, true);
     if (!pb.down && av.wasDown) { av.lockUntil = 0; playOnce(av, 'spawn', now); }
     av.wasDown = pb.down;
@@ -453,6 +458,7 @@ export function updateActors(scene, a, b, t, dt, now) {
       av.warn.visible = false;
       if (av.ice) av.ice.visible = false;
       if (av.model?.userData.mixer) av.model.userData.mixer.timeScale = 1;
+      av.caido = true;
       playOnce(av, 'death', now, true);
       dying.push({ av, until: now + 1800 });
     }
