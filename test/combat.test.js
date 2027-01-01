@@ -51,8 +51,8 @@ test('bloquear de frente reduce el daño y esquivar lo evita', () => {
   const { g, ps: [p] } = setup();
   p.invuln = 0; p.r = 0;
   p.act = 'block';
-  g.damagePlayer(p, 100, { x: p.x, z: p.z + 1 });
-  assert.equal(p.hp, CLASSES.knight.hp - Math.round(100 * g.difficulty().dmg * (1 - CLASSES.knight.armor) * (1 - COMBAT.blockReduction)));
+  g.damagePlayer(p, 80, { x: p.x, z: p.z + 1 });
+  assert.equal(p.hp, CLASSES.knight.hp - Math.round(80 * g.difficulty().dmg * (1 - CLASSES.knight.armor) * (1 - COMBAT.blockReduction)));
   const before = p.hp;
   p.act = 'dodge';
   g.damagePlayer(p, 50, { x: p.x, z: p.z + 1 });
