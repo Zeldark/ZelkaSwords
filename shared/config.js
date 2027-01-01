@@ -84,12 +84,16 @@ export const PLAYER_COLORS = [
 //  - fireball: bola que vuela (shotSpeed) y explota al chocar, dañando en un radio `blastR`.
 //  - arrow: flecha rápida que da al primero que toca (atraviesa a `pierce` más).
 // `range` en los de distancia es lo lejos que llega el disparo (y hasta dónde apunta solo).
+// Aguante de los de cerca (los enemigos van a por el más próximo, así que reciben el triple de golpes):
+//  - armor: parte del daño de los enemigos que no les llega nunca, estén haciendo lo que estén haciendo.
+//  - shieldCost: lo que gasta su escudo al parar un golpe (0.5 = la mitad; los de lejos gastan 1).
+// Ninguna de las dos cuenta contra otros jugadores (fuego amigo y pelea por la uva).
 // attackCd bajito a propósito: la gracia es machacar el botón.
 export const CLASSES = {
-  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22, attack: 'melee', arcDeg: 120 },
-  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 115, damage: 24, range: 2.2, attackCd: 0.42, attack: 'melee', arcDeg: 200 },
+  knight:    { label: 'Caballero', tint: '#b0b8c8', hp: 120, damage: 14, range: 1.7, attackCd: 0.22, attack: 'melee', arcDeg: 120, armor: 0.25, shieldCost: 0.5 },
+  barbarian: { label: 'Bárbaro',   tint: '#a0522d', hp: 115, damage: 24, range: 2.2, attackCd: 0.42, attack: 'melee', arcDeg: 200, armor: 0.25, shieldCost: 0.75 },
   mage:      { label: 'Maga',      tint: '#6a5acd', hp: 85,  damage: 15, range: 11,  attackCd: 0.36, attack: 'fireball', shotSpeed: 13, blastR: 1.7 },
-  rogue:     { label: 'Pícaro',    tint: '#5a2d82', hp: 90,  damage: 8,  range: 1.6, attackCd: 0.13, attack: 'melee', arcDeg: 110 },   // dos dagas: el más rápido
+  rogue:     { label: 'Pícaro',    tint: '#5a2d82', hp: 90,  damage: 8,  range: 1.6, attackCd: 0.13, attack: 'melee', arcDeg: 110, armor: 0.3, shieldCost: 0.75 },   // dos dagas: el más rápido
   ranger:    { label: 'Arquero',   tint: '#2f6f3f', hp: 95,  damage: 10, range: 13,  attackCd: 0.2,  attack: 'arrow', shotSpeed: 22, pierce: 1 },
 };
 
