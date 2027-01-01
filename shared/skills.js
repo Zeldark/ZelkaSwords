@@ -95,9 +95,12 @@ export function comboUnlocked(prog, key) {
 // espectacular: varios meteoros, triple torbellino, onda al acabar la carga...).
 export const SPECIAL_MAX = 5;
 export const SPECIALS = {
+  // Caballero: arrolla a todos los que pilla, se los lleva por delante y al frenar revienta el suelo.
+  // `width` es el ancho del arrollón, `shockR` el radio del golpe final y `shockDamage` su parte del daño.
   knight: { name: 'Carga', cooldown: 12, kind: 'charge',
-    base: { damage: 20, length: 3.5, width: 1.4, stun: 1 }, per: { damage: 8, length: 0.5, stun: 0.25 },
-    top: { name: 'Carga del Campeón', shockR: 3.2, shockDamage: 1 } },          // onda expansiva al final
+    base: { damage: 40, length: 6, width: 2.4, stun: 1.5, shockR: 2.6, shockDamage: 0.6, speed: 24 },
+    per: { damage: 12, length: 0.5, stun: 0.25, shockR: 0.2 },
+    top: { name: 'Carga del Campeón', shockR: 4.5, shockDamage: 1 } },          // el golpe final coge media sala
   barbarian: { name: 'Torbellino', cooldown: 12, kind: 'whirlwind',
     base: { damage: 22, radius: 2.2, force: 1.5 }, per: { damage: 8, radius: 0.3 },
     top: { name: 'Torbellino Infernal', pulses: 3, pulseS: 0.35 } },             // tres vueltas seguidas
@@ -105,8 +108,11 @@ export const SPECIALS = {
     base: { damage: 30, distance: 4, radius: 1.6, burn: 2, burnDps: 4 }, per: { damage: 10, radius: 0.3, burn: 0.5, burnDps: 0.5 },
     top: { name: 'Lluvia de meteoros', meteors: 6, area: 3.8, meteorDamage: 0.6, stepS: 0.18, distance: 5 } },
   rogue: { name: 'Sombra', cooldown: 12, kind: 'shadow',
-    base: { duration: 2.5, strikeMultiplier: 2 }, per: { duration: 0.5, strikeMultiplier: 0.5 },
-    top: { name: 'Danza de sombras', strikeRadius: 2.8 } },                     // el golpe de sombra da a todos alrededor
+    // Salta de enemigo en enemigo (`cuts` tajos a los que estén a `reach`) sin que le puedan dar, vuelve a
+    // su sitio y se queda en la sombra: no lo ven y su siguiente golpe pega `strikeMultiplier` veces más.
+    base: { damage: 24, cuts: 4, reach: 6, cutS: 0.12, duration: 2.5, strikeMultiplier: 4 },
+    per: { damage: 5, cuts: 1, duration: 0.5, strikeMultiplier: 0.5 },
+    top: { name: 'Danza de sombras', cuts: 10, strikeRadius: 2.8 } },           // diez tajos, y el golpe de sombra da a todos alrededor
   ranger: { name: 'Lluvia de flechas', cooldown: 12, kind: 'rain',
     base: { damage: 18, distance: 5, radius: 1.8, slow: 2, slowFactor: 0.5 }, per: { damage: 6, radius: 0.3, slow: 0.3 },
     top: { name: 'Tormenta de flechas', volleys: 3, volleyS: 0.4, step: 1.5 } },   // tres lluvias que avanzan
