@@ -12,7 +12,7 @@ import { updateTeam } from './team.js';
 import { QUALITY_MODES, QUALITY_LABEL } from './quality.js';
 import { connectHost } from './net.js';
 import { preloadModels, loadCharacterModel, loadProp } from './models.js';
-import { updateActors, handleActorEvent, playersOnStage } from './actors.js';
+import { updateActors, handleActorEvent, playersOnStage, vestirSombra } from './actors.js';
 import { medioGrupo, zoomGrupo } from './encuadre.js';
 import { applyShake, shake, slowmo, hitstop } from './juice.js';
 import { ponActo, entraFinal, reiniciaFinal } from './final.js';
@@ -35,6 +35,8 @@ async function warmUp() {
   group.position.set(0, -3, 0);   // bajo el suelo de la primera sala: se dibuja (y compila) pero no se ve
   const models = await Promise.all(Object.keys(defs.characters).map((id) => loadCharacterModel(id).catch(() => null)));
   for (const m of models) if (m) group.add(m);
+  const sombra = await loadCharacterModel('rogue').catch(() => null);   // y el pícaro hecho sombra (otro material)
+  if (sombra) { vestirSombra(sombra, true); group.add(sombra); }
   // Y una pieza de escenario de cada pack (las salas de otras zonas se montan durante la partida).
   const props = await Promise.all(['dungeon/floor_dirt_large.gltf', 'dungeon/floor_wood_large.gltf', 'dungeon/wall_window_open.gltf',
     'halloween/fence.gltf', 'halloween/pumpkin_orange.gltf', 'forest/Tree_1_A_Color1.gltf', 'medieval/building_tower_B_blue.gltf',
@@ -434,11 +436,12 @@ function onEvent(ev, snap) {
     }
     case 'special':
       specialFx(ev);
-      shake(ev.small || ev.kind === 'cutEnd' ? 0.08 : ev.kind === 'shockwave' ? 0.6 : ev.kind === 'cut' ? 0.14 : 0.25);
+      shake(ev.small ? 0.08 : ev.kind === 'shockwave' ? 0.6 : ev.kind === 'cutEnd' ? 0.4 : ev.kind === 'cut' ? 0.18 : 0.25);
       if (ev.kind === 'shockwave') hitstop(130);
+      if (ev.kind === 'shadow' && ev.s) { const v = $('velo'); v.style.setProperty('--s', `${ev.s + 0.5}s`); v.classList.remove('va'); void v.offsetWidth; v.classList.add('va'); }
       // Al lanzar la versión de nivel 5, su nombre aparece en la tele.
       if (ev.level >= 5 && ev.name) toast(`✨ ${ev.name}`);
-      playSfx({ charge: 'rush', whirlwind: 'swing', meteor: 'fire', shadow: 'vanish', rain: 'dodge', shockwave: 'slam', shadowBurst: 'slash', cut: 'slash', cutEnd: 'vanish' }[ev.kind] ?? 'hit', ev.small ? 0.35 : 0.7);
+      playSfx({ charge: 'rush', whirlwind: 'swing', meteor: 'fire', shadow: 'vanish', rain: 'dodge', shockwave: 'slam', shadowBurst: 'slash', cut: 'slash', cutEnd: 'slashEnd' }[ev.kind] ?? 'hit', ev.small ? 0.35 : 0.7);
       if (ev.kind === 'meteor' && !ev.small) playSfx('earth', 0.5);
       break;
     case 'dodge': playSfx('dodge', 0.4); break;

@@ -248,6 +248,10 @@ body.cinema #narrator-text { font-size: min(1.7rem, 3.6vh, 2vw); }
 #cinema-top, #cinema-bottom { position: fixed; left: 0; right: 0; height: 0; background: #000; z-index: 20; transition: height 0.45s ease; pointer-events: none; }
 #cinema-top { top: 0; } #cinema-bottom { bottom: 0; }
 body.cinema #cinema-top, body.cinema #cinema-bottom { height: 11vh; }
+/* Mientras el pícaro da los tajos de la Sombra, los bordes de la tele se cubren de noche. */
+#velo { position: fixed; inset: 0; z-index: 1; opacity: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(40, 8, 80, 0.12) 25%, rgba(22, 2, 48, 0.6) 90%); }
+#velo.va { animation: velo var(--s, 1s) ease-out; }
+@keyframes velo { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
 #destello { position: fixed; inset: 0; z-index: 19; background: #fff6dc; opacity: 0; pointer-events: none; }
 #destello.va { animation: destello 0.7s ease-out; }
 @keyframes destello { 0% { opacity: 0.75; } 100% { opacity: 0; } }

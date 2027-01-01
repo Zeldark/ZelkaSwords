@@ -153,7 +153,29 @@ test('con la sombra los esqueletos no persiguen al pícaro y el siguiente golpe 
   e.x = 0; e.z = p.z + 1;
   press(g, p, { attack: true });
   assert.equal(500 - e.hp, Math.round(CLASSES.rogue.damage * specialStats('rogue', 1).strikeMultiplier));
+  assert.ok(p.shadow > 0 && p.shadow <= specialStats('rogue', 1).escapeS, 'tras pegar le queda un momento para apartarse');
+  for (let i = 0; i < 40; i++) g.tick(1 / 30);
   assert.equal(p.shadow, 0);
+});
+
+test('en la sombra no le da nadie, ni las zonas de los jefes, aunque machaque Atacar; en la última uva sí', () => {
+  const { g, p } = setup('rogue');
+  const boss = addEnemy(g, 'skeleton_warrior', 0, p.z + 1.5); boss.boss = true; boss.hp = boss.maxHp = 1e5;
+  press(g, p, { special: true });
+  let oculto = 0;
+  for (let i = 0; i < 90; i++) {
+    g.applyInput('t', { attack: i % 4 < 2 });
+    g.tick(1 / 30);
+    if (!p.dash && !(p.shadow > 0)) break;
+    oculto += 1 / 30;
+    const hp = p.hp; p.invuln = 0;
+    g.zones.push({ id: g.nextId++, owner: boss.id, shape: 'circle', x: p.x, z: p.z, r: 3, left: 0, total: 1, damage: 50 });
+    g.tick(1 / 30); oculto += 1 / 30;
+    assert.equal(p.hp, hp);
+  }
+  assert.ok(oculto > 1, `protegido ${oculto.toFixed(2)} s`);
+  p.shadow = 2; p.invuln = 0; g.phase = 'finale';
+  assert.notEqual(g.damagePlayer(p, 5), false);
 });
 
 const run = (g, n = 45) => { const evs = []; for (let i = 0; i < n; i++) { g.tick(1 / 30); evs.push(...g.events); g.events.length = 0; } return evs; };

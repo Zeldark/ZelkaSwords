@@ -685,6 +685,7 @@ export class Game {
   // Daño a un jugador. `from` es el punto de donde viene el golpe (para el bloqueo).
   damagePlayer(p, amount, from) {
     if (p.down || p.invuln > 0 || p.act === 'dodge' || p.dash) return false;
+    if (p.shadow > 0 && this.phase !== 'finale') return false;   // en la sombra no le da nadie, tampoco las zonas de los jefes (en la última uva sí)
     if (this.options.god && !p.bot) return false;   // modo prueba: invencible
     if (hasShield(p)) { this.event('shielded', { id: p.id }); return false; }   // potenciador de escudo
     const foe = !from?.token;              // golpe de un enemigo (no de otro jugador)
@@ -741,6 +742,7 @@ export class Game {
   // Cuenta atrás de los estados del jugador; el quemado hace daño cada medio segundo.
   updatePlayerStatus(p, dt) {
     if (p.slow > 0) p.slow = Math.max(0, p.slow - dt);
+    if (p.shadow > 0 && this.phase !== 'finale') p.burn = 0;
     if (p.burn > 0) {
       p.burn = Math.max(0, p.burn - dt);
       p.burnTick += dt;
@@ -1055,7 +1057,9 @@ export class Game {
         this.event('special', { id: p.id, kind: 'shadowBurst', x: +p.x.toFixed(2), z: +p.z.toFixed(2), radius: sp.strikeRadius });
       }
       p.shadowStrike = false;
-      p.shadow = 0;
+      // Al pegar se delata, pero no al instante: le queda `escapeS` para apartarse (quien machaca Atacar
+      // gastaba la sombra nada más volver y se quedaba vendido al lado del jefe).
+      p.shadow = Math.min(p.shadow, sp?.escapeS ?? 0);
     }
     if (cls.attack === 'fireball' || cls.attack === 'arrow') {
       // A distancia: sale un disparo hacia donde mira (el apuntado automático ya lo ha girado).
@@ -1252,9 +1256,11 @@ export class Game {
       case 'shadow':
         p.shadow = sp.duration;
         p.shadowStrike = true;
+        p.burn = 0;   // al desaparecer se apaga el fuego: escondido no le hace daño nada
         // Con alguien cerca, primero los tajos (updateDash); si no hay nadie, solo se esconde.
         if (near(p.x, p.z, sp.reach).length) {
           this.startDash(p, { kind: 'cuts', sp, dmg: Math.round(dmg * buffDamage(p)), left: sp.cuts, wait: 0, home: { x: p.x, z: p.z }, hit: new Map() });
+          ev.s = +(sp.cuts * sp.cutS).toFixed(2);   // cuánto duran los tajos (la tele se oscurece ese rato)
         }
         // Los que lo tenían fichado pierden el golpe que preparaban.
         for (const e of alive()) if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
@@ -1864,6 +1870,7 @@ export class Game {
         shield: p.act === 'block' ? n(p.shield / COMBAT.shield.max) : undefined,
         shieldBroken: p.shieldBroken > 0 || undefined,
         // Carga del ataque cargado (0..1) para el anillo de la tele.
+        shadow: p.shadow > 0 && !p.dash ? n(Math.min(1, p.shadow / (specialStats(p.cls, specialLevel(p.prog))?.duration || 1))) : undefined,   // lo que le queda oculto (0..1)
         charge: p.holdT >= CHARGED.startS ? n(Math.min(1, (p.holdT - CHARGED.startS) / (CHARGED.holdS - CHARGED.startS))) : undefined,
       })),
       enemies: this.enemies.filter((e) => e.hp > 0).map((e) => ({

@@ -109,9 +109,10 @@ export const SPECIALS = {
     top: { name: 'Lluvia de meteoros', meteors: 6, area: 3.8, meteorDamage: 0.6, stepS: 0.18, distance: 5 } },
   rogue: { name: 'Sombra', cooldown: 12, kind: 'shadow',
     // Salta de enemigo en enemigo (`cuts` tajos a los que estén a `reach`) sin que le puedan dar, vuelve a
-    // su sitio y se queda en la sombra: no lo ven y su siguiente golpe pega `strikeMultiplier` veces más.
-    base: { damage: 24, cuts: 4, reach: 6, cutS: 0.12, duration: 2.5, strikeMultiplier: 4 },
-    per: { damage: 5, cuts: 1, duration: 0.5, strikeMultiplier: 0.5 },
+    // su sitio y se queda en la sombra: no lo ven ni le pueden dar y su siguiente golpe pega
+    // `strikeMultiplier` veces más. Al darlo aún le quedan hasta `escapeS` segundos de sombra para apartarse.
+    base: { damage: 24, cuts: 4, reach: 6, cutS: 0.16, duration: 2.5, escapeS: 0.8, strikeMultiplier: 4 },
+    per: { damage: 5, cuts: 1, duration: 0.25, strikeMultiplier: 0.5 },
     top: { name: 'Danza de sombras', cuts: 10, strikeRadius: 2.8 } },           // diez tajos, y el golpe de sombra da a todos alrededor
   ranger: { name: 'Lluvia de flechas', cooldown: 12, kind: 'rain',
     base: { damage: 18, distance: 5, radius: 1.8, slow: 2, slowFactor: 0.5 }, per: { damage: 6, radius: 0.3, slow: 0.3 },

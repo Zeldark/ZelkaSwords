@@ -107,6 +107,7 @@ const SYNTH = {
   rush: (v) => { noise(0.4, v * 0.8, { freq: 250, sweepTo: 2200, q: 1.2 }); tone('sawtooth', 70, 160, 0.35, v * 0.3); },
   slam: (v) => { tone('sine', 120, 28, 0.7, v * 1.2); noise(0.5, v * 0.9, { freq: 900, sweepTo: 90, type: 'lowpass' }); tone('triangle', 420, 380, 0.5, v * 0.25); tone('triangle', 690, 640, 0.35, v * 0.15); },
   slash: (v) => { noise(0.14, v * 0.9, { freq: 6500, sweepTo: 1800, q: 1.5 }); tone('triangle', 2300, 1500, 0.12, v * 0.25); tone('sine', 150, 60, 0.1, v * 0.5); },
+  slashEnd: (v) => { [0, 0.05, 0.1].forEach((d) => noise(0.3, v * 0.7, { freq: 7000, sweepTo: 900, q: 1.2, delay: d })); tone('sine', 140, 35, 0.5, v); tone('triangle', 1800, 900, 0.4, v * 0.2); },
   vanish: (v) => { noise(0.45, v * 0.6, { freq: 2200, sweepTo: 200, q: 1 }); tone('sine', 420, 90, 0.4, v * 0.35); },
   enemyDeath: (v) => { [600, 450, 300].forEach((f, i) => tone('square', f, f * 0.9, 0.06, v * 0.2, i * 0.05)); },
   playerDown: (v) => tone('triangle', 440, 110, 0.6, v * 0.4),
