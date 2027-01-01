@@ -245,9 +245,10 @@ function slash(x1, z1, x2, z2, color, width, life, y = 1.1) {
   shape(m, { life });
 }
 // Aspa sobre el enemigo cortado.
-function crossCut(x, z, r) {
+const marcas = new Map();   // tajos dados en la Sombra que está en marcha: id del pícaro -> eventos 'cut'
+function crossCut(x, z, r, life = 0.25) {
   const a = Math.random() * Math.PI;
-  for (const k of [a, a + 1.3]) slash(x - Math.sin(k) * r, z - Math.cos(k) * r, x + Math.sin(k) * r, z + Math.cos(k) * r, '#f0d9ff', 0.28, 0.25, 1.4);
+  for (const k of [a, a + 1.3]) slash(x - Math.sin(k) * r, z - Math.cos(k) * r, x + Math.sin(k) * r, z + Math.cos(k) * r, '#f0d9ff', 0.2 * r, life, 1.4);
 }
 // Grietas del suelo (radio 1): rayos en zigzag que se afinan hacia fuera.
 const crackGeo = share((() => {
@@ -327,19 +328,32 @@ export function specialFx(ev) {
       break;
     case 'cut':
       // Tajo de la Sombra: raya de luz que atraviesa al enemigo y humo donde estaba el pícaro.
-      slash(ev.x1, ev.z1, ev.x, ev.z, '#b06bff', 0.55, 0.35);
-      slash(ev.x1, ev.z1, ev.x, ev.z, '#ffffff', 0.18, 0.22);
-      crossCut(ev.tx, ev.tz, ev.boss ? 2 : 1.3);
-      burst(ev.x1, 0.9, ev.z1, { count: 8, color: '#3a1d5c', speed: 1.5, up: 1, life: 0.6, size: 1.1, gravity: 0, additive: false });
-      burst(ev.tx, 1.1, ev.tz, { count: 12, color: '#d9a8ff', speed: 7, up: 2, life: 0.3, size: 0.4 });
-      flash(ev.tx, 1.4, ev.tz, '#b06bff', 22, 0.18);
+      // Las rayas duran más que los tajos: al final queda el dibujo entero en el aire.
+      slash(ev.x1, ev.z1, ev.x, ev.z, '#a24dff', 1, 0.9);
+      slash(ev.x1, ev.z1, ev.x, ev.z, '#ffffff', 0.3, 0.6);
+      crossCut(ev.tx, ev.tz, ev.boss ? 2.6 : 1.5, 0.3);
+      if (!marcas.has(ev.id)) marcas.set(ev.id, []);
+      marcas.get(ev.id).push(ev);
+      burst(ev.x1, 0.9, ev.z1, { count: 10, color: '#2a0f4a', speed: 1.5, up: 1, life: 0.9, size: 1.5, gravity: 0, additive: false });
+      burst(ev.tx, 1.1, ev.tz, { count: 14, color: '#d9a8ff', speed: 8, up: 2, life: 0.35, size: 0.5 });
+      flash(ev.tx, 1.4, ev.tz, '#b06bff', 35, 0.2);
       break;
-    case 'cutEnd':
-      // Reaparece en su sitio y se envuelve en sombra.
-      slash(ev.x1, ev.z1, ev.x, ev.z, '#7b3fc4', 0.3, 0.3);
-      flatRing(ev.x, ev.z, 0.4, '#b06bff', { grow: 6, life: 0.4, width: 0.35 });
-      burst(ev.x, 1, ev.z, { count: 30, color: '#3a1d5c', speed: 3, up: 1, life: 0.8, size: 1.2, gravity: 0, additive: false });
+    case 'cutEnd': {
+      // Reaparece en su sitio y todos los que ha tocado revientan a la vez en violeta.
+      const vistos = [];
+      for (const m of marcas.get(ev.id) ?? []) {
+        if (vistos.some((o) => Math.hypot(o.tx - m.tx, o.tz - m.tz) < 1)) continue;
+        vistos.push(m);
+        crossCut(m.tx, m.tz, m.boss ? 4 : 2.4, 0.6);
+        wave(m.tx, m.tz, m.boss ? 3.5 : 1.8, '#b06bff', 0.4);
+        burst(m.tx, 1.2, m.tz, { count: 18, color: '#c77dff', speed: 9, up: 4, life: 0.5, size: 0.6 });
+      }
+      marcas.delete(ev.id);
+      wave(ev.x, ev.z, 3, '#8a3ffc', 0.45);
+      burst(ev.x, 1, ev.z, { count: 40, color: '#2a0f4a', speed: 3.5, up: 1, life: 1, size: 1.6, gravity: 0, additive: false });
+      flash(ev.x, 1.4, ev.z, '#8a3ffc', 50, 0.4);
       break;
+    }
     case 'shadowBurst':
       // Danza de sombras (nivel 5): el golpe desde la sombra alcanza a todos alrededor.
       flatRing(ev.x, ev.z, 0.4, '#b06bff', { grow: ev.radius * 1.6, life: 0.4, width: 0.5 });

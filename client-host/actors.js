@@ -286,11 +286,50 @@ function updateAura(av, pb, now) {
   const carga = !pb.down && pb.fx?.includes('charge'), sombra = !pb.down && (pb.fx?.includes('shadow') || pb.fx?.includes('cuts'));
   if (av.model && !av.rollStart && (carga || av.leaning)) { av.model.rotation.order = 'YXZ'; av.model.rotation.x = carga ? 0.4 : 0; av.leaning = carga; }
   if (carga) chargeTrail(av.root.position.x, av.root.position.z, pb.r);
+  if (av.model) vestirSombra(av.model, sombra);
+  updateShadowRing(av, sombra ? pb.shadow : undefined, now);
   if (av.bubble.visible || (!carga && !sombra)) return;   // (si defiende, manda la burbuja del escudo)
   av.bubble.visible = true;
   av.bubble.material.color.set(carga ? '#ffd23f' : '#8a3ffc');
-  av.bubble.material.opacity = carga ? 0.5 : 0.38 + Math.sin(now / 120) * 0.12;
-  av.bubble.scale.setScalar(1.05);
+  av.bubble.material.opacity = carga ? 0.5 : 0.45 + Math.sin(now / 90) * 0.2;
+  av.bubble.scale.setScalar(carga ? 1.05 : 1.25);
+}
+
+// En la sombra el personaje entero se vuelve una silueta violeta medio transparente (el filo de su
+// color se queda, para reconocerlo). Se cambia el material y luego se le devuelve el suyo.
+const sombraMat = new THREE.MeshBasicMaterial({ color: '#5a1fb0', transparent: true, opacity: 0.45, depthWrite: false });
+export function vestirSombra(model, on) {
+  if (!!model.userData.sombra === on) return;
+  model.userData.sombra = on;
+  model.traverse((o) => {
+    if (!o.isMesh || o.material.side === THREE.BackSide) return;   // el filo no se toca
+    if (on) { o.userData.suyo = o.material; o.material = sombraMat; }
+    else if (o.userData.suyo) { o.material = o.userData.suyo; o.userData.suyo = null; }
+  });
+}
+
+// Lo que le queda escondido: aro violeta en el suelo que se vacía, y «¡OCULTO!» encima.
+function updateShadowRing(av, left, now) {
+  const on = left > 0;
+  if (!av.shadowRing) {
+    if (!on) return;
+    av.shadowRing = new THREE.Mesh(new THREE.BufferGeometry(),
+      new THREE.MeshBasicMaterial({ color: '#c77dff', side: THREE.DoubleSide, transparent: true, opacity: 0.95, depthWrite: false }));
+    av.shadowRing.rotation.x = -Math.PI / 2;
+    av.shadowRing.position.y = 0.07;
+    av.hiddenTag = makeNameTag('¡OCULTO!', '#d9a8ff');
+    av.hiddenTag.scale.multiplyScalar(1.3);
+    av.root.add(av.shadowRing, av.hiddenTag);
+  }
+  av.shadowRing.visible = av.hiddenTag.visible = on;
+  if (!on) { av.shadowStep = -1; return; }
+  const step = Math.ceil(left * 30);
+  if (step !== av.shadowStep) {
+    av.shadowStep = step;
+    av.shadowRing.geometry.dispose();
+    av.shadowRing.geometry = new THREE.RingGeometry(1.45, 1.85, 48, 1, Math.PI / 2, -(step / 30) * Math.PI * 2);
+  }
+  av.hiddenTag.position.y = 4.3 + Math.sin(now / 150) * 0.12;
 }
 
 function ensureEnemy(scene, e, room) {
