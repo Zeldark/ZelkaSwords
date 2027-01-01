@@ -256,6 +256,7 @@ export class Game {
     this.zones = []; this.projectiles = []; this.shots = []; this.later = [];
     this.trance = BOSS_EVOLVE_S;
     for (const p of this.activePlayers()) {
+      this.endDash(p);
       const dx = p.x - e.x, dz = p.z - e.z, d = Math.hypot(dx, dz) || 1;
       if (d < BOSS_PUSH_R) this.moveWithin(p, (dx / d) * (BOSS_PUSH_R - d), (dz / d) * (BOSS_PUSH_R - d), PLAYER.radius);
     }
@@ -645,7 +646,7 @@ export class Game {
     p.invuln = COMBAT.respawnInvulnS;
     p.act = null;
     p.burn = 0; p.slow = 0;
-    p.specialCd = 0; p.shadow = 0; p.shadowStrike = false; p.waveXp = 0;
+    p.specialCd = 0; p.dash = null; p.shadow = 0; p.shadowStrike = false; p.waveXp = 0;
     Object.assign(p, this.spawnPointFor(p));
   }
 
@@ -683,7 +684,7 @@ export class Game {
 
   // Daño a un jugador. `from` es el punto de donde viene el golpe (para el bloqueo).
   damagePlayer(p, amount, from) {
-    if (p.down || p.invuln > 0 || p.act === 'dodge') return false;
+    if (p.down || p.invuln > 0 || p.act === 'dodge' || p.dash) return false;
     if (this.options.god && !p.bot) return false;   // modo prueba: invencible
     if (hasShield(p)) { this.event('shielded', { id: p.id }); return false; }   // potenciador de escudo
     if (!from?.token) amount *= this.difficulty().dmg;   // golpes de esqueletos (no el fuego amigo)
@@ -897,6 +898,11 @@ export class Game {
       p.prevInput = inp;
       if (p.down || !p.connected) continue;
       if (fighting) this.updatePlayerStatus(p, dt);
+      if (p.dash) {   // en plena Carga o tajos de la Sombra: va solo
+        if (!p.down && fighting) { this.updateDash(p, dt); continue; }
+        this.endDash(p);
+        if (p.down) continue;
+      }
       const cls = CLASSES[p.cls];
       const dir = stickToWorld(inp.mx, inp.my);
       const moving = dir.x || dir.z;
@@ -946,6 +952,7 @@ export class Game {
         p.buf.special = 0;
         p.r = this.aimFor(p, cls, dir, moving);
         this.castSpecial(p);
+        if (p.dash) continue;   // desde aquí lo lleva updateDash
       }
 
       // Bloquear: mientras se mantiene, si no estás haciendo otra cosa y el escudo no está roto.
@@ -1191,31 +1198,10 @@ export class Game {
       for (const e of near(x, z, sp.radius)) { this.damageEnemy(e, dmg, p, { pierce: true }); this.push(e, p, sp.force); }
     };
     switch (sp.kind) {
-      case 'charge': {
-        // Embiste hacia delante: daña y aturde a todo lo que hay en la línea.
-        for (const e of alive().filter((e) => inLine(p.x, p.z, p.r, e.x, e.z, sp.length, sp.width))) {
-          this.damageEnemy(e, dmg, p, { pierce: true });
-          e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
-        }
-        // Avanza a pasos para no atravesar paredes.
-        for (let i = 0; i < 10; i++) this.moveWithin(p, (fx * sp.length) / 10, (fz * sp.length) / 10, PLAYER.radius);
-        p.act = 'dodge';               // misma animación e invulnerabilidad que la esquiva
-        p.actTimer = COMBAT.dodgeTime;
-        Object.assign(ev, { x2: +p.x.toFixed(2), z2: +p.z.toFixed(2) });
-        // Nivel 5: onda expansiva donde termina la carga.
-        if (sp.shockR) {
-          const x = p.x, z = p.z;
-          this.later.push({ at: this.time + 0.2, run: () => {
-            for (const e of near(x, z, sp.shockR)) {
-              this.damageEnemy(e, Math.round(dmg * sp.shockDamage), p, { pierce: true });
-              e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
-              this.push(e, { x, z }, 1.5);
-            }
-            this.event('special', { id: p.id, kind: 'shockwave', x: +x.toFixed(2), z: +z.toFixed(2), radius: sp.shockR });
-          } });
-        }
+      case 'charge':
+        // El avance, los golpes y el porrazo final van tick a tick en updateDash.
+        this.startDash(p, { kind: 'charge', sp, dmg: Math.round(dmg * buffDamage(p)), left: sp.length, hit: new Set() });
         break;
-      }
       case 'whirlwind': {
         spin(p.x, p.z);
         ev.radius = sp.radius;
@@ -1262,11 +1248,104 @@ export class Game {
       case 'shadow':
         p.shadow = sp.duration;
         p.shadowStrike = true;
+        // Con alguien cerca, primero los tajos (updateDash); si no hay nadie, solo se esconde.
+        if (near(p.x, p.z, sp.reach).length) {
+          this.startDash(p, { kind: 'cuts', sp, dmg: Math.round(dmg * buffDamage(p)), left: sp.cuts, wait: 0, home: { x: p.x, z: p.z }, hit: new Map() });
+        }
         // Los que lo tenían fichado pierden el golpe que preparaban.
         for (const e of alive()) if (e.state === 'windup') { e.state = 'recover'; e.timer = 0.3; }
         break;
     }
     this.event('special', ev);
+  }
+
+  // ---------- Especiales con movimiento: Carga (caballero) y tajos de la Sombra (pícaro) ----------
+  // Mientras dura `p.dash` el jugador no se controla y no le pueden dar (ver damagePlayer).
+  startDash(p, dash) {
+    p.dash = dash;
+    p.act = 'dash';
+    p.pendingHit = -1;
+  }
+
+  endDash(p) {
+    p.dash = null;
+    if (p.act === 'dash') p.act = null;
+  }
+
+  updateDash(p, dt) {
+    if (p.dash.kind === 'charge') this.dashCharge(p, p.dash, dt);
+    else this.dashCuts(p, p.dash, dt);
+  }
+
+  // Carga: avanza a pasos cortos (para no atravesar paredes) llevándose a los enemigos por delante.
+  dashCharge(p, d, dt) {
+    const { sp } = d, fx = Math.sin(p.r), fz = Math.cos(p.r);
+    let move = Math.min(d.left, sp.speed * dt), stop = false;
+    while (move > 1e-6 && !stop) {
+      const step = Math.min(0.3, move);
+      move -= step; d.left -= step;
+      // Las cajas y barriles que pilla saltan por los aires.
+      breakInArc(this, p, sp.width / 2, (x, z, r, tx, tz, range) => Math.hypot(tx - x, tz - z) <= range);
+      const x0 = p.x, z0 = p.z;
+      this.moveWithin(p, fx * step, fz * step, PLAYER.radius);
+      if ((p.x - x0) * fx + (p.z - z0) * fz < step * 0.3) stop = true;   // pared
+      for (const e of [...this.enemies]) {
+        if (e.hp <= 0 || e.state === 'spawn') continue;
+        if (Math.hypot(e.x - p.x - fx * 0.5, e.z - p.z - fz * 0.5) > sp.width / 2 + ENEMIES[e.type].radius) continue;
+        if (!d.hit.has(e)) {
+          d.hit.add(e);
+          this.damageEnemy(e, d.dmg, p, { pierce: true });
+          if (p.dash !== d) return;   // el golpe ha cambiado la escena (el jefazo se transforma)
+          e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
+          if (e.boss) stop = true;    // contra un jefe se frena en seco: ahí mismo cae el porrazo
+        }
+        if (!e.boss && !e.big && e.hp > 0) this.moveWithin(e, fx * step, fz * step, ENEMIES[e.type].radius);
+      }
+    }
+    if (!stop && d.left > 1e-6) return;
+    // Frenazo: porrazo en el suelo que vuelve a dar a todos los de alrededor y los lanza.
+    this.endDash(p);
+    const x = p.x + fx * 0.6, z = p.z + fz * 0.6;
+    for (const e of [...this.enemies]) {
+      if (e.hp <= 0 || e.state === 'spawn' || Math.hypot(e.x - x, e.z - z) > sp.shockR + ENEMIES[e.type].radius) continue;
+      this.damageEnemy(e, Math.round(d.dmg * sp.shockDamage), p, { pierce: true });
+      e.stun = Math.max(e.stun, e.boss ? sp.stun / 3 : sp.stun);
+      this.push(e, { x, z }, 3);
+    }
+    this.event('special', { id: p.id, kind: 'shockwave', x: +x.toFixed(2), z: +z.toFixed(2), radius: sp.shockR });
+  }
+
+  // Sombra: cada `cutS` aparece junto a un enemigo y le da un tajo. Reparte entre todos los que
+  // haya a su alcance y, si quedan menos que tajos, repite (contra un jefe se los lleva todos él).
+  dashCuts(p, d, dt) {
+    const { sp, home } = d;
+    d.wait -= dt;
+    while (d.wait <= 1e-6) {
+      const near = this.enemies.filter((e) => e.hp > 0 && e.state !== 'spawn' && !e.ethereal
+        && Math.hypot(e.x - home.x, e.z - home.z) <= sp.reach + ENEMIES[e.type].radius);
+      const times = (e) => d.hit.get(e) ?? 0, dist = (e) => Math.hypot(e.x - p.x, e.z - p.z);
+      const e = d.left > 0 && near.sort((a, b) => times(a) - times(b) || dist(a) - dist(b))[0];
+      if (!e) {
+        // Se acabó: vuelve a donde estaba, escondido y con el golpe de sombra preparado.
+        const x1 = p.x, z1 = p.z;
+        this.moveWithin(p, home.x - p.x, home.z - p.z, PLAYER.radius);
+        this.endDash(p);
+        p.shadow = sp.duration;
+        this.event('special', { id: p.id, kind: 'cutEnd', x1: +x1.toFixed(2), z1: +z1.toFixed(2), x: +p.x.toFixed(2), z: +p.z.toFixed(2) });
+        return;
+      }
+      d.left--; d.wait += sp.cutS;
+      d.hit.set(e, times(e) + 1);
+      // Pasa de lado a lado: aparece detrás de él según venía (si repite, cada vez por un sitio).
+      const x1 = p.x, z1 = p.z, gap = ENEMIES[e.type].radius + 0.7;
+      const a = Math.atan2(e.x - x1, e.z - z1) + (times(e) > 1 ? 0.7 : 0);
+      this.moveWithin(p, e.x + Math.sin(a) * gap - p.x, e.z + Math.cos(a) * gap - p.z, PLAYER.radius);
+      p.r = Math.atan2(e.x - p.x, e.z - p.z);
+      this.event('special', { id: p.id, kind: 'cut', x1: +x1.toFixed(2), z1: +z1.toFixed(2), x: +p.x.toFixed(2), z: +p.z.toFixed(2),
+        tx: +e.x.toFixed(2), tz: +e.z.toFixed(2), boss: e.boss || undefined });
+      this.damageEnemy(e, d.dmg, p, { pierce: true });
+      if (p.dash !== d) return;
+    }
   }
 
   // Golpes retrasados de las especiales de nivel 5.
@@ -1773,7 +1852,7 @@ export class Game {
         revive: p.down ? n(p.reviveProgress / COMBAT.reviveTime) : 0,
         invuln: p.invuln > 0,
         elements: p.elements,
-        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow', ...Object.keys(p.buffs),
+        fx: [p.burn > 0 && 'burn', p.slow > 0 && 'slow', p.shadow > 0 && 'shadow', p.dash && p.dash.kind, ...Object.keys(p.buffs),
           p.holdT >= CHARGED.holdS ? 'charged' : p.holdT >= CHARGED.startS && 'charging'].filter(Boolean),
         level: p.prog.level,
         chain: p.chain || undefined,

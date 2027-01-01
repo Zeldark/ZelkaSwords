@@ -7,7 +7,7 @@ import { ROOMS, EMOTES, ABILITIES } from '/shared/content.js';
 import { loadCharacterModel, makeNameTag, makePlayerRing, makePlayerBadge, GAME_FONT } from './models.js';
 import { discard, share } from './limpiar.js';
 import { punch, updatePunch, hitstop, shake, animScale } from './juice.js';
-import { statusFx, swingArc, burst } from './vfx.js';
+import { statusFx, swingArc, burst, chargeTrail } from './vfx.js';
 import { velocidadGolpe, embestida, finAnimacion, gestoEspecial, puedeAnimar } from './golpe.js';
 
 // Iconos de los elementos (los de assets/ui) para enseñar la cola encima de cada jugador.
@@ -66,9 +66,9 @@ function textTexture(text, color) {
     ctx.textBaseline = 'middle';
     ctx.lineWidth = 6;
     ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-    ctx.strokeText(text, 128, 32);
+    ctx.strokeText(text, 128, 32, 246);   // (los nombres largos se estrechan para no salir cortados)
     ctx.fillStyle = color;
-    ctx.fillText(text, 128, 32);
+    ctx.fillText(text, 128, 32, 246);
     tex = share(canvasTexture(canvas, true));
     if (textTex.size > 300) { const [k, old] = textTex.entries().next().value; old.dispose(); textTex.delete(k); }
     textTex.set(key, tex);
@@ -280,6 +280,19 @@ function updateBubble(av, shield, dt) {
   av.bubble.scale.setScalar(0.92 + shield * 0.12);
 }
 
+// Especiales que se notan en el propio personaje: el caballero embiste inclinado tras el escudo, con
+// una burbuja dorada y estela; el pícaro, mientras está en la sombra, va envuelto en una violeta.
+function updateAura(av, pb, now) {
+  const carga = !pb.down && pb.fx?.includes('charge'), sombra = !pb.down && (pb.fx?.includes('shadow') || pb.fx?.includes('cuts'));
+  if (av.model && !av.rollStart && (carga || av.leaning)) { av.model.rotation.order = 'YXZ'; av.model.rotation.x = carga ? 0.4 : 0; av.leaning = carga; }
+  if (carga) chargeTrail(av.root.position.x, av.root.position.z, pb.r);
+  if (av.bubble.visible || (!carga && !sombra)) return;   // (si defiende, manda la burbuja del escudo)
+  av.bubble.visible = true;
+  av.bubble.material.color.set(carga ? '#ffd23f' : '#8a3ffc');
+  av.bubble.material.opacity = carga ? 0.5 : 0.38 + Math.sin(now / 120) * 0.12;
+  av.bubble.scale.setScalar(1.05);
+}
+
 function ensureEnemy(scene, e, room) {
   let a = enemies.get(e.id);
   // El jefazo cambia de forma (otro modelo): se quita el viejo y se crea el nuevo en su sitio.
@@ -405,7 +418,8 @@ export function updateActors(scene, a, b, t, dt, now) {
     updateFinder(av, now);
     updateRoll(av, now);
     updateBubble(av, pb.shield, dt);
-    if (pb.act === 'block' && !pb.down) av.model?.userData.play('block');
+    updateAura(av, pb, now);
+    if ((pb.act === 'block' || pb.fx?.includes('charge')) && !pb.down) av.model?.userData.play('block');
     // Al correr, los pies van al ritmo de lo que se mueve (más lento defendiendo o atacando: no patina).
     else if (libre(av, now) && !pb.down) {
       av.model?.userData.play(av.speed > 0.8 ? 'run' : 'idle', { speed: av.speed > 0.8 ? Math.min(1.3, Math.max(0.6, av.speed / PLAYER.speed)) : 1 });
@@ -577,7 +591,11 @@ export function handleActorEvent(scene, ev, now) {
       if (p) {
         // Los golpes extra del nivel 5 (meteoros pequeños, vueltas, ráfagas) llegan sin nombre: no se rotulan.
         if (ev.name) floatText(scene, ev.name, '#d8b4ff', p.root.position.x, 2.8, p.root.position.z, 0.8);
-        playOnce(p, ev.kind === 'charge' ? 'dodge' : 'attack', now);
+        // Los tajos del pícaro aparecen de sitio en sitio, sin deslizarse por el suelo.
+        if (ev.kind === 'cut' || ev.kind === 'cutEnd') p.blinkAt = now;
+        // Cargando va con el escudo por delante (updateActors); al volver de los tajos no da otro golpe.
+        if (ev.kind === 'charge') p.lockUntil = now;
+        else if (ev.kind !== 'cutEnd') playOnce(p, 'attack', now, false, ev.kind === 'cut' ? 3 : ev.kind === 'shockwave' ? 1.6 : 1);
       }
       break;
     case 'bossPhase':

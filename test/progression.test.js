@@ -138,7 +138,7 @@ test('cada clase tiene su habilidad especial con enfriamiento', () => {
     else assert.ok(e.hp < 500, `${cls}: hace daño`);
     // Pulsar otra vez durante el enfriamiento no hace nada.
     press(g, p, { special: true });
-    assert.ok(!g.snapshot().events.some((x) => x.k === 'special'));
+    assert.ok(!g.snapshot().events.some((x) => x.k === 'special' && x.name));   // (los golpes que siguen llegan sin nombre)
   }
 });
 
@@ -154,6 +154,56 @@ test('con la sombra los esqueletos no persiguen al pícaro y el siguiente golpe 
   press(g, p, { attack: true });
   assert.equal(500 - e.hp, Math.round(CLASSES.rogue.damage * specialStats('rogue', 1).strikeMultiplier));
   assert.equal(p.shadow, 0);
+});
+
+const run = (g, n = 45) => { const evs = []; for (let i = 0; i < n; i++) { g.tick(1 / 30); evs.push(...g.events); g.events.length = 0; } return evs; };
+
+test('la Carga arrolla: avanza de verdad, se lleva al grupo, lo aturde y acaba en porrazo', () => {
+  const { g, p } = setup('knight');
+  g.breakables = [];
+  const sp = specialStats('knight', 1), z0 = p.z;
+  const near = addEnemy(g, 'skeleton_warrior', 0, z0 + 1.5), side = addEnemy(g, 'skeleton_warrior', 1.2, z0 + 3);
+  const e0 = near.z;
+  g.applyInput('t', { special: true }); g.tick(1 / 30); g.applyInput('t', {});
+  g.tick(1 / 30);
+  assert.ok(p.dash && p.z - z0 < sp.length, 'no se teletransporta');
+  p.invuln = 0;
+  assert.equal(g.damagePlayer(p, 50), false, 'no le pueden dar mientras embiste');
+  const evs = run(g, 12);
+  assert.ok(p.z - z0 > sp.length * 0.8, `avanza ${(p.z - z0).toFixed(1)}`);
+  assert.ok(near.z - e0 > 3, 'se lo lleva por delante');
+  for (const e of [near, side]) { assert.equal(500 - e.hp, sp.damage + Math.round(sp.damage * sp.shockDamage)); assert.ok(e.stun > 0.5); }
+  assert.ok(evs.some((x) => x.kind === 'shockwave'));
+  assert.equal(p.dash, null); assert.notEqual(p.act, 'dash');
+});
+
+test('la Carga se frena en seco contra un jefe y contra la pared, sin salirse de la sala', () => {
+  const { g, p } = setup('knight');
+  g.breakables = [];
+  const boss = addEnemy(g, 'skeleton_warrior', 0, p.z + 3); boss.boss = true;
+  const z0 = p.z;
+  press(g, p, { special: true }); run(g, 10);
+  assert.ok(p.z < boss.z && p.z > z0, 'no lo atraviesa');
+  assert.ok(500 - boss.hp > specialStats('knight', 1).damage, 'le da el golpe y el porrazo');
+  g.enemies = []; p.specialCd = 0; p.x = 0; p.r = Math.PI / 2;
+  for (let i = 0; i < 4; i++) { p.specialCd = 0; p.r = Math.PI / 2; press(g, p, { special: true }); run(g, 10); }
+  const x = p.x; g.moveWithin(p, 0, 0, PLAYER.radius);
+  assert.equal(p.x, x); assert.equal(p.dash, null);
+});
+
+test('la Sombra reparte tajos entre los de cerca, vuelve a su sitio y deja el golpe preparado', () => {
+  const { g, p } = setup('rogue');
+  g.breakables = [];
+  const sp = specialStats('rogue', 1), x0 = p.x, z0 = p.z;
+  const es = [addEnemy(g, 'skeleton_warrior', 2, z0), addEnemy(g, 'skeleton_warrior', -2, z0 + 1)];
+  const far = addEnemy(g, 'skeleton_warrior', 0, z0 + 30);
+  press(g, p, { special: true });
+  const evs = run(g, 30);
+  assert.deepEqual(es.map((e) => 500 - e.hp), [2 * sp.damage, 2 * sp.damage]);
+  assert.equal(far.hp, 500);
+  assert.ok(evs.some((x) => x.kind === 'cutEnd'));
+  assert.ok(Math.hypot(p.x - x0, p.z - z0) < 0.01, 'vuelve');
+  assert.ok(p.shadow > 0 && p.shadowStrike && !p.dash);
 });
 
 test('la especial sube de nivel con los puntos y el nivel 5 es la versión espectacular', () => {
