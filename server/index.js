@@ -12,7 +12,7 @@ import {
   DEFAULT_PORT, TICK_RATE, SNAPSHOT_RATE, PAD_STATE_MS, MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, CLASSES,
 } from '../shared/config.js';
 import { MSG, encode, decode } from '../shared/protocol.js';
-import { DIFFICULTIES } from '../shared/content.js';
+import { DIFFICULTIES, STARTS } from '../shared/content.js';
 import { getLanIps, listenOnFreePort, openBrowser } from './network.js';
 import { loadProfiles, getProfile, saveProfile, newToken, DATA_DIR } from './persistence.js';
 import { Game } from './game.js';
@@ -158,6 +158,11 @@ wss.on('connection', (ws) => {
       }
       if (msg.t === MSG.SET_OPTION && msg.key === 'difficulty' && DIFFICULTIES[msg.value]) {
         game.options.difficulty = msg.value;
+        broadcastLobby();
+      }
+      // Empezar a mitad (índice de STARTS): para continuar otro día.
+      if (msg.t === MSG.SET_OPTION && msg.key === 'startAt' && Number.isInteger(msg.value) && STARTS[msg.value]) {
+        game.options.startAt = msg.value;
         broadcastLobby();
       }
       // Modo prueba: atajos para probar solo (ver server/testmode.js).
