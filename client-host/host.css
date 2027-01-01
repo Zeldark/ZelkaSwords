@@ -74,6 +74,7 @@ kbd { border: 1px solid #ffd166; border-bottom-width: 3px; border-radius: 5px; p
 .toggle input:checked + .sw { background: #2f8a4a; border-color: #7ee09a; }
 .toggle input:checked + .sw::after { transform: translateX(1.2rem); background: #fff; }
 .select { display: flex; align-items: center; gap: 0.5rem; }
+.select.wide { grid-column: 1 / -1; white-space: nowrap; }   /* «Empezar en»: fila entera */
 .select select { font: inherit; font-weight: 700; color: #ffd166; background: #2a1f36; border: 2px solid #b8893a;
   border-radius: 8px; padding: 0.15rem 0.4rem; }
 
