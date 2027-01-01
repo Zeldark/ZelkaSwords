@@ -8,11 +8,11 @@ import {
 import {
   MAX_PLAYERS, MAX_PLAYERS_LIMIT, PLAYER, RECONNECT_GRACE_S, CLASSES, COMBAT, ENEMIES, WAVE, LOOT, FINALE, SHOP, SHOP_HEAL, POTION, BOSS_INTRO_S, BOSS_PUSH_R, BOSS_EVOLVE_S, TRANCE_INVULN_S,
   ROOM_GAP, DOOR_HALF_WIDTH, STRAGGLER, roomCenterZ, stickToWorld, BIG_ENEMY } from '../shared/config.js';
-import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape } from '../shared/content.js';
+import { ROOMS, WAVES, BOSSES, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, scaleCount, scaleHp, scaleEnemyHp, actScale, ACTS, roomDims, inRoomShape, STARTS } from '../shared/content.js';
 import { ELEMENTS, MAX_QUEUED_ELEMENTS, PLAYER_STATUS, SLOWMO } from '../shared/config.js';
 import { getCombo, comboKey } from '../shared/combos.js';
 import { startAbility, finishAbility, updateSpin, inZone } from './abilities.js';
-import { specialStats, specialLevel, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
+import { PROGRESSION, specialStats, specialLevel, CHARGED, chargedStats, addXp, waveXp, xpToNext, statMultipliers, buy, comboUnlocked } from '../shared/skills.js';
 
 // Progreso de un personaje nuevo (o copia del guardado).
 function freshProgress(src = {}) {
@@ -69,7 +69,8 @@ export class Game {
   constructor({ random = Math.random } = {}) {
     this.random = random;
     this.state = 'lobby';            // 'lobby' | 'playing' | 'gameover' | 'victory'
-    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false, difficulty: 'normal' };
+    this.options = { friendlyFire: false, maxPlayers: MAX_PLAYERS, testMode: false, god: false, difficulty: 'normal', startAt: 0 };   // startAt: índice de STARTS
+    this.startKit = null;  // lo mínimo que lleva cada uno si se ha empezado a mitad (ver STARTS)
     this.paused = false;   // el anfitrión pulsa P
     this.players = new Map();        // token -> jugador
     this.retired = new Map();        // token -> progreso de quien se desconectó demasiado rato
@@ -396,6 +397,7 @@ export class Game {
         existing.prog = freshProgress(progress);
         existing.maxHp = CLASSES[existing.cls].hp;
         this.recompute(existing, true);
+        this.giveStartKit(existing);
       }
       return existing;
     }
@@ -428,9 +430,24 @@ export class Game {
     };
     if (back) { p.wallet = back.wallet; p.bought = back.bought; }
     this.recompute(p, true);
+    if (!back) this.giveStartKit(p);   // se une a una partida empezada a mitad
     Object.assign(p, this.spawnPointFor(p));
     this.players.set(token, p);
     return p;
+  }
+
+  // Partida empezada a mitad: sube a cada uno hasta el nivel y las monedas de esa altura del juego
+  // (los niveles de más llegan como puntos por gastar). A quien ya tenga más no se le toca.
+  giveStartKit(p) {
+    if (!this.startKit) return;
+    const { level, coins } = this.startKit;
+    if (p.prog.level < level) {
+      p.prog.skillPoints += (level - p.prog.level) * PROGRESSION.pointsPerLevel;
+      p.prog.level = level;
+      p.prog.xp = 0;
+      p.dirty = true;
+    }
+    p.wallet = Math.max(p.wallet ?? 0, coins);
   }
 
   // Recalcula los multiplicadores de las mejoras y la vida máxima.
@@ -552,6 +569,16 @@ export class Game {
     if (this.state !== 'lobby') return;
     this.state = 'playing';
     this.paused = false;
+    const from = STARTS[this.options.startAt] ?? STARTS[0];
+    if (from.room > 0) {
+      // Continuar a mitad: a la Hoguera anterior, sin intro, para comprar y gastar puntos antes de seguir.
+      this.startKit = from;
+      for (const p of this.players.values()) this.giveStartKit(p);
+      this.resetRun(from.room);
+      for (const p of this.players.values()) this.healAndPlace(p);
+      this.event('start', {});
+      return;
+    }
     this.resetRun(0);
     // La primera vez, unos segundos de historia antes de la primera oleada.
     this.phaseTimer += STORY.introMaxS;
@@ -599,6 +626,8 @@ export class Game {
   // Menú de pausa: volver al lobby. Los héroes siguen dentro y conservan nivel y mejoras.
   toLobby() {
     if (this.state === 'lobby') return;
+    if (this.state === 'victory') this.options.startAt = 0;   // juego acabado: la próxima, desde el principio
+    this.startKit = null;
     this.resetRun(0);
     this.state = 'lobby';
     this.paused = false;

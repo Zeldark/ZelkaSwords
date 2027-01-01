@@ -287,6 +287,17 @@ export function inRoomShape(k, x, z, margin = 0) {
 // Primera sala de cada acto (para el modo prueba y la tele).
 export const actStart = (act) => ROOMS.findIndex((r) => r.act === act);
 
+// Desde dónde se puede empezar (selector «Empezar en» del menú): el principio o la Hoguera anterior a
+// cada acto, para continuar otro día. `level` y `coins` son lo mínimo con lo que entra cada jugador: lo que
+// llevan seis jugadores al llegar allí en Normal (medido con bots). Quien ya tenga más, se lo queda.
+export const STARTS = [
+  { room: 0, label: 'Desde el principio' },
+  ...[[5, 40], [8, 60], [12, 75], [15, 85], [19, 100], [21, 100]].map(([level, coins], act) => ({
+    room: ROOMS.findIndex((r) => r.act === act && r.kind === 'camp'), level, coins,
+    label: ACTS[act + 1]?.name ?? 'Jefazo final',
+  })),
+];
+
 // Historia en tono de humor que enlaza las salas (sale en la tele).
 // intro: carteles al empezar desde la sala 1. rooms: lo que dice el narrador al entrar en cada sala
 // (mismo orden que ROOMS). bossIntro: lo que suelta cada jefe al aparecer (por nombre).

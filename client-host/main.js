@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PLAYER_COLORS, CLASSES, INTERP_DELAY_MS, SLOWMO, roomCenterZ } from '/shared/config.js';
 import { MSG } from '/shared/protocol.js';
-import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES } from '/shared/content.js';
+import { ROOMS, BOSSES, LINES, AWARDS, STORY, DIFFICULTIES, ROOM_EVENTS, EMOTES, STARTS } from '/shared/content.js';
 import { unlockAudio, playSfx, playMusic, stopMusic, toggleMute, speak, stopVoice } from './sfx.js';
 import { VOICE_GENERIC } from '/shared/voice.js';
 import { createScene, fxSamples, updateTorches, ensureRooms, ambientOf, flareRunes, vistaDe } from './scene.js';
@@ -113,6 +113,7 @@ function renderLobby(msg) {
   $('extra').checked = msg.maxPlayers === msg.maxPlayersLimit;
   testMode = !!msg.options.testMode;
   $('difficulty').value = msg.options.difficulty ?? 'normal';
+  $('start-at').value = msg.options.startAt ?? 0;
   $('test').checked = testMode;
   $('test-hud').classList.toggle('hidden', !testMode);
   $('god').textContent = msg.options.god ? 'SÍ' : 'no';
@@ -231,6 +232,11 @@ chooseQuality(savedQuality ?? 'auto');
 $('start-btn').addEventListener('click', () => net.send(MSG.START));
 $('difficulty').replaceChildren(...Object.entries(DIFFICULTIES).map(([k, d]) => new Option(d.label, k)));
 $('difficulty').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'difficulty', value: e.target.value }));
+$('start-at').replaceChildren(...STARTS.map((s, i) => new Option(s.label, i)));
+$('start-at').addEventListener('change', (e) => {
+  net.send(MSG.SET_OPTION, { key: 'startAt', value: Number(e.target.value) });
+  e.target.blur();   // para que Enter vuelva a empezar la partida
+});
 $('test').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'testMode', value: e.target.checked }));
 $('extra').addEventListener('change', (e) => net.send(MSG.SET_OPTION, { key: 'extraSeat', value: e.target.checked }));
 $('net').addEventListener('change', (e) => net.send(MSG.SET_NETWORK, { ip: e.target.value }));
@@ -285,7 +291,7 @@ function onEvent(ev, snap) {
   switch (ev.k) {
     case 'start':
       playSfx('start');
-      playMusic('battle');
+      playMusic(ROOMS[snap.room].kind === 'camp' ? 'camp' : 'battle');   // se puede empezar en una Hoguera
       banner(ROOMS[snap.room].name, ROOMS[snap.room].label);
       narrate(STORY.rooms[snap.room]);
       break;
