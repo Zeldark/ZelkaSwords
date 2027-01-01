@@ -27,7 +27,7 @@ Chuleta para que la noche salga sin sustos. Imprímela o tenla abierta en el mó
 | **F** | Pantalla completa |
 
 - Se puede entrar a mitad de partida con el **QR pequeño** de la esquina.
-- Si un móvil se bloquea o se sale del navegador, al volver se reconecta solo con el mismo personaje (tiene 60 segundos).
+- Si un móvil se bloquea o se sale del navegador, al volver se reconecta solo con el mismo personaje (tiene 3 minutos).
 - **Para que vuelvan a la partida** tras cerrar la pestaña: escanear el QR y pulsar **Continuar**.
 - Si alguien quiere cambiar de clase: **Nuevo personaje** (empieza de nivel 1).
 

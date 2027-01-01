@@ -21,9 +21,18 @@ export const PAD_STATE_MS = 33;
 // Frecuencia a la que el móvil envía inputs (Hz) y latido mínimo si no cambian.
 export const PAD_INPUT_RATE = 60;
 export const PAD_HEARTBEAT_MS = 250;
+// Si solo se mueve el joystick basta con la mitad de envíos (los botones salen al momento): menos wifi ocupada.
+export const PAD_MOVE_MS = 33;
+// Conexión del mando (client-pad/conexion.js). El móvil pregunta cada `pingMs` y, si pasa `deadMs` sin que
+// llegue nada, abre otra conexión. `openMs`: lo que espera a que se abra. `maxQueued`: bytes sin salir a
+// partir de los que no se manda más joystick (llegaría tarde). `slowMs`: respuesta que ya se avisa como floja.
+export const PAD_LINK = { pingMs: 700, deadMs: 2500, openMs: 1800, retryMs: 200, retryMaxMs: 1000, maxQueued: 600, slowMs: 200 };
+// En el servidor: sin noticias de un mando durante `stillMs`, su héroe se queda quieto (no sigue andando solo);
+// durante `goneMs`, se da por desconectado. `maxQueued`: bytes atascados a partir de los que no se le manda más estado.
+export const PAD_SILENCE = { stillMs: 900, goneMs: 4000, maxQueued: 4096 };
 
 // Segundos que se guarda el personaje de un móvil desconectado en la sala.
-export const RECONNECT_GRACE_S = 60;
+export const RECONNECT_GRACE_S = 180;
 
 // Cada sala de mazmorra (unidades del mundo). La sala k está centrada en (0, -k * ROOM_SPACING):
 // las salas se encadenan hacia el norte, unidas por un pasillo detrás de la reja.

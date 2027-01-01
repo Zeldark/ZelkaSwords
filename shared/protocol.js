@@ -5,7 +5,7 @@
 
 export const MSG = {
   // --- Cualquier cliente -> servidor (primer mensaje obligatorio) ---
-  HELLO: 'hello',        // { role: 'host' | 'pad', token?: string }
+  HELLO: 'hello',        // { role: 'host' | 'pad', token?: string, drops?, why? }  (drops y why: cortes que lleva el móvil y motivo del último)
 
   // --- Móvil -> servidor ---
   JOIN: 'join',          // { mode: 'continue' | 'new', name?: string, cls?: string }
@@ -41,7 +41,7 @@ export const MSG = {
   SUMMARY: 'summary',    // { result: 'gameover' | 'victory', room, players: [{ id, name, colorIndex, damage, kills, falls, revives, ... }] }
 
   // --- Ambos sentidos ---
-  PING: 'ping',          // { c }  el receptor responde PONG con el mismo c
+  PING: 'ping',          // { c, rtt? }  el receptor responde PONG con el mismo c (el móvil cuenta en rtt lo que tarda la ida y vuelta, en ms)
   PONG: 'pong',
 };
 
